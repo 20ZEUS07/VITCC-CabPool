@@ -1,0 +1,2758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VITC CabPool • VIT Chennai Ride & Travel Buddy</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase SDK (Compat v10) for Real @vitstudent.ac.in Google Auth & Live Firestore -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hide scrollbar for horizontal chip strips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth modal entrance */
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
+
+  <!-- ==================== STICKY FULL-WIDTH TOP HEADER (LAPTOP + MOBILE) ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="h-16 flex items-center justify-between gap-3">
+
+        <!-- Left: Brand Logo + VIT Chennai Badge -->
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('rides')">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/20 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">VITC CabPool</h1>
+              <span class="hidden sm:inline-flex items-center text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">VIT Chennai Exclusive</span>
+              <span class="sm:hidden inline-flex items-center text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded-full">VITC</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5 hidden sm:block">Year-Round Cab Sharing & Travel Buddy • Vandalur–Kelambakkam Rd</p>
+            <p class="text-[10px] text-slate-500 mt-0.5 sm:hidden">Year-Round Rides & Travel Buddy</p>
+          </div>
+        </div>
+
+        <!-- Center: Desktop Horizontal Navigation (md+) -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+          <button onclick="switchTab('rides')" id="desk-nav-rides" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-indigo-700 shadow-xs">
+            🚕 CabPool
+          </button>
+          <button onclick="switchTab('buddy')" id="desk-nav-buddy" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+            🚆 Travel Buddy
+          </button>
+          <button onclick="switchTab('partner')" id="desk-nav-partner" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+            🤝 Find Partner
+          </button>
+          <button onclick="switchTab('transit')" id="desk-nav-transit" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+            🛡️ Safety & Transit
+          </button>
+          <button onclick="switchTab('upi')" id="desk-nav-upi" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+            💸 UPI Split
+          </button>
+        </nav>
+
+        <!-- Right: Desktop CTAs + Auth/Persona Pill -->
+        <div class="flex items-center gap-2">
+          <!-- Desktop Context-Aware + Post CTA -->
+          <button id="desktopPostBtn" onclick="handleContextPostClick()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-sm shadow-indigo-600/20 transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span id="desktopPostBtnLabel">Post Ride</span>
+          </button>
+
+          <!-- Desktop Compact SOS Button -->
+          <button onclick="openGeneralSosModal()" title="1-Tap Emergency SOS" class="hidden md:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition-all active:scale-95">
+            🚨 SOS
+          </button>
+
+          <!-- Auth / Persona Switcher Pill -->
+          <button id="authToggleBtn" onclick="openAuthModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 border">
+            <!-- Populated dynamically -->
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Auth Status Strip -->
+    <div id="authBannerWrap" class="border-t border-slate-100">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between text-[11px]" id="authBanner">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <div class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 md:pb-12">
+
+    <!-- ==================== VIEW 1: CABPOOL (2-COLUMN DESKTOP / STACKED MOBILE) ==================== -->
+    <main id="view-rides" class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- LEFT STICKY SIDEBAR (Desktop lg:w-80, Mobile full-width top panel) -->
+      <aside class="w-full lg:w-80 shrink-0 lg:sticky lg:top-28 space-y-3.5 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+        <!-- Direction Toggle -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+          <button id="dirLeavingBtn" onclick="setDirection('leaving')" class="py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+            <span>🛫</span> Leaving
+          </button>
+          <button id="dirReturningBtn" onclick="setDirection('returning')" class="py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+            <span>🏫</span> Returning
+          </button>
+        </div>
+
+        <!-- Gender Preference Filter Chips -->
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Gender Preference</p>
+          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="genderChipsContainer">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Preset VIT Chennai Hubs -->
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Chennai Hub</p>
+          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="hubChipsContainer">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Mobile Collapsible Toggle for Extra Filters -->
+        <button onclick="toggleMobileFilters('rides')" class="lg:hidden w-full py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between">
+          <span>⚙️ More Filters (Occasion, Date, Search)</span>
+          <span id="mobileRidesFilterChevron" class="text-slate-400">▼</span>
+        </button>
+
+        <!-- Extra Filters (Always visible on lg+, collapsible on mobile) -->
+        <div id="ridesExtraFilters" class="hidden lg:block space-y-3.5 pt-1 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <!-- Occasion / Holiday Chips -->
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Occasion / Holiday</p>
+            <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="occasionChipsContainer">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Date Picker -->
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Travel Date (Any Future Date)</label>
+            <input id="dateFilter" type="date" onchange="applyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <!-- Carrier / Block / Keyword Search -->
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Search Carrier, Block or Note</label>
+            <input id="carrierSearch" type="text" oninput="applyFilters()" placeholder="e.g. 6E 2145, 12622, C Block..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Live Desktop Stats Card -->
+        <div class="hidden lg:grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+          <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5">
+            <p class="text-[10px] font-semibold text-indigo-600">Matching Rides</p>
+            <p id="sidebarRideStat" class="text-lg font-extrabold text-indigo-950 leading-tight mt-0.5">0</p>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-2.5">
+            <p class="text-[10px] font-semibold text-emerald-700">Avg. Savings</p>
+            <p id="sidebarSavingsStat" class="text-lg font-extrabold text-emerald-900 leading-tight mt-0.5">~₹720</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN CONTENT AREA -->
+      <section class="flex-1 w-full min-w-0 space-y-4">
+        <!-- Header Bar: Count, Reset, Sort Selector -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+          <div class="flex items-center gap-2.5">
+            <span id="rideCountLabel" class="text-xs sm:text-sm font-extrabold text-slate-800">Showing 0 rides</span>
+            <button onclick="resetFilters()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 underline underline-offset-2">Reset</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="rideSortSelect" class="text-[11px] font-semibold text-slate-500 hidden sm:inline">Sort by:</label>
+            <select id="rideSortSelect" onchange="applyFilters()" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="soonest">🕒 Soonest</option>
+              <option value="lowest_fare">💸 Lowest Fare</option>
+              <option value="most_seats">💺 Most Seats</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Responsive Multi-Column Ride Cards Grid -->
+        <div id="ridesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== VIEW 2: TRAVEL BUDDY (2-COLUMN DESKTOP / STACKED MOBILE) ==================== -->
+    <main id="view-buddy" class="hidden flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- LEFT STICKY SIDEBAR -->
+      <aside class="w-full lg:w-80 shrink-0 lg:sticky lg:top-28 space-y-3.5 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Train & Flight Buddy</h2>
+            <p class="text-[11px] text-slate-500">Match with VITC co-travelers</p>
+          </div>
+          <button onclick="openBuddyModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-xs">
+            + Post Trip
+          </button>
+        </div>
+
+        <!-- Direction Toggle -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+          <button id="buddyDirLeavingBtn" onclick="setBuddyDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-white text-indigo-700 shadow-xs">
+            🛫 Leaving
+          </button>
+          <button id="buddyDirReturningBtn" onclick="setBuddyDirection('returning')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-500">
+            🏫 Returning
+          </button>
+        </div>
+
+        <!-- Gender Preference Filter Chips (Travel Buddy) -->
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Partner Preference</p>
+          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="buddyGenderChipsContainer">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Smart Carrier Search -->
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Train / Flight # (Smart Match)</label>
+          <input id="buddyCarrierInput" type="text" oninput="applyBuddyFilters()" placeholder="e.g. 6e-2145, 12622, Rajdhani..." class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- Quick-Pick Popular VITC Carriers -->
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Quick-Pick Carriers</p>
+          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="buddyQuickChips">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Mobile Collapsible Toggle -->
+        <button onclick="toggleMobileFilters('buddy')" class="lg:hidden w-full py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between">
+          <span>⚙️ More Filters (Date & Mode)</span>
+          <span id="mobileBuddyFilterChevron" class="text-slate-400">▼</span>
+        </button>
+
+        <!-- Extra Buddy Filters -->
+        <div id="buddyExtraFilters" class="hidden lg:block space-y-3 pt-1 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Mode</label>
+              <select id="buddyModeFilter" onchange="applyBuddyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">All Modes</option>
+                <option value="train">🚆 Train</option>
+                <option value="flight">✈️ Flight</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Date</label>
+              <input id="buddyDateFilter" type="date" onchange="applyBuddyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN CONTENT AREA -->
+      <section class="flex-1 w-full min-w-0 space-y-4">
+        <!-- Dynamic Match Banner -->
+        <div id="buddyMatchBanner" class="px-4 py-3 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Grouped Train & Flight Roster Cards (by Carrier + Date) -->
+        <div id="buddyList" class="space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== VIEW 3: SAFETY & TRANSIT (2-COLUMN DESKTOP GRID) ==================== -->
+    <main id="view-transit" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+      <!-- Left Column: Women's Travel Safety + 1-Tap SOS + Local Operator Tips -->
+      <div class="space-y-5">
+        <!-- Women's Travel Safety & 1-Tap SOS Card -->
+        <div class="bg-gradient-to-br from-rose-600 to-purple-700 rounded-2xl p-5 sm:p-6 text-white shadow-md space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">🛡️ Women's Travel Safety</span>
+            <span class="text-[11px] font-bold bg-rose-950/40 px-2.5 py-1 rounded-full">VITC Verified</span>
+          </div>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold">Safe Travel & 1-Tap SOS Share</h2>
+            <p class="text-xs text-rose-100 mt-1">Instant emergency alert with route/cab info, live GPS link, and quick-dial 112 for late-night airport or station runs.</p>
+          </div>
+          <ul class="text-xs text-rose-50 space-y-1.5 bg-white/10 rounded-xl p-3.5 border border-white/15">
+            <li>• Prefer <strong>Main Gate</strong> or <strong>C Block (Girls Hostel)</strong> pickup points.</li>
+            <li>• Always verify the cab registration plate & driver name before boarding.</li>
+            <li>• Share live WhatsApp location with a hostel roommate or parent.</li>
+            <li>• Use the <strong>Girls Only</strong> filter to browse verified female co-riders.</li>
+          </ul>
+          <button onclick="openGeneralSosModal()" class="w-full py-3 rounded-xl bg-white text-rose-700 hover:bg-rose-50 active:scale-[0.99] text-sm font-extrabold shadow-sm transition-all">
+            🚨 Open 1-Tap SOS Share
+          </button>
+        </div>
+
+        <!-- Vetted Local Kelambakkam / Vandalur Operator Tips -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+            <span>🚖</span> Kelambakkam & Vandalur Cab Tips
+          </h3>
+          <ul class="space-y-2.5 text-xs text-slate-600 list-disc pl-4 leading-relaxed">
+            <li><strong>Pre-book for 3 AM–6 AM flights:</strong> Uber/Ola availability on Vandalur–Kelambakkam Rd can drop early morning. Lock a local Kelambakkam/Vandalur operator the night before.</li>
+            <li><strong>Confirm airport parking & tolls upfront:</strong> Chennai Airport (MAA) pickup/drop parking (₹100–₹150) is usually extra on top of base fares.</li>
+            <li><strong>Luggage rule:</strong> 4 students with 4 large trolleys won't fit in a Dzire/Etios sedan trunk—book an Innova/Ertiga or cap at 3 large suitcases.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Column: Cab Fare Cheat Sheet + Budget MTC Bus & Suburban Train Guide -->
+      <div class="space-y-5">
+        <!-- Local VIT Chennai Cab Fare Cheat Sheet -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🚕</span> VIT Chennai Cab Fare Cheat Sheet
+            </h3>
+            <span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">Split by 4 to save</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-3.5">Typical Sedan fares from VIT Chennai (Vandalur–Kelambakkam Rd).</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="text-xs font-bold text-slate-800">Airport (MAA)</p>
+              <p class="text-[11px] text-slate-500">~28 km • 50–65 mins</p>
+              <p class="text-xs font-extrabold text-indigo-700 mt-1">₹950 – ₹1,100</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="text-xs font-bold text-slate-800">MGR Central (MAS)</p>
+              <p class="text-[11px] text-slate-500">~45 km • 1.2–1.8 hrs</p>
+              <p class="text-xs font-extrabold text-indigo-700 mt-1">₹900 – ₹1,050</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="text-xs font-bold text-slate-800">Egmore Station (MS)</p>
+              <p class="text-[11px] text-slate-500">~43 km • 1.2–1.6 hrs</p>
+              <p class="text-xs font-extrabold text-indigo-700 mt-1">₹850 – ₹1,000</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="text-xs font-bold text-slate-800">Tambaram Station</p>
+              <p class="text-[11px] text-slate-500">~15 km • 30–40 mins</p>
+              <p class="text-xs font-extrabold text-indigo-700 mt-1">₹450 – ₹550</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="text-xs font-bold text-slate-800">Kilambakkam (KCBT)</p>
+              <p class="text-[11px] text-slate-500">~10 km • 20–25 mins</p>
+              <p class="text-xs font-extrabold text-indigo-700 mt-1">₹350 – ₹450</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="text-xs font-bold text-slate-800">OMR Malls (Marina/Vivira)</p>
+              <p class="text-[11px] text-slate-500">~12–22 km • 25–45 mins</p>
+              <p class="text-xs font-extrabold text-indigo-700 mt-1">₹350 – ₹500</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Budget MTC Bus + Suburban Train Backup Guide -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+            <span>🚌</span> Budget MTC Bus & Suburban Train Guide
+          </h3>
+          <p class="text-[11px] text-slate-500 mt-0.5 mb-3">Board directly at <strong>Mambakkam VIT Bus Stop</strong> outside Main Gate.</p>
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-emerald-900">555S</span>
+                <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">To Kilambakkam (KCBT)</span>
+              </div>
+              <p class="text-[11px] text-slate-700 mt-1">Direct drop to Kalaignar Centenary Bus Terminus for outstation TN, Bangalore & Kerala buses (~₹15–20).</p>
+            </div>
+            <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-sky-900">515</span>
+                <span class="text-[10px] font-bold bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full">To Tambaram Station</span>
+              </div>
+              <p class="text-[11px] text-slate-700 mt-1">Connects to Tambaram for ₹10 Suburban EMU trains directly to <strong>Egmore</strong>, <strong>Park (Central)</strong>, or Guindy Metro.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-amber-900">517K</span>
+                <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Kelambakkam / OMR</span>
+              </div>
+              <p class="text-[11px] text-slate-700 mt-1">Frequent shuttle along Vandalur–Kelambakkam Rd connecting toward Kelambakkam Junction & OMR.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 4: UPI SPLIT (2-COLUMN DESKTOP GRID) ==================== -->
+    <main id="view-upi" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+      <!-- Left Column: Interactive Calculator Inputs -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">Zero Awkward Chasing</span>
+          <h2 class="text-lg font-extrabold text-slate-900 mt-1.5">Instant UPI Cab Splitter</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Enter your final cab fare & toll/parking to generate a ready-to-pay UPI split.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Total Cab Fare (₹)</label>
+            <input id="upiTotalFare" type="number" value="1000" min="0" step="10" oninput="updateUpiSplit()" class="w-full text-base font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Toll / Parking (₹)</label>
+            <input id="upiExtraToll" type="number" value="120" min="0" step="10" oninput="updateUpiSplit()" class="w-full text-base font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-700">Number of Riders</label>
+            <span id="upiRiderBadge" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">4 Riders</span>
+          </div>
+          <div class="grid grid-cols-5 gap-2">
+            <button onclick="setUpiRiders(2)" class="upi-rider-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all" data-count="2">2</button>
+            <button onclick="setUpiRiders(3)" class="upi-rider-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all" data-count="3">3</button>
+            <button onclick="setUpiRiders(4)" class="upi-rider-btn py-2.5 rounded-xl text-xs font-bold border-emerald-600 bg-emerald-600 text-white transition-all" data-count="4">4</button>
+            <button onclick="setUpiRiders(5)" class="upi-rider-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all" data-count="5">5</button>
+            <button onclick="setUpiRiders(6)" class="upi-rider-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all" data-count="6">6</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Route / Trip Label</label>
+          <input id="upiRouteNote" type="text" value="VIT Chennai → Chennai Airport (MAA)" oninput="updateUpiSplit()" class="w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Host UPI ID</label>
+          <input id="upiIdInput" type="text" value="" oninput="updateUpiSplit()" placeholder="yourname@okaxis / @ybl" class="w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <!-- Right Column: Live Split Receipt & WhatsApp / UPI Share Preview -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 text-white text-center shadow-sm">
+          <p class="text-xs font-semibold text-emerald-100">Each Rider Pays</p>
+          <p id="upiPerPerson" class="text-4xl font-extrabold mt-1">₹280</p>
+          <p id="upiSplitSubtext" class="text-xs text-emerald-100 mt-1.5">₹1,120 total (₹1,000 + ₹120 toll) ÷ 4 riders</p>
+        </div>
+
+        <!-- Formatted WhatsApp Preview Box -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">WhatsApp Message Preview</p>
+          <pre id="upiPreviewBox" class="text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-slate-700 whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="copyUpiSummary()" class="py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold transition-all">
+            📋 Copy WhatsApp Summary
+          </button>
+          <a id="upiWhatsAppShareLink" href="#" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold text-center transition-all">
+            💬 Share on WhatsApp
+          </a>
+        </div>
+        <a id="upiDeepLinkBtn" href="#" class="block w-full py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold text-center transition-all">
+          ⚡ Open in UPI App (GPay / PhonePe / Paytm)
+        </a>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 5: FIND ME A PARTNER (MALE & FEMALE SECTIONS + HOURS AVAILABLE) ==================== -->
+    <main id="view-partner" class="hidden flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- LEFT STICKY SIDEBAR -->
+      <aside class="w-full lg:w-80 shrink-0 lg:sticky lg:top-28 space-y-3.5 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Find Me a Partner</h2>
+            <p class="text-[11px] text-slate-500">Browse by Male / Female & hours free</p>
+          </div>
+          <button onclick="openPartnerModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-xs">
+            + Post Hours
+          </button>
+        </div>
+
+        <!-- Male / Female Section Switcher -->
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Partner Section</p>
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl gap-1">
+            <button id="partnerSecAllBtn" onclick="setPartnerSection('all')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-white text-slate-900 shadow-xs">
+              All
+            </button>
+            <button id="partnerSecMaleBtn" onclick="setPartnerSection('male')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-600">
+              👨 Male
+            </button>
+            <button id="partnerSecFemaleBtn" onclick="setPartnerSection('female')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-600">
+              👩 Female
+            </button>
+          </div>
+        </div>
+
+        <!-- Available Hours Filter -->
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Available For (Hours)</p>
+          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="partnerHoursChips">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Activity / Purpose Chips -->
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Plan / Activity</p>
+          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="partnerActivityChips">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Search Spot, Block or Note</label>
+          <input id="partnerSearchInput" type="text" oninput="applyPartnerFilters()" placeholder="e.g. Marina Mall, Library, Airport..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN CONTENT AREA -->
+      <section class="flex-1 w-full min-w-0 space-y-5">
+        <!-- Summary Header -->
+        <div id="partnerSummaryBanner" class="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Male & Female Sections Container -->
+        <div id="partnerSectionsContainer" class="space-y-6">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MOBILE FLOATING ACTION BUTTON (< md) ==================== -->
+  <button id="fabPostBtn" onclick="handleContextPostClick()" class="md:hidden fixed bottom-20 right-4 z-30 flex items-center gap-1.5 px-4 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-extrabold shadow-lg shadow-indigo-600/30 transition-all">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+    </svg>
+    <span id="fabPostBtnLabel">Post Ride</span>
+  </button>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION BAR (< md) ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 py-1.5 shadow-lg">
+    <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
+      <button onclick="switchTab('rides')" id="mob-nav-rides" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 font-bold transition-all">
+        <span class="text-base leading-none">🚕</span>
+        <span class="text-[10px] mt-1">CabPool</span>
+      </button>
+      <button onclick="switchTab('buddy')" id="mob-nav-buddy" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition-all">
+        <span class="text-base leading-none">🚆</span>
+        <span class="text-[10px] mt-1">Buddy</span>
+      </button>
+      <button onclick="switchTab('partner')" id="mob-nav-partner" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition-all">
+        <span class="text-base leading-none">🤝</span>
+        <span class="text-[10px] mt-1">Partner</span>
+      </button>
+      <button onclick="switchTab('transit')" id="mob-nav-transit" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition-all">
+        <span class="text-base leading-none">🛡️</span>
+        <span class="text-[10px] mt-1">Safety</span>
+      </button>
+      <button onclick="switchTab('upi')" id="mob-nav-upi" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition-all">
+        <span class="text-base leading-none">💸</span>
+        <span class="text-[10px] mt-1">UPI</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: VIT CHENNAI SIGN-IN & PROFILE ==================== -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto animate-slide-up shadow-2xl">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">Verified VITC Google Gate</span>
+        <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-700 font-bold">✕</button>
+      </div>
+
+      <!-- View 1: Google Workspace OAuth Sign-In (Blocks Random/Unregistered Emails) -->
+      <div id="authGoogleView" class="mt-4 space-y-4">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Sign In with VIT Google Account</h3>
+          <p class="text-xs text-slate-500 mt-1">Only original, Google-verified <strong class="text-slate-800">@vitstudent.ac.in</strong> accounts are allowed. Unregistered or personal emails are automatically blocked.</p>
+        </div>
+
+        <button onclick="signInWithVitGoogle()" class="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] border-2 border-slate-200 text-slate-800 text-sm font-bold shadow-xs flex items-center justify-center gap-2.5 transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Continue with Google (@vitstudent.ac.in)</span>
+        </button>
+
+        <p id="authOAuthError" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3"></p>
+
+        <!-- Shown only if the developer has not pasted their Firebase project keys yet -->
+        <div id="firebaseConfigNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-[11px] text-amber-950 space-y-1.5">
+          <p class="font-extrabold">⚙️ Connect Firebase to Activate Live Login</p>
+          <p class="leading-relaxed">To verify real <strong>@vitstudent.ac.in</strong> mailboxes via Google OAuth and sync rides across all students:</p>
+          <ol class="list-decimal pl-4 space-y-0.5 text-amber-900">
+            <li>Create a free project at <strong>console.firebase.google.com</strong>.</li>
+            <li>Enable <strong>Authentication → Google</strong> & <strong>Firestore Database</strong>.</li>
+            <li>Paste your web app keys into <code>FIREBASE_CONFIG</code> in this file.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- View 2: Signed-In Profile Summary -->
+      <div id="authProfileView" class="hidden mt-4 space-y-4">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Your VIT Chennai Profile</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Google-verified <strong class="text-slate-700">@vitstudent.ac.in</strong> account</p>
+        </div>
+
+        <div id="authProfileCard" class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="showProfileSetupView(true)" class="py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-all">
+            ✏️ Edit Profile
+          </button>
+          <button onclick="signOutUser()" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- View 3: Complete VIT Chennai Profile (Only shown AFTER real Google OAuth verification) -->
+      <div id="authFormView" class="hidden mt-3">
+        <h3 class="text-lg font-extrabold text-slate-900">Complete Your VITC Profile</h3>
+        <p class="text-xs text-slate-500 mt-1">Email verified via Google. Add your campus details once.</p>
+
+        <form id="vitProfileForm" onsubmit="submitProfileSetup(event)" class="mt-4 space-y-3.5">
+          <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 flex items-center justify-between">
+            <span id="authVerifiedEmailDisplay">verified@vitstudent.ac.in</span>
+            <span>✅ Verified</span>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Full Name</label>
+            <input id="authNameInput" type="text" required placeholder="Your Full Name" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">VIT Reg. Number</label>
+              <input id="authRegInput" type="text" required placeholder="e.g. 24BCE1042" class="w-full text-xs font-medium uppercase bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p id="authRegError" class="hidden text-[10px] font-semibold text-rose-600 mt-1">Use valid format (e.g. 24BCE1042)</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Hostel Block</label>
+              <select id="authBlockInput" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="A Block">A Block</option>
+                <option value="B Block">B Block</option>
+                <option value="C Block">C Block</option>
+                <option value="D1 Block">D1 Block</option>
+                <option value="D2 Block">D2 Block</option>
+                <option value="Day Scholar">Day Scholar</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">WhatsApp Number (10 digits, India)</label>
+            <input id="authPhoneInput" type="tel" required placeholder="e.g. 9876543210" maxlength="10" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-[10px] text-slate-400 mt-0.5">Hidden until you approve a co-rider or join a cab.</p>
+            <p id="authPhoneError" class="hidden text-[10px] font-semibold text-rose-600 mt-1">Enter a valid 10-digit mobile number.</p>
+          </div>
+
+          <!-- Required Male / Female Selector -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Gender <span class="text-rose-500">*</span></label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" id="authGenderMaleBtn" onclick="selectAuthGender('male')" class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-indigo-50/60 text-left transition-all flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold shrink-0">👨</span>
+                <div>
+                  <p class="text-xs font-extrabold text-slate-900 leading-tight">Male</p>
+                  <p class="text-[10px] text-slate-500">Any & Boys Only</p>
+                </div>
+              </button>
+              <button type="button" id="authGenderFemaleBtn" onclick="selectAuthGender('female')" class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-rose-50/60 text-left transition-all flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold shrink-0">👩</span>
+                <div>
+                  <p class="text-xs font-extrabold text-slate-900 leading-tight">Female</p>
+                  <p class="text-[10px] text-slate-500">Any & Girls Only</p>
+                </div>
+              </button>
+            </div>
+            <p id="authGenderError" class="hidden text-[11px] font-semibold text-rose-600 mt-1">Please select Male or Female to continue.</p>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-all">
+            Save Profile & Continue
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 1-TAP SOS SHARE ==================== -->
+  <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 animate-slide-up shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">🚨 1-Tap Emergency SOS</span>
+        <button onclick="closeSosModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <p id="sosDetailsText" class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3.5 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <a id="sosWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">
+          💬 WhatsApp SOS
+        </a>
+        <a id="sosSmsLink" href="#" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-center">
+          📩 SMS Alert
+        </a>
+        <button onclick="copySosMessage()" class="py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+          📋 Copy Alert
+        </button>
+        <a href="tel:112" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold text-center">
+          📞 Quick Dial 112
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: POST A RIDE ==================== -->
+  <div id="postModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-slide-up shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-slate-900">Post a VIT Chennai Ride</h3>
+        <button onclick="closePostModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="postRideForm" onsubmit="submitNewRide(event)" class="mt-4 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="typeOfferBtn" onclick="setPostType('offering')" class="py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs">🚕 Offering a Cab</button>
+          <button type="button" id="typeLookBtn" onclick="setPostType('looking')" class="py-2 rounded-lg text-xs font-bold text-slate-600">🙋 Looking for Ride</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Direction</label>
+            <select id="postDirection" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="leaving">🛫 Leaving VITC</option>
+              <option value="returning">🏫 Returning to VITC</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Occasion / Break</label>
+            <select id="postOccasion" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="Weekend Trip">Weekend Trip</option>
+              <option value="Winter Break">Winter Break</option>
+              <option value="Pongal Break">Pongal Break</option>
+              <option value="Republic Day">Republic Day</option>
+              <option value="Summer Break">Summer Break</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Chennai Hub</label>
+            <select id="postHub" onchange="autoFillFareByHub()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="Airport (MAA)">Airport (MAA)</option>
+              <option value="MGR Central">MGR Central</option>
+              <option value="Egmore">Egmore</option>
+              <option value="Tambaram">Tambaram</option>
+              <option value="Kilambakkam">Kilambakkam</option>
+              <option value="City / Malls (OMR)">City / Malls (OMR)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">VITC Pickup / Drop</label>
+            <select id="postPickup" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="Main Gate">Main Gate</option>
+              <option value="A Block">A Block</option>
+              <option value="B Block">B Block</option>
+              <option value="C Block">C Block</option>
+              <option value="D1 Block">D1 Block</option>
+              <option value="D2 Block">D2 Block</option>
+              <option value="North Square">North Square</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Date</label>
+            <input id="postDate" type="date" value="2026-12-19" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Departure Time</label>
+            <input id="postTime" type="time" value="16:00" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Seats</label>
+            <select id="postTotalSeats" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="3">3 Seats</option>
+              <option value="4" selected>4 Seats</option>
+              <option value="6">6 (Innova)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Est. Cab Fare (₹)</label>
+            <input id="postFare" type="number" value="1050" min="100" required class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Join Mode</label>
+            <select id="postJoinMode" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="approval">🔒 Approval</option>
+              <option value="instant">⚡ Instant</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Luggage / Vehicle Note</label>
+            <input id="postLuggage" type="text" value="Sedan • Max 3 trolleys" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Train / Flight # <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <input id="postCarrier" type="text" placeholder="e.g. 6E 2145 / 12622" class="w-full text-xs font-medium uppercase bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Gender Preference</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="postGenderAny" onclick="setPostGender('Any')" class="py-2 rounded-xl text-xs font-bold border border-indigo-600 bg-indigo-600 text-white transition-all">Any Student</button>
+            <button type="button" id="postGenderSame" onclick="setPostGender(state.userGender === 'female' ? 'Girls Only' : 'Boys Only')" class="py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all">Same Gender Only</button>
+          </div>
+          <p id="postGenderHint" class="text-[10px] text-slate-500 mt-1"></p>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-indigo-600/20">
+          Publish Ride to VITC Board
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: POST TRAVEL BUDDY TRIP ==================== -->
+  <div id="buddyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-slide-up shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-slate-900">Post Train or Flight Trip</h3>
+        <button onclick="closeBuddyModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="buddyForm" onsubmit="submitNewBuddy(event)" class="mt-4 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Mode</label>
+            <select id="buddyFormMode" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="train">🚆 Train</option>
+              <option value="flight">✈️ Flight</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Direction</label>
+            <select id="buddyFormDirection" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="leaving">🛫 Leaving VITC</option>
+              <option value="returning">🏫 Returning to VITC</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Train / Flight Number</label>
+            <input id="buddyFormNumber" type="text" required placeholder="e.g. 12622 or 6E 2145" class="w-full text-xs font-bold uppercase bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Name & Route</label>
+            <input id="buddyFormRoute" type="text" required placeholder="Tamil Nadu Exp • MAS → NDLS" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Travel Date</label>
+            <input id="buddyFormDate" type="date" value="2026-12-19" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Departure / Arrival Time</label>
+            <input id="buddyFormTime" type="time" value="22:00" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Coach / Terminal <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <input id="buddyFormCoach" type="text" placeholder="e.g. 3A B4 / Terminal 1" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Chennai Hub</label>
+            <select id="buddyFormHub" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="MGR Central">MGR Central</option>
+              <option value="Airport (MAA)">Airport (MAA)</option>
+              <option value="Egmore">Egmore</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Seat Location -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Seat / Berth # <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <input id="buddyFormSeat" type="text" placeholder="e.g. 14A or Berth 24" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Seat Location <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <select id="buddyFormSeatType" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="">Prefer not to say</option>
+              <option value="Window">Window</option>
+              <option value="Middle">Middle</option>
+              <option value="Aisle">Aisle</option>
+              <option value="Lower Berth">Lower Berth</option>
+              <option value="Middle Berth">Middle Berth</option>
+              <option value="Upper Berth">Upper Berth</option>
+              <option value="Side Lower">Side Lower</option>
+              <option value="Side Upper">Side Upper</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Partner Preference</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="buddyPrefAny" onclick="setBuddyPartnerPref('Any')" class="py-2 rounded-xl text-xs font-bold border border-indigo-600 bg-indigo-600 text-white transition-all">Any Co-Traveler</button>
+            <button type="button" id="buddyPrefSame" onclick="setBuddyPartnerPref(state.userGender === 'female' ? 'Girls Only' : 'Boys Only')" class="py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all">Same Gender Only</button>
+          </div>
+          <p id="buddyPrefHint" class="text-[10px] text-slate-500 mt-1"></p>
+        </div>
+
+        <label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3 cursor-pointer">
+          <div>
+            <p class="text-xs font-bold text-slate-800">I also want to split a cab from/to VITC</p>
+            <p class="text-[10px] text-slate-500">Shows an "Also needs cab" badge on your card</p>
+          </div>
+          <input id="buddyFormNeedsCab" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+        </label>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-indigo-600/20">
+          Add to Travel Buddy Board
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: POST PARTNER AVAILABILITY ==================== -->
+  <div id="partnerModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-slide-up shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-slate-900">Post Your Availability</h3>
+        <button onclick="closePartnerModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="partnerForm" onsubmit="submitNewPartner(event)" class="mt-4 space-y-3.5">
+        <div id="partnerModalGenderBanner" class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Available For (Hours)</label>
+            <select id="partnerFormHours" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-indigo-700">
+              <option value="1">1 Hour</option>
+              <option value="2">2 Hours</option>
+              <option value="3" selected>3 Hours</option>
+              <option value="4">4 Hours</option>
+              <option value="5">5 Hours</option>
+              <option value="6">6 Hours</option>
+              <option value="8">8+ Hours (Full Day)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Available From</label>
+            <input id="partnerFormStartTime" type="time" value="17:00" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Activity / Plan</label>
+            <select id="partnerFormActivity" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              <option value="City / Mall Outing">City / Mall Outing</option>
+              <option value="Airport / Station Wait">Airport / Station Wait</option>
+              <option value="Campus Hangout">Campus Hangout</option>
+              <option value="Food Run">Food Run</option>
+              <option value="Study / Library">Study / Library</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Spot / Destination</label>
+            <input id="partnerFormSpot" type="text" required placeholder="e.g. Marina Mall / North Sq" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Short Note</label>
+          <input id="partnerFormNote" type="text" required placeholder="e.g. Free for 3 hrs, heading to OMR for coffee & movie" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-indigo-600/20">
+          Post to Find Me a Partner
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap">
+    <span id="toastMsg">Notification</span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    // -------------------- FIREBASE CONFIGURATION (VITCC CABPOOL) --------------------
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDS3XibiIDBYJF4hmj4tcVOqCymE1C2dxs",
+      authDomain: "vitcc-cabpool.firebaseapp.com",
+      projectId: "vitcc-cabpool",
+      storageBucket: "vitcc-cabpool.firebasestorage.app",
+      messagingSenderId: "1048902901971",
+      appId: "1:1048902901971:web:b9be853a282c8b53f87426"
+    };
+
+    let firebaseAuth = null;
+    let firebaseDb = null;
+
+    function isFirebaseConfigured() {
+      return FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_');
+    }
+
+    // -------------------- APP STATE --------------------
+    const state = {
+      activeTab: 'rides',
+      isLoggedIn: false,
+      userUid: '',
+      userEmail: '',
+      userName: '',
+      userReg: '',
+      userBlock: '',
+      userPhone: '',
+      userGender: '', // 'female' | 'male' | ''
+      authFormGender: '',
+      pendingGoogleUser: null,
+      direction: 'leaving',
+      selectedGenderFilter: 'All',
+      selectedOccasion: 'All Upcoming',
+      selectedHub: 'All Hubs',
+      dateFilter: '',
+      carrierSearch: '',
+      sortBy: 'soonest',
+      postType: 'offering',
+      postGender: 'Any',
+      upiRiders: 4,
+      activeSosText: '',
+      // Travel Buddy state
+      buddyDirection: 'leaving',
+      buddyGenderFilter: 'All',
+      buddyCarrierQuery: '',
+      buddyDateFilter: '',
+      buddyModeFilter: 'all',
+      buddyFormPartnerPref: 'Any',
+      // Find Me a Partner state
+      partnerSection: 'all', // 'all' | 'male' | 'female'
+      partnerHoursFilter: 'all', // 'all' | '1-2' | '3-4' | '5+'
+      partnerActivityFilter: 'All',
+      partnerSearchQuery: ''
+    };
+
+    const GENDER_FILTERS = ['All', 'Any', 'Girls Only', 'Boys Only'];
+    const PARTNER_HOUR_FILTERS = [
+      { id: 'all', label: 'Any Hours' },
+      { id: '1-2', label: '⏱️ 1–2 hrs' },
+      { id: '3-4', label: '⏱️ 3–4 hrs' },
+      { id: '5+', label: '⏱️ 5+ hrs' }
+    ];
+    const PARTNER_ACTIVITIES = [
+      'All',
+      'City / Mall Outing',
+      'Airport / Station Wait',
+      'Campus Hangout',
+      'Food Run',
+      'Study / Library'
+    ];
+
+    const OCCASIONS = [
+      'All Upcoming',
+      'Weekend Trip',
+      'Winter Break',
+      'Pongal Break',
+      'Republic Day',
+      'Summer Break'
+    ];
+
+    const HUBS = [
+      'All Hubs',
+      'Airport (MAA)',
+      'MGR Central',
+      'Egmore',
+      'Tambaram',
+      'Kilambakkam',
+      'City / Malls (OMR)'
+    ];
+
+    const POPULAR_CARRIERS = [
+      { code: '12622', label: '12622 TN Exp' },
+      { code: '12433', label: '12433 Rajdhani' },
+      { code: '6E 2145', label: '6E 2145 DEL' },
+      { code: 'AI 540', label: 'AI 540 BOM' },
+      { code: '22691', label: '22691 SBC' }
+    ];
+
+    // Live Production Data Stores (No fake/example entries)
+    let rides = [];
+    let buddies = [];
+    let partners = [];
+
+    // -------------------- INITIALIZATION & FIREBASE SYNC --------------------
+    function init() {
+      initFirebase();
+      renderAuthUI();
+      renderDirectionUI();
+      renderGenderChips();
+      renderOccasionChips();
+      renderHubChips();
+      renderRides();
+      renderBuddyGenderChips();
+      renderBuddyQuickChips();
+      renderBuddies();
+      renderPartnerFilters();
+      renderPartners();
+      updateUpiSplit();
+    }
+
+    function initFirebase() {
+      if (!isFirebaseConfigured()) {
+        try {
+          rides = JSON.parse(localStorage.getItem('vitc_rides_v1') || '[]');
+          buddies = JSON.parse(localStorage.getItem('vitc_buddies_v1') || '[]');
+          partners = JSON.parse(localStorage.getItem('vitc_partners_v1') || '[]');
+        } catch (e) {
+          rides = []; buddies = []; partners = [];
+        }
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        firebaseAuth = firebase.auth();
+        firebaseDb = firebase.firestore();
+
+        // Listen for real Google-authenticated @vitstudent.ac.in session
+        firebaseAuth.onAuthStateChanged(async (user) => {
+          if (user) {
+            const email = (user.email || '').toLowerCase();
+            if (!email.endsWith('@vitstudent.ac.in') || !user.emailVerified) {
+              await firebaseAuth.signOut();
+              clearUserState();
+              showToast('Access denied: Only verified @vitstudent.ac.in accounts allowed');
+              return;
+            }
+            const docSnap = await firebaseDb.collection('users').doc(user.uid).get();
+            if (docSnap.exists) {
+              const profile = docSnap.data();
+              state.isLoggedIn = true;
+              state.userUid = user.uid;
+              state.userEmail = email;
+              state.userName = profile.name;
+              state.userReg = profile.reg;
+              state.userBlock = profile.block;
+              state.userPhone = profile.phone;
+              state.userGender = profile.gender;
+              state.pendingGoogleUser = null;
+              closeAuthModal();
+              renderAllViews();
+            } else {
+              // Verified Google user needs to complete VITC profile once
+              state.pendingGoogleUser = user;
+              openAuthModal();
+              showProfileSetupView(false);
+            }
+          } else {
+            clearUserState();
+            renderAllViews();
+          }
+        });
+
+        // Real-time Firestore listeners for Rides, Travel Buddies & Partners
+        firebaseDb.collection('rides').orderBy('createdAt', 'desc').onSnapshot(
+          snap => {
+            rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderRides();
+          },
+          err => console.error('Rides sync error:', err)
+        );
+        firebaseDb.collection('buddies').orderBy('createdAt', 'desc').onSnapshot(
+          snap => {
+            buddies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderBuddies();
+          },
+          err => console.error('Buddies sync error:', err)
+        );
+        firebaseDb.collection('partners').orderBy('createdAt', 'desc').onSnapshot(
+          snap => {
+            partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderPartners();
+          },
+          err => console.error('Partners sync error:', err)
+        );
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        showToast('Firebase connection error. Check FIREBASE_CONFIG.');
+      }
+    }
+
+    function clearUserState() {
+      state.isLoggedIn = false;
+      state.userUid = '';
+      state.userEmail = '';
+      state.userName = '';
+      state.userReg = '';
+      state.userBlock = '';
+      state.userPhone = '';
+      state.userGender = '';
+      state.authFormGender = '';
+      state.pendingGoogleUser = null;
+    }
+
+    function renderAllViews() {
+      renderAuthUI();
+      renderRides();
+      renderBuddies();
+      renderPartners();
+    }
+
+    function persistLocalFallback() {
+      if (!isFirebaseConfigured()) {
+        localStorage.setItem('vitc_rides_v1', JSON.stringify(rides));
+        localStorage.setItem('vitc_buddies_v1', JSON.stringify(buddies));
+        localStorage.setItem('vitc_partners_v1', JSON.stringify(partners));
+      }
+    }
+
+    // -------------------- AUTH & GOOGLE WORKSPACE OAUTH MODAL --------------------
+    function renderAuthUI() {
+      const btn = document.getElementById('authToggleBtn');
+      const banner = document.getElementById('authBanner');
+      const wrap = document.getElementById('authBannerWrap');
+
+      if (state.isLoggedIn) {
+        const isFemale = state.userGender === 'female';
+        const firstName = state.userName.split(' ')[0];
+        btn.className = isFemale
+          ? 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 border border-rose-200 bg-rose-50 text-rose-700'
+          : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 border border-indigo-200 bg-indigo-50 text-indigo-700';
+        btn.innerHTML = `
+          <span class="w-2 h-2 rounded-full ${isFemale ? 'bg-rose-500' : 'bg-indigo-500'}"></span>
+          <span>${firstName}</span>
+          <span class="hidden sm:inline text-[10px] opacity-80">• ${state.userBlock}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full ${isFemale ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white'}">${isFemale ? 'Female' : 'Male'}</span>
+        `;
+
+        wrap.className = isFemale ? 'border-t border-rose-100 bg-rose-50/70' : 'border-t border-indigo-100 bg-indigo-50/70';
+        banner.innerHTML = `
+          <span class="${isFemale ? 'text-rose-800' : 'text-indigo-900'}">
+            ✅ Signed in as <strong>${state.userName} • ${state.userReg} • ${state.userBlock}</strong> (${state.userEmail})
+          </span>
+          <span class="font-extrabold ${isFemale ? 'text-rose-700' : 'text-indigo-700'}">${isFemale ? '👩 Female' : '👨 Male'}</span>
+        `;
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 border border-indigo-200 bg-indigo-600 text-white shadow-xs';
+        btn.innerHTML = `Sign In (VIT)`;
+
+        wrap.className = 'border-t border-amber-100 bg-amber-50/80';
+        banner.innerHTML = `
+          <span class="text-amber-900">👀 <strong>Guest Preview:</strong> Contacts & exact pickup blocks are masked until <strong>@vitstudent.ac.in</strong> sign-in.</span>
+          <button onclick="openAuthModal()" class="font-bold text-indigo-700 underline ml-2 shrink-0">Sign In</button>
+        `;
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('authOAuthError').classList.add('hidden');
+      if (state.isLoggedIn) {
+        showAuthProfileView();
+      } else if (state.pendingGoogleUser) {
+        showProfileSetupView(false);
+      } else {
+        showAuthGoogleView();
+      }
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    function showAuthGoogleView() {
+      document.getElementById('authGoogleView').classList.remove('hidden');
+      document.getElementById('authProfileView').classList.add('hidden');
+      document.getElementById('authFormView').classList.add('hidden');
+      document.getElementById('firebaseConfigNotice').classList.toggle('hidden', isFirebaseConfigured());
+    }
+
+    function showAuthProfileView() {
+      document.getElementById('authGoogleView').classList.add('hidden');
+      document.getElementById('authProfileView').classList.remove('hidden');
+      document.getElementById('authFormView').classList.add('hidden');
+      const isFemale = state.userGender === 'female';
+      document.getElementById('authProfileCard').innerHTML = `
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-extrabold text-slate-900">${state.userName}</p>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isFemale ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'}">${isFemale ? '👩 Female' : '👨 Male'}</span>
+        </div>
+        <p class="text-xs text-slate-600">${state.userEmail}</p>
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold text-slate-700">
+          <span class="bg-white border border-slate-200 px-2 py-0.5 rounded-lg">${state.userReg}</span>
+          <span class="bg-white border border-slate-200 px-2 py-0.5 rounded-lg">${state.userBlock}</span>
+          <span class="bg-white border border-slate-200 px-2 py-0.5 rounded-lg font-mono">+91 ${state.userPhone}</span>
+        </div>
+      `;
+    }
+
+    function showProfileSetupView(prefillExisting) {
+      document.getElementById('authGoogleView').classList.add('hidden');
+      document.getElementById('authProfileView').classList.add('hidden');
+      document.getElementById('authFormView').classList.remove('hidden');
+      document.getElementById('authRegError').classList.add('hidden');
+      document.getElementById('authPhoneError').classList.add('hidden');
+      document.getElementById('authGenderError').classList.add('hidden');
+
+      const verifiedEmail = state.isLoggedIn ? state.userEmail : (state.pendingGoogleUser?.email || '');
+      document.getElementById('authVerifiedEmailDisplay').textContent = verifiedEmail;
+
+      if (prefillExisting && state.isLoggedIn) {
+        document.getElementById('authNameInput').value = state.userName;
+        document.getElementById('authRegInput').value = state.userReg;
+        document.getElementById('authBlockInput').value = state.userBlock;
+        document.getElementById('authPhoneInput').value = state.userPhone;
+        selectAuthGender(state.userGender);
+      } else {
+        document.getElementById('authNameInput').value = state.pendingGoogleUser?.displayName || '';
+        selectAuthGender('');
+      }
+    }
+
+    async function signInWithVitGoogle() {
+      const errBox = document.getElementById('authOAuthError');
+      errBox.classList.add('hidden');
+
+      if (!isFirebaseConfigured() || !firebaseAuth) {
+        document.getElementById('firebaseConfigNotice').classList.remove('hidden');
+        errBox.textContent = 'Firebase Google OAuth is not configured yet. Paste your Firebase keys in FIREBASE_CONFIG so only real @vitstudent.ac.in Google accounts can sign in.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        // Restrict Google account picker to VIT Student Google Workspace domain
+        provider.setCustomParameters({
+          hd: 'vitstudent.ac.in',
+          prompt: 'select_account'
+        });
+
+        const result = await firebaseAuth.signInWithPopup(provider);
+        const user = result.user;
+        const email = (user.email || '').toLowerCase();
+
+        if (!email.endsWith('@vitstudent.ac.in') || !user.emailVerified) {
+          await firebaseAuth.signOut();
+          errBox.textContent = `Blocked: "${email}" is not a verified @vitstudent.ac.in account. Please sign in with your official VIT Chennai student email.`;
+          errBox.classList.remove('hidden');
+          return;
+        }
+      } catch (err) {
+        if (err.code !== 'auth/popup-closed-by-user') {
+          errBox.textContent = err.message || 'Google sign-in failed. Please try again.';
+          errBox.classList.remove('hidden');
+        }
+      }
+    }
+
+    function selectAuthGender(gender) {
+      state.authFormGender = gender;
+      document.getElementById('authGenderError').classList.add('hidden');
+      const maleBtn = document.getElementById('authGenderMaleBtn');
+      const femaleBtn = document.getElementById('authGenderFemaleBtn');
+
+      maleBtn.className = gender === 'male'
+        ? 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-left transition-all flex items-center gap-2.5 shadow-xs'
+        : 'p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-indigo-50/60 text-left transition-all flex items-center gap-2.5';
+
+      femaleBtn.className = gender === 'female'
+        ? 'p-3 rounded-2xl border-2 border-rose-600 bg-rose-50 text-left transition-all flex items-center gap-2.5 shadow-xs'
+        : 'p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-rose-50/60 text-left transition-all flex items-center gap-2.5';
+    }
+
+    async function submitProfileSetup(e) {
+      e.preventDefault();
+      const name = document.getElementById('authNameInput').value.trim();
+      const reg = document.getElementById('authRegInput').value.trim().toUpperCase();
+      const block = document.getElementById('authBlockInput').value;
+      const phone = document.getElementById('authPhoneInput').value.replace(/\D/g, '');
+
+      let valid = true;
+      // Validate standard VIT Registration Number format (e.g. 24BCE1042, 26BRS1297)
+      if (!/^[0-9]{2}[A-Z]{3}[0-9]{4}$/.test(reg)) {
+        document.getElementById('authRegError').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('authRegError').classList.add('hidden');
+      }
+
+      if (!/^[6-9][0-9]{9}$/.test(phone)) {
+        document.getElementById('authPhoneError').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('authPhoneError').classList.add('hidden');
+      }
+
+      if (!state.authFormGender) {
+        document.getElementById('authGenderError').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('authGenderError').classList.add('hidden');
+      }
+
+      if (!valid) return;
+
+      const activeUser = firebaseAuth?.currentUser || state.pendingGoogleUser;
+      if (!activeUser) return;
+
+      const profileData = {
+        uid: activeUser.uid,
+        email: activeUser.email.toLowerCase(),
+        name,
+        reg,
+        block,
+        phone,
+        gender: state.authFormGender,
+        updatedAt: Date.now()
+      };
+
+      try {
+        if (firebaseDb) {
+          await firebaseDb.collection('users').doc(activeUser.uid).set(profileData, { merge: true });
+        }
+        state.isLoggedIn = true;
+        state.userUid = profileData.uid;
+        state.userEmail = profileData.email;
+        state.userName = profileData.name;
+        state.userReg = profileData.reg;
+        state.userBlock = profileData.block;
+        state.userPhone = profileData.phone;
+        state.userGender = profileData.gender;
+        state.pendingGoogleUser = null;
+
+        closeAuthModal();
+        renderAllViews();
+        showToast(`Welcome ${state.userName}! Verified VITC profile saved.`);
+      } catch (err) {
+        showToast('Could not save profile. Please try again.');
+      }
+    }
+
+    async function signOutUser() {
+      if (firebaseAuth) {
+        await firebaseAuth.signOut();
+      }
+      clearUserState();
+      closeAuthModal();
+      renderAllViews();
+      showToast('Signed out');
+    }
+
+    // -------------------- MOBILE COLLAPSIBLE FILTERS --------------------
+    function toggleMobileFilters(section) {
+      if (section === 'rides') {
+        const panel = document.getElementById('ridesExtraFilters');
+        const chev = document.getElementById('mobileRidesFilterChevron');
+        const isHidden = panel.classList.toggle('hidden');
+        chev.textContent = isHidden ? '▼' : '▲';
+      } else if (section === 'buddy') {
+        const panel = document.getElementById('buddyExtraFilters');
+        const chev = document.getElementById('mobileBuddyFilterChevron');
+        const isHidden = panel.classList.toggle('hidden');
+        chev.textContent = isHidden ? '▼' : '▲';
+      }
+    }
+
+    // -------------------- NAVIGATION & CONTEXT CTA --------------------
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const views = ['rides', 'buddy', 'partner', 'transit', 'upi'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== tab);
+
+        const deskBtn = document.getElementById(`desk-nav-${v}`);
+        if (deskBtn) {
+          deskBtn.className = v === tab
+            ? 'desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-indigo-700 shadow-xs'
+            : 'desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+        }
+
+        const mobBtn = document.getElementById(`mob-nav-${v}`);
+        if (mobBtn) {
+          mobBtn.className = v === tab
+            ? 'mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 font-bold transition-all'
+            : 'mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition-all';
+        }
+      });
+
+      const deskLabel = document.getElementById('desktopPostBtnLabel');
+      const fabLabel = document.getElementById('fabPostBtnLabel');
+      const fabBtn = document.getElementById('fabPostBtn');
+
+      if (tab === 'buddy') {
+        deskLabel.textContent = 'Post Trip';
+        fabLabel.textContent = 'Post Trip';
+        fabBtn.classList.remove('hidden');
+      } else if (tab === 'partner') {
+        deskLabel.textContent = 'Post Hours';
+        fabLabel.textContent = 'Post Hours';
+        fabBtn.classList.remove('hidden');
+      } else if (tab === 'rides') {
+        deskLabel.textContent = 'Post Ride';
+        fabLabel.textContent = 'Post Ride';
+        fabBtn.classList.remove('hidden');
+      } else {
+        deskLabel.textContent = 'Post Ride';
+        fabBtn.classList.add('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleContextPostClick() {
+      if (state.activeTab === 'buddy') {
+        openBuddyModal();
+      } else if (state.activeTab === 'partner') {
+        openPartnerModal();
+      } else {
+        openPostModal();
+      }
+    }
+
+    // -------------------- CABPOOL FILTERS & RENDERING --------------------
+    function setDirection(dir) {
+      state.direction = dir;
+      renderDirectionUI();
+      renderRides();
+    }
+
+    function renderDirectionUI() {
+      const leaveBtn = document.getElementById('dirLeavingBtn');
+      const retBtn = document.getElementById('dirReturningBtn');
+      leaveBtn.className = state.direction === 'leaving'
+        ? 'py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-xs'
+        : 'py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-slate-500';
+      retBtn.className = state.direction === 'returning'
+        ? 'py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-xs'
+        : 'py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-slate-500';
+    }
+
+    function setGenderFilter(g) {
+      state.selectedGenderFilter = g;
+      renderGenderChips();
+      renderRides();
+    }
+
+    function renderGenderChips() {
+      const container = document.getElementById('genderChipsContainer');
+      container.innerHTML = GENDER_FILTERS.map(g => {
+        const active = state.selectedGenderFilter === g;
+        let cls = 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+        if (active) {
+          cls = g === 'Girls Only'
+            ? 'bg-rose-600 text-white shadow-xs'
+            : g === 'Boys Only'
+              ? 'bg-sky-600 text-white shadow-xs'
+              : 'bg-indigo-600 text-white shadow-xs';
+        }
+        return `<button onclick="setGenderFilter('${g}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${cls}">${g}</button>`;
+      }).join('');
+    }
+
+    function setHubFilter(h) {
+      state.selectedHub = h;
+      renderHubChips();
+      renderRides();
+    }
+
+    function renderHubChips() {
+      const container = document.getElementById('hubChipsContainer');
+      container.innerHTML = HUBS.map(h => {
+        const active = state.selectedHub === h;
+        return `<button onclick="setHubFilter('${h}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${h}</button>`;
+      }).join('');
+    }
+
+    function setOccasionFilter(o) {
+      state.selectedOccasion = o;
+      renderOccasionChips();
+      renderRides();
+    }
+
+    function renderOccasionChips() {
+      const container = document.getElementById('occasionChipsContainer');
+      container.innerHTML = OCCASIONS.map(o => {
+        const active = state.selectedOccasion === o;
+        return `<button onclick="setOccasionFilter('${o}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${active ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${o}</button>`;
+      }).join('');
+    }
+
+    function applyFilters() {
+      state.dateFilter = document.getElementById('dateFilter').value;
+      state.carrierSearch = document.getElementById('carrierSearch').value.trim().toLowerCase();
+      state.sortBy = document.getElementById('rideSortSelect').value;
+      renderRides();
+    }
+
+    function resetFilters() {
+      state.selectedGenderFilter = 'All';
+      state.selectedHub = 'All Hubs';
+      state.selectedOccasion = 'All Upcoming';
+      state.dateFilter = '';
+      state.carrierSearch = '';
+      state.sortBy = 'soonest';
+      document.getElementById('dateFilter').value = '';
+      document.getElementById('carrierSearch').value = '';
+      document.getElementById('rideSortSelect').value = 'soonest';
+      renderGenderChips();
+      renderHubChips();
+      renderOccasionChips();
+      renderRides();
+    }
+
+    function renderRides() {
+      const list = document.getElementById('ridesList');
+      const countLabel = document.getElementById('rideCountLabel');
+      const statEl = document.getElementById('sidebarRideStat');
+
+      let filtered = rides.filter(r => {
+        if (r.direction !== state.direction) return false;
+        if (state.selectedGenderFilter !== 'All' && r.genderPref !== state.selectedGenderFilter) return false;
+        if (state.selectedHub !== 'All Hubs' && r.hub !== state.selectedHub) return false;
+        if (state.selectedOccasion !== 'All Upcoming' && r.occasion !== state.selectedOccasion) return false;
+        if (state.dateFilter && r.date !== state.dateFilter) return false;
+        if (state.carrierSearch) {
+          const hay = `${r.hub} ${r.pickup} ${r.carrier || ''} ${r.luggage} ${r.hostName} ${r.occasion}`.toLowerCase();
+          if (!hay.includes(state.carrierSearch)) return false;
+        }
+        return true;
+      });
+
+      if (state.sortBy === 'lowest_fare') {
+        filtered.sort((a, b) => (a.fare / a.totalSeats) - (b.fare / b.totalSeats));
+      } else if (state.sortBy === 'most_seats') {
+        filtered.sort((a, b) => (b.totalSeats - b.filledSeats) - (a.totalSeats - a.filledSeats));
+      } else {
+        filtered.sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+      }
+
+      countLabel.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'ride' : 'rides'}`;
+      if (statEl) statEl.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+            <div class="text-3xl">🚕</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">No rides posted yet for this filter</h3>
+              <p class="text-xs text-slate-500 mt-1">Be the first VIT Chennai student to post a cab or request a ride for your travel date.</p>
+            </div>
+            <button onclick="openPostModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
+              + Post First Ride
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const perPersonFull = Math.ceil(r.fare / r.totalSeats);
+        const seatsLeft = Math.max(0, r.totalSeats - r.filledSeats);
+        const isOwner = state.isLoggedIn && r.hostUid === state.userUid;
+        const isGirlsOnly = r.genderPref === 'Girls Only';
+        const isBoysOnly = r.genderPref === 'Boys Only';
+        const isLockedForUser = state.isLoggedIn && !isOwner && (
+          (isGirlsOnly && state.userGender !== 'female') ||
+          (isBoysOnly && state.userGender !== 'male')
+        );
+        const lockToast = isGirlsOnly ? 'This ride is reserved for verified Female VITC students' : 'This ride is reserved for verified Male VITC students';
+
+        const joinedArr = Array.isArray(r.joinedUids) ? r.joinedUids : [];
+        const pendingArr = Array.isArray(r.pendingRequests) ? r.pendingRequests : [];
+        const isJoined = state.isLoggedIn && joinedArr.includes(state.userUid);
+        const isPending = state.isLoggedIn && pendingArr.some(p => p.uid === state.userUid);
+
+        const genderBadgeHtml = isGirlsOnly
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">🛡️ Girls Only</span>`
+          : isBoysOnly
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">👨 Boys Only</span>`
+            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Any</span>`;
+
+        const pickupDisplay = (state.isLoggedIn && (isOwner || isJoined)) ? r.pickup : 'VIT Chennai (exact block after join)';
+        const routeTitle = r.direction === 'leaving'
+          ? `${pickupDisplay} → ${r.hub}`
+          : `${r.hub} → ${pickupDisplay}`;
+
+        let actionHtml = '';
+        if (!state.isLoggedIn) {
+          actionHtml = `
+            <button onclick="openAuthModal()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all">
+              🔒 Sign in with @vitstudent.ac.in to Join
+            </button>
+          `;
+        } else if (isOwner) {
+          const reqHtml = pendingArr.length > 0
+            ? `<div class="space-y-1.5 pt-2 border-t border-slate-100">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending Join Requests (${pendingArr.length})</p>
+                ${pendingArr.map(req => `
+                  <div class="flex items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                    <span class="text-[11px] font-bold text-slate-800">${req.name} • ${req.block}</span>
+                    <div class="flex items-center gap-1">
+                      <button onclick="approveRideRequest('${r.id}', '${req.uid}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Approve</button>
+                      <button onclick="declineRideRequest('${r.id}', '${req.uid}')" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[10px] font-bold">Decline</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>`
+            : '';
+          actionHtml = `
+            ${reqHtml}
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="openSosModal('${r.id}')" class="py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">🚨 SOS Share</button>
+              <button onclick="deleteRide('${r.id}')" class="py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold">🗑️ Remove Ride</button>
+            </div>
+          `;
+        } else if (isLockedForUser) {
+          actionHtml = `
+            <button onclick="showToast('${lockToast}')" class="w-full py-2.5 rounded-xl ${isGirlsOnly ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-sky-50 text-sky-700 border-sky-200'} border text-xs font-bold cursor-not-allowed">
+              ${isGirlsOnly ? '🔒 Girls Only Ride' : '🔒 Boys Only Ride'}
+            </button>
+          `;
+        } else if (isJoined) {
+          const waText = encodeURIComponent(`Hey ${r.hostName.split(' ')[0]}! I'm confirmed for the ${formatDateNice(r.date)} ${formatTime12h(r.time)} VITC CabPool ride (${r.hub}).`);
+          actionHtml = `
+            <div class="grid grid-cols-2 gap-2">
+              <a href="https://wa.me/91${r.hostPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">
+                💬 WhatsApp Host
+              </a>
+              <button onclick="openSosModal('${r.id}')" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+                🚨 1-Tap SOS
+              </button>
+            </div>
+          `;
+        } else if (isPending) {
+          actionHtml = `
+            <div class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold text-center">
+              ⏳ Request Sent — Waiting for Host Approval
+            </div>
+          `;
+        } else if (seatsLeft <= 0) {
+          actionHtml = `
+            <div class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold text-center">
+              Cab Full (${r.filledSeats}/${r.totalSeats})
+            </div>
+          `;
+        } else {
+          actionHtml = `
+            <button onclick="joinRide('${r.id}')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-bold transition-all shadow-xs">
+              ${r.joinMode === 'instant' ? '⚡ Instant Join' : '🔒 Request to Join'} (~₹${perPersonFull}/person)
+            </button>
+          `;
+        }
+
+        const cardBorder = isGirlsOnly ? 'border-rose-200/90' : isBoysOnly ? 'border-sky-200/90' : 'border-slate-200/90';
+        const hostLabel = state.isLoggedIn ? r.hostName : `${r.hostName.split(' ')[0]} •••`;
+
+        return `
+          <article class="bg-white rounded-2xl border ${cardBorder} p-4 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${r.type === 'looking' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">
+                    ${r.type === 'looking' ? '🙋 Looking' : '🚕 Offering'}
+                  </span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${r.occasion}</span>
+                  ${genderBadgeHtml}
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-sm font-extrabold text-emerald-700 leading-none">~₹${perPersonFull}</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">per person</p>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${routeTitle}</h3>
+                <p class="text-[11px] font-semibold text-indigo-700 mt-0.5">
+                  📅 ${formatDateNice(r.date)} • 🕒 ${formatTime12h(r.time)}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span class="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-700">💺 ${r.filledSeats}/${r.totalSeats} filled</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-700">🧳 ${r.luggage}</span>
+                ${r.carrier ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-100 text-indigo-700">🎫 ${r.carrier}</span>` : ''}
+              </div>
+
+              <p class="text-[11px] text-slate-500">Host: <strong class="text-slate-700">${hostLabel}</strong> • ${r.joinMode === 'instant' ? '⚡ Instant Join' : '🔒 Host Approval'}</p>
+            </div>
+            ${actionHtml}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function joinRide(rideId) {
+      if (!state.isLoggedIn) {
+        openAuthModal();
+        return;
+      }
+      const r = rides.find(item => item.id === rideId);
+      if (!r) return;
+
+      const joinedUids = Array.isArray(r.joinedUids) ? [...r.joinedUids] : [];
+      const pendingRequests = Array.isArray(r.pendingRequests) ? [...r.pendingRequests] : [];
+
+      if (r.joinMode === 'instant') {
+        if (!joinedUids.includes(state.userUid) && r.filledSeats < r.totalSeats) {
+          joinedUids.push(state.userUid);
+          const updated = { filledSeats: r.filledSeats + 1, joinedUids };
+          if (firebaseDb) {
+            await firebaseDb.collection('rides').doc(rideId).update(updated);
+          } else {
+            Object.assign(r, updated);
+            persistLocalFallback();
+            renderRides();
+          }
+          showToast('Joined instantly! WhatsApp host unlocked.');
+        }
+      } else {
+        if (!pendingRequests.some(p => p.uid === state.userUid)) {
+          pendingRequests.push({
+            uid: state.userUid,
+            name: state.userName,
+            block: state.userBlock,
+            phone: state.userPhone
+          });
+          if (firebaseDb) {
+            await firebaseDb.collection('rides').doc(rideId).update({ pendingRequests });
+          } else {
+            r.pendingRequests = pendingRequests;
+            persistLocalFallback();
+            renderRides();
+          }
+          showToast('Join request sent to host!');
+        }
+      }
+    }
+
+    async function approveRideRequest(rideId, reqUid) {
+      const r = rides.find(item => item.id === rideId);
+      if (!r || r.filledSeats >= r.totalSeats) return;
+      const joinedUids = Array.isArray(r.joinedUids) ? [...r.joinedUids] : [];
+      if (!joinedUids.includes(reqUid)) joinedUids.push(reqUid);
+      const pendingRequests = (r.pendingRequests || []).filter(p => p.uid !== reqUid);
+      const updated = { filledSeats: r.filledSeats + 1, joinedUids, pendingRequests };
+
+      if (firebaseDb) {
+        await firebaseDb.collection('rides').doc(rideId).update(updated);
+      } else {
+        Object.assign(r, updated);
+        persistLocalFallback();
+        renderRides();
+      }
+      showToast('Rider approved! Contact unlocked.');
+    }
+
+    async function declineRideRequest(rideId, reqUid) {
+      const r = rides.find(item => item.id === rideId);
+      if (!r) return;
+      const pendingRequests = (r.pendingRequests || []).filter(p => p.uid !== reqUid);
+
+      if (firebaseDb) {
+        await firebaseDb.collection('rides').doc(rideId).update({ pendingRequests });
+      } else {
+        r.pendingRequests = pendingRequests;
+        persistLocalFallback();
+        renderRides();
+      }
+      showToast('Request declined.');
+    }
+
+    async function deleteRide(rideId) {
+      if (firebaseDb) {
+        await firebaseDb.collection('rides').doc(rideId).delete();
+      } else {
+        rides = rides.filter(r => r.id !== rideId);
+        persistLocalFallback();
+        renderRides();
+      }
+      showToast('Ride removed');
+    }
+
+    // -------------------- SOS MODAL --------------------
+    function openGeneralSosModal() {
+      const who = state.isLoggedIn ? `${state.userName} (${state.userReg}, ${state.userBlock})` : 'VIT Chennai Student';
+      state.activeSosText = `🚨 EMERGENCY SOS (VITC CabPool): ${who} needs immediate help while traveling near VIT Chennai / Vandalur-Kelambakkam Rd. Please call me right away!`;
+      populateSosModal();
+    }
+
+    function openSosModal(rideId) {
+      const r = rides.find(item => item.id === rideId);
+      if (!r) return openGeneralSosModal();
+      const who = state.isLoggedIn ? `${state.userName} (${state.userReg})` : 'VIT Chennai Student';
+      state.activeSosText = `🚨 EMERGENCY SOS (VITC CabPool): ${who} is on a cab ride (${r.direction === 'leaving' ? r.pickup + ' → ' + r.hub : r.hub + ' → ' + r.pickup}) on ${formatDateNice(r.date)} at ${formatTime12h(r.time)}. Host: ${r.hostName}. Please check on me immediately!`;
+      populateSosModal();
+    }
+
+    function populateSosModal() {
+      document.getElementById('sosDetailsText').textContent = state.activeSosText;
+      const encoded = encodeURIComponent(state.activeSosText);
+      document.getElementById('sosWhatsappLink').href = `https://wa.me/?text=${encoded}`;
+      document.getElementById('sosSmsLink').href = `sms:?body=${encoded}`;
+      document.getElementById('sosModal').classList.remove('hidden');
+    }
+
+    function closeSosModal() {
+      document.getElementById('sosModal').classList.add('hidden');
+    }
+
+    function copySosMessage() {
+      copyTextFallback(state.activeSosText, 'SOS alert copied to clipboard!');
+    }
+
+    // -------------------- POST RIDE MODAL --------------------
+    function openPostModal(prefill) {
+      if (!state.isLoggedIn) {
+        showToast('Sign in with @vitstudent.ac.in to post a ride');
+        openAuthModal();
+        return;
+      }
+      setPostType('offering');
+      const sameBtn = document.getElementById('postGenderSame');
+      const hint = document.getElementById('postGenderHint');
+      if (state.userGender === 'female') {
+        sameBtn.textContent = '🛡️ Girls Only';
+        hint.textContent = 'As a verified Female student, you can host Any or Girls Only rides.';
+      } else {
+        sameBtn.textContent = '👨 Boys Only';
+        hint.textContent = 'As a verified Male student, you can host Any or Boys Only rides.';
+      }
+
+      if (prefill) {
+        if (prefill.direction) document.getElementById('postDirection').value = prefill.direction;
+        if (prefill.hub) document.getElementById('postHub').value = prefill.hub;
+        if (prefill.date) document.getElementById('postDate').value = prefill.date;
+        if (prefill.carrier) document.getElementById('postCarrier').value = prefill.carrier;
+        autoFillFareByHub();
+        if (prefill.genderPref && ((prefill.genderPref === 'Girls Only' && state.userGender === 'female') || (prefill.genderPref === 'Boys Only' && state.userGender === 'male'))) {
+          setPostGender(prefill.genderPref);
+        } else {
+          setPostGender('Any');
+        }
+      } else {
+        document.getElementById('postDirection').value = state.direction;
+        document.getElementById('postCarrier').value = '';
+        setPostGender('Any');
+      }
+      document.getElementById('postModal').classList.remove('hidden');
+    }
+
+    function closePostModal() {
+      document.getElementById('postModal').classList.add('hidden');
+    }
+
+    function setPostType(type) {
+      state.postType = type;
+      document.getElementById('typeOfferBtn').className = type === 'offering'
+        ? 'py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs'
+        : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+      document.getElementById('typeLookBtn').className = type === 'looking'
+        ? 'py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs'
+        : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+    }
+
+    function setPostGender(g) {
+      state.postGender = g;
+      const anyBtn = document.getElementById('postGenderAny');
+      const sameBtn = document.getElementById('postGenderSame');
+      anyBtn.className = g === 'Any'
+        ? 'py-2 rounded-xl text-xs font-bold border border-indigo-600 bg-indigo-600 text-white transition-all'
+        : 'py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all';
+      sameBtn.className = g !== 'Any'
+        ? (g === 'Girls Only'
+          ? 'py-2 rounded-xl text-xs font-bold border border-rose-600 bg-rose-600 text-white transition-all'
+          : 'py-2 rounded-xl text-xs font-bold border border-sky-600 bg-sky-600 text-white transition-all')
+        : 'py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all';
+    }
+
+    function autoFillFareByHub() {
+      const fareMap = {
+        'Airport (MAA)': 1050,
+        'MGR Central': 1000,
+        'Egmore': 950,
+        'Tambaram': 500,
+        'Kilambakkam': 400,
+        'City / Malls (OMR)': 450
+      };
+      const hub = document.getElementById('postHub').value;
+      if (fareMap[hub]) {
+        document.getElementById('postFare').value = fareMap[hub];
+      }
+    }
+
+    async function submitNewRide(e) {
+      e.preventDefault();
+      if (!state.isLoggedIn) return;
+
+      const newRide = {
+        type: state.postType,
+        direction: document.getElementById('postDirection').value,
+        occasion: document.getElementById('postOccasion').value,
+        hub: document.getElementById('postHub').value,
+        pickup: document.getElementById('postPickup').value,
+        date: document.getElementById('postDate').value,
+        time: document.getElementById('postTime').value,
+        totalSeats: parseInt(document.getElementById('postTotalSeats').value, 10),
+        filledSeats: 1,
+        fare: parseInt(document.getElementById('postFare').value, 10) || 950,
+        joinMode: document.getElementById('postJoinMode').value,
+        luggage: document.getElementById('postLuggage').value.trim(),
+        carrier: document.getElementById('postCarrier').value.trim().toUpperCase(),
+        genderPref: state.postGender,
+        hostUid: state.userUid,
+        hostName: state.userName,
+        hostBlock: state.userBlock,
+        hostPhone: state.userPhone,
+        joinedUids: [state.userUid],
+        pendingRequests: [],
+        createdAt: Date.now()
+      };
+
+      if (firebaseDb) {
+        await firebaseDb.collection('rides').add(newRide);
+      } else {
+        newRide.id = 'ride_' + Date.now();
+        rides.unshift(newRide);
+        persistLocalFallback();
+        renderRides();
+      }
+      state.direction = newRide.direction;
+      renderDirectionUI();
+      closePostModal();
+      showToast('Ride published to VITC Board!');
+    }
+
+    // -------------------- TRAVEL BUDDY (AUTO-GROUPED BY CARRIER + DATE) --------------------
+    function setBuddyDirection(dir) {
+      state.buddyDirection = dir;
+      document.getElementById('buddyDirLeavingBtn').className = dir === 'leaving'
+        ? 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-white text-indigo-700 shadow-xs'
+        : 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-500';
+      document.getElementById('buddyDirReturningBtn').className = dir === 'returning'
+        ? 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-white text-indigo-700 shadow-xs'
+        : 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-500';
+      renderBuddies();
+    }
+
+    function setBuddyGenderFilter(g) {
+      state.buddyGenderFilter = g;
+      renderBuddyGenderChips();
+      renderBuddies();
+    }
+
+    function renderBuddyGenderChips() {
+      const container = document.getElementById('buddyGenderChipsContainer');
+      container.innerHTML = GENDER_FILTERS.map(g => {
+        const active = state.buddyGenderFilter === g;
+        let cls = 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+        if (active) {
+          cls = g === 'Girls Only'
+            ? 'bg-rose-600 text-white shadow-xs'
+            : g === 'Boys Only'
+              ? 'bg-sky-600 text-white shadow-xs'
+              : 'bg-indigo-600 text-white shadow-xs';
+        }
+        return `<button onclick="setBuddyGenderFilter('${g}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${cls}">${g}</button>`;
+      }).join('');
+    }
+
+    function renderBuddyQuickChips() {
+      const container = document.getElementById('buddyQuickChips');
+      container.innerHTML = POPULAR_CARRIERS.map(c => `
+        <button onclick="quickPickCarrier('${c.code}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all">
+          ${c.label}
+        </button>
+      `).join('');
+    }
+
+    function quickPickCarrier(code) {
+      document.getElementById('buddyCarrierInput').value = code;
+      applyBuddyFilters();
+    }
+
+    function applyBuddyFilters() {
+      state.buddyCarrierQuery = document.getElementById('buddyCarrierInput').value.trim();
+      state.buddyModeFilter = document.getElementById('buddyModeFilter').value;
+      state.buddyDateFilter = document.getElementById('buddyDateFilter').value;
+      renderBuddies();
+    }
+
+    function resetBuddyFilters() {
+      state.buddyGenderFilter = 'All';
+      state.buddyCarrierQuery = '';
+      state.buddyModeFilter = 'all';
+      state.buddyDateFilter = '';
+      document.getElementById('buddyCarrierInput').value = '';
+      document.getElementById('buddyModeFilter').value = 'all';
+      document.getElementById('buddyDateFilter').value = '';
+      renderBuddyGenderChips();
+      renderBuddies();
+    }
+
+    function normalizeCarrier(str) {
+      return (str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function renderBuddies() {
+      const list = document.getElementById('buddyList');
+      const banner = document.getElementById('buddyMatchBanner');
+      const normQuery = normalizeCarrier(state.buddyCarrierQuery);
+      const rawQuery = state.buddyCarrierQuery.toLowerCase();
+
+      const filtered = buddies.filter(b => {
+        if (b.direction !== state.buddyDirection) return false;
+        if (state.buddyGenderFilter !== 'All' && b.partnerPref !== state.buddyGenderFilter) return false;
+        if (state.buddyModeFilter !== 'all' && b.mode !== state.buddyModeFilter) return false;
+        if (state.buddyDateFilter && b.date !== state.buddyDateFilter) return false;
+        if (normQuery) {
+          const matchCode = normalizeCarrier(b.carrierNumber).includes(normQuery);
+          const matchRoute = (b.route || '').toLowerCase().includes(rawQuery);
+          if (!matchCode && !matchRoute) return false;
+        }
+        return true;
+      });
+
+      // Group trips by unique (mode + normalized carrierNumber + date)
+      const groupMap = new Map();
+      filtered.forEach(b => {
+        const key = `${b.mode}_${normalizeCarrier(b.carrierNumber)}_${b.date}`;
+        if (!groupMap.has(key)) {
+          groupMap.set(key, {
+            key,
+            mode: b.mode,
+            carrierNumber: b.carrierNumber,
+            route: b.route,
+            date: b.date,
+            time: b.time,
+            hub: b.hub,
+            direction: b.direction,
+            travelers: []
+          });
+        }
+        groupMap.get(key).travelers.push(b);
+      });
+
+      const groups = Array.from(groupMap.values()).sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+
+      banner.innerHTML = `
+        <span class="text-xs font-bold text-indigo-900">
+          ${groups.length} ${groups.length === 1 ? 'Train/Flight Room' : 'Train/Flight Rooms'} • ${filtered.length} ${filtered.length === 1 ? 'VITC student' : 'VITC students'} matched
+        </span>
+        <button onclick="resetBuddyFilters()" class="text-xs font-semibold text-indigo-700 underline">Reset Filters</button>
+      `;
+
+      if (groups.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+            <div class="text-3xl">🚆✈️</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">No train or flight rooms posted yet</h3>
+              <p class="text-xs text-slate-500 mt-1">Post your train or flight number to start a room so other VIT Chennai students on the same carrier can find you.</p>
+            </div>
+            <button onclick="openBuddyModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
+              + Post Your Train / Flight
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = groups.map(g => {
+        const modeIcon = g.mode === 'flight' ? '✈️' : '🚆';
+        const prefillData = encodeURIComponent(JSON.stringify({
+          mode: g.mode,
+          direction: g.direction,
+          carrierNumber: g.carrierNumber,
+          route: g.route,
+          date: g.date,
+          time: g.time,
+          hub: g.hub
+        }));
+
+        const travelersHtml = g.travelers.map(b => {
+          const isOwner = state.isLoggedIn && b.studentUid === state.userUid;
+          const isGirlsOnly = b.partnerPref === 'Girls Only';
+          const isBoysOnly = b.partnerPref === 'Boys Only';
+          const isLockedForUser = state.isLoggedIn && !isOwner && (
+            (isGirlsOnly && state.userGender !== 'female') ||
+            (isBoysOnly && state.userGender !== 'male')
+          );
+          const lockToast = isGirlsOnly ? 'Reserved for Female VITC students' : 'Reserved for Male VITC students';
+
+          let connectBtn = '';
+          if (!state.isLoggedIn) {
+            connectBtn = `<button onclick="openAuthModal()" class="py-1.5 px-2.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold">🔒 Sign in</button>`;
+          } else if (isOwner) {
+            connectBtn = `<button onclick="deleteBuddy('${b.id}')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-[11px] font-bold">🗑️ Remove</button>`;
+          } else if (isLockedForUser) {
+            connectBtn = `<button onclick="showToast('${lockToast}')" class="py-1.5 px-2.5 rounded-xl ${isGirlsOnly ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-sky-50 text-sky-700 border-sky-200'} border text-[11px] font-bold cursor-not-allowed">${isGirlsOnly ? '🔒 Girls Only' : '🔒 Boys Only'}</button>`;
+          } else {
+            const waMsg = encodeURIComponent(`Hey ${b.studentFirst}! Found you on VITC CabPool Travel Buddy — we're both on ${b.carrierNumber} (${b.route}) on ${formatDateNice(b.date)}!`);
+            connectBtn = `<a href="https://wa.me/91${b.phone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold text-center">💬 WhatsApp</a>`;
+          }
+
+          const innerBorder = isGirlsOnly ? 'border-rose-200/80 bg-rose-50/20' : isBoysOnly ? 'border-sky-200/80 bg-sky-50/20' : 'border-slate-200/80 bg-slate-50/60';
+          const seatInfo = [b.seatNumber, b.seatType].filter(Boolean).join(' • ');
+          const displayName = state.isLoggedIn ? `${b.studentName} (${b.block})` : `${b.studentFirst} •••`;
+
+          return `
+            <div class="rounded-xl border ${innerBorder} p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-extrabold text-slate-900">${displayName}</span>
+                  ${b.coach ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">🚃 ${b.coach}</span>` : ''}
+                  ${seatInfo ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700">💺 ${seatInfo}</span>` : ''}
+                  ${b.needsCab ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800">🚕 Also needs cab</span>` : ''}
+                  ${isGirlsOnly ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700">🛡️ Girls Only</span>` : isBoysOnly ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-700">👨 Boys Only</span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${connectBtn}
+                ${b.needsCab ? `<button onclick="poolCabFromBuddy('${b.id}')" class="py-1.5 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold">🚕 Pool Cab</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-extrabold text-slate-900">${modeIcon} ${g.carrierNumber}</span>
+                  <span class="text-xs font-semibold text-slate-600">${g.route}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">${g.travelers.length} on board</span>
+                </div>
+                <p class="text-[11px] font-semibold text-slate-500 mt-1">
+                  📅 ${formatDateNice(g.date)} • 🕒 ${formatTime12h(g.time)} • Hub: <strong class="text-slate-700">${g.hub}</strong>
+                </p>
+              </div>
+              <button onclick="openBuddyModal(JSON.parse(decodeURIComponent('${prefillData}')))" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs shrink-0">
+                + I'm on this ${g.mode === 'flight' ? 'Flight' : 'Train'}
+              </button>
+            </div>
+            <div class="space-y-2">
+              ${travelersHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openBuddyModal(prefill) {
+      if (!state.isLoggedIn) {
+        showToast('Sign in with @vitstudent.ac.in to post your trip');
+        openAuthModal();
+        return;
+      }
+      const sameBtn = document.getElementById('buddyPrefSame');
+      const hint = document.getElementById('buddyPrefHint');
+      if (state.userGender === 'female') {
+        sameBtn.textContent = '🛡️ Girls Only';
+        hint.textContent = 'As a verified Female student, you can choose Any or Girls Only.';
+      } else {
+        sameBtn.textContent = '👨 Boys Only';
+        hint.textContent = 'As a verified Male student, you can choose Any or Boys Only.';
+      }
+
+      document.getElementById('buddyFormMode').value = prefill?.mode || 'train';
+      document.getElementById('buddyFormDirection').value = prefill?.direction || state.buddyDirection;
+      document.getElementById('buddyFormNumber').value = prefill?.carrierNumber || '';
+      document.getElementById('buddyFormRoute').value = prefill?.route || '';
+      document.getElementById('buddyFormDate').value = prefill?.date || '2026-12-19';
+      document.getElementById('buddyFormTime').value = prefill?.time || '22:00';
+      document.getElementById('buddyFormHub').value = prefill?.hub || 'MGR Central';
+      document.getElementById('buddyFormCoach').value = '';
+      document.getElementById('buddyFormSeat').value = '';
+      document.getElementById('buddyFormSeatType').value = '';
+      document.getElementById('buddyFormNeedsCab').checked = true;
+      setBuddyPartnerPref('Any');
+      document.getElementById('buddyModal').classList.remove('hidden');
+    }
+
+    function closeBuddyModal() {
+      document.getElementById('buddyModal').classList.add('hidden');
+    }
+
+    function setBuddyPartnerPref(pref) {
+      state.buddyFormPartnerPref = pref;
+      const anyBtn = document.getElementById('buddyPrefAny');
+      const sameBtn = document.getElementById('buddyPrefSame');
+      anyBtn.className = pref === 'Any'
+        ? 'py-2 rounded-xl text-xs font-bold border border-indigo-600 bg-indigo-600 text-white transition-all'
+        : 'py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all';
+      sameBtn.className = pref !== 'Any'
+        ? (pref === 'Girls Only'
+          ? 'py-2 rounded-xl text-xs font-bold border border-rose-600 bg-rose-600 text-white transition-all'
+          : 'py-2 rounded-xl text-xs font-bold border border-sky-600 bg-sky-600 text-white transition-all')
+        : 'py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all';
+    }
+
+    async function submitNewBuddy(e) {
+      e.preventDefault();
+      if (!state.isLoggedIn) return;
+
+      const newBuddy = {
+        mode: document.getElementById('buddyFormMode').value,
+        direction: document.getElementById('buddyFormDirection').value,
+        carrierNumber: document.getElementById('buddyFormNumber').value.trim().toUpperCase(),
+        route: document.getElementById('buddyFormRoute').value.trim(),
+        date: document.getElementById('buddyFormDate').value,
+        time: document.getElementById('buddyFormTime').value,
+        coach: document.getElementById('buddyFormCoach').value.trim(),
+        hub: document.getElementById('buddyFormHub').value,
+        seatNumber: document.getElementById('buddyFormSeat').value.trim().toUpperCase(),
+        seatType: document.getElementById('buddyFormSeatType').value,
+        partnerPref: state.buddyFormPartnerPref,
+        needsCab: document.getElementById('buddyFormNeedsCab').checked,
+        studentUid: state.userUid,
+        studentName: state.userName,
+        studentFirst: state.userName.split(' ')[0],
+        block: state.userBlock,
+        phone: state.userPhone,
+        createdAt: Date.now()
+      };
+
+      if (firebaseDb) {
+        await firebaseDb.collection('buddies').add(newBuddy);
+      } else {
+        newBuddy.id = 'buddy_' + Date.now();
+        buddies.unshift(newBuddy);
+        persistLocalFallback();
+        renderBuddies();
+      }
+      setBuddyDirection(newBuddy.direction);
+      closeBuddyModal();
+      showToast('Added to Travel Buddy room!');
+    }
+
+    async function deleteBuddy(buddyId) {
+      if (firebaseDb) {
+        await firebaseDb.collection('buddies').doc(buddyId).delete();
+      } else {
+        buddies = buddies.filter(b => b.id !== buddyId);
+        persistLocalFallback();
+        renderBuddies();
+      }
+      showToast('Trip removed');
+    }
+
+    function poolCabFromBuddy(buddyId) {
+      const b = buddies.find(item => item.id === buddyId);
+      if (!b) return;
+      switchTab('rides');
+      openPostModal({
+        direction: b.direction,
+        hub: b.hub,
+        date: b.date,
+        carrier: b.carrierNumber,
+        genderPref: b.partnerPref
+      });
+    }
+
+    // -------------------- FIND ME A PARTNER (MALE & FEMALE SECTIONS + HOURS) --------------------
+    function setPartnerSection(sec) {
+      state.partnerSection = sec;
+      document.getElementById('partnerSecAllBtn').className = sec === 'all'
+        ? 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-white text-slate-900 shadow-xs'
+        : 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-600';
+      document.getElementById('partnerSecMaleBtn').className = sec === 'male'
+        ? 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-xs'
+        : 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-600';
+      document.getElementById('partnerSecFemaleBtn').className = sec === 'female'
+        ? 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-rose-600 text-white shadow-xs'
+        : 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-600';
+      renderPartners();
+    }
+
+    function setPartnerHoursFilter(hr) {
+      state.partnerHoursFilter = hr;
+      renderPartnerFilters();
+      renderPartners();
+    }
+
+    function setPartnerActivityFilter(act) {
+      state.partnerActivityFilter = act;
+      renderPartnerFilters();
+      renderPartners();
+    }
+
+    function applyPartnerFilters() {
+      state.partnerSearchQuery = document.getElementById('partnerSearchInput').value.trim().toLowerCase();
+      renderPartners();
+    }
+
+    function resetPartnerFilters() {
+      state.partnerSection = 'all';
+      state.partnerHoursFilter = 'all';
+      state.partnerActivityFilter = 'All';
+      state.partnerSearchQuery = '';
+      document.getElementById('partnerSearchInput').value = '';
+      setPartnerSection('all');
+      renderPartnerFilters();
+      renderPartners();
+    }
+
+    function renderPartnerFilters() {
+      document.getElementById('partnerHoursChips').innerHTML = PARTNER_HOUR_FILTERS.map(h => `
+        <button onclick="setPartnerHoursFilter('${h.id}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${state.partnerHoursFilter === h.id ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          ${h.label}
+        </button>
+      `).join('');
+
+      document.getElementById('partnerActivityChips').innerHTML = PARTNER_ACTIVITIES.map(act => `
+        <button onclick="setPartnerActivityFilter('${act}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${state.partnerActivityFilter === act ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          ${act}
+        </button>
+      `).join('');
+    }
+
+    function renderPartnerCard(p) {
+      const isFemale = p.gender === 'female';
+      const isOwner = state.isLoggedIn && p.studentUid === state.userUid;
+      const endTime = computeEndTime(p.startTime, p.hours);
+      const displayName = state.isLoggedIn ? `${p.studentName} • ${p.block}` : `${p.studentFirst} •••`;
+
+      let actionBtn = '';
+      if (!state.isLoggedIn) {
+        actionBtn = `<button onclick="openAuthModal()" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">🔒 Sign in to Connect</button>`;
+      } else if (isOwner) {
+        actionBtn = `<button onclick="deletePartner('${p.id}')" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold">🗑️ Remove Availability</button>`;
+      } else {
+        const waMsg = encodeURIComponent(`Hey ${p.studentFirst}! Saw your post on VITC CabPool Find Partner (${p.hours} hrs free for ${p.activity} at ${p.spot}). Want to team up?`);
+        actionBtn = `<a href="https://wa.me/91${p.phone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="block w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">💬 Connect on WhatsApp</a>`;
+      }
+
+      return `
+        <article class="bg-white rounded-2xl border ${isFemale ? 'border-rose-200/90' : 'border-indigo-200/90'} p-4 shadow-xs flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">${displayName}</h4>
+                <p class="text-[11px] font-semibold text-slate-500">${p.activity} • ${p.spot}</p>
+              </div>
+              <span class="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full ${isFemale ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">
+                ⏱️ ${p.hours} ${p.hours === 1 ? 'hr' : 'hrs'}
+              </span>
+            </div>
+            <p class="text-[11px] font-semibold text-indigo-700">🕒 ${formatTime12h(p.startTime)} – ${formatTime12h(endTime)}</p>
+            <p class="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-2.5">${p.note}</p>
+          </div>
+          ${actionBtn}
+        </article>
+      `;
+    }
+
+    function renderPartners() {
+      const container = document.getElementById('partnerSectionsContainer');
+      const summary = document.getElementById('partnerSummaryBanner');
+
+      const filtered = partners.filter(p => {
+        if (state.partnerSection !== 'all' && p.gender !== state.partnerSection) return false;
+        if (state.partnerHoursFilter === '1-2' && (p.hours < 1 || p.hours > 2)) return false;
+        if (state.partnerHoursFilter === '3-4' && (p.hours < 3 || p.hours > 4)) return false;
+        if (state.partnerHoursFilter === '5+' && p.hours < 5) return false;
+        if (state.partnerActivityFilter !== 'All' && p.activity !== state.partnerActivityFilter) return false;
+        if (state.partnerSearchQuery) {
+          const hay = `${p.studentName} ${p.block} ${p.spot} ${p.activity} ${p.note}`.toLowerCase();
+          if (!hay.includes(state.partnerSearchQuery)) return false;
+        }
+        return true;
+      });
+
+      const maleList = filtered.filter(p => p.gender === 'male');
+      const femaleList = filtered.filter(p => p.gender === 'female');
+
+      summary.innerHTML = `
+        <span class="text-xs sm:text-sm font-extrabold text-slate-800">
+          ${filtered.length} Available (${maleList.length} Male • ${femaleList.length} Female)
+        </span>
+        <button onclick="resetPartnerFilters()" class="text-xs font-semibold text-indigo-600 underline">Reset</button>
+      `;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+            <div class="text-3xl">🤝</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">No partners posted yet</h3>
+              <p class="text-xs text-slate-500 mt-1">Post how many hours you're free to appear in the Male or Female partner section.</p>
+            </div>
+            <button onclick="openPartnerModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
+              + Post Your Availability
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      if (state.partnerSection === 'all' || state.partnerSection === 'male') {
+        html += `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-indigo-900 flex items-center gap-2">
+                <span>👨</span> Male Partners Section <span class="text-[11px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">${maleList.length}</span>
+              </h3>
+            </div>
+            ${maleList.length > 0
+              ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${maleList.map(renderPartnerCard).join('')}</div>`
+              : `<p class="text-xs text-slate-500 bg-white rounded-xl border border-slate-200 p-4">No male partners matching this filter yet.</p>`}
+          </div>
+        `;
+      }
+
+      if (state.partnerSection === 'all' || state.partnerSection === 'female') {
+        html += `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-rose-900 flex items-center gap-2">
+                <span>👩</span> Female Partners Section <span class="text-[11px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">${femaleList.length}</span>
+              </h3>
+            </div>
+            ${femaleList.length > 0
+              ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${femaleList.map(renderPartnerCard).join('')}</div>`
+              : `<p class="text-xs text-slate-500 bg-white rounded-xl border border-slate-200 p-4">No female partners matching this filter yet.</p>`}
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function openPartnerModal() {
+      if (!state.isLoggedIn) {
+        showToast('Sign in with @vitstudent.ac.in to post your available hours');
+        openAuthModal();
+        return;
+      }
+      const isFemale = state.userGender === 'female';
+      document.getElementById('partnerModalGenderBanner').innerHTML = `
+        <span>Listing under: <strong>${isFemale ? '👩 Female Partners Section' : '👨 Male Partners Section'}</strong></span>
+        <span class="text-[10px] px-2 py-0.5 rounded-full ${isFemale ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'}">Verified</span>
+      `;
+      document.getElementById('partnerModal').classList.remove('hidden');
+    }
+
+    function closePartnerModal() {
+      document.getElementById('partnerModal').classList.add('hidden');
+    }
+
+    async function submitNewPartner(e) {
+      e.preventDefault();
+      if (!state.isLoggedIn) return;
+
+      const newPartner = {
+        gender: state.userGender,
+        hours: parseInt(document.getElementById('partnerFormHours').value, 10) || 2,
+        startTime: document.getElementById('partnerFormStartTime').value,
+        activity: document.getElementById('partnerFormActivity').value,
+        spot: document.getElementById('partnerFormSpot').value.trim(),
+        note: document.getElementById('partnerFormNote').value.trim(),
+        studentUid: state.userUid,
+        studentName: state.userName,
+        studentFirst: state.userName.split(' ')[0],
+        block: state.userBlock,
+        phone: state.userPhone,
+        createdAt: Date.now()
+      };
+
+      if (firebaseDb) {
+        await firebaseDb.collection('partners').add(newPartner);
+      } else {
+        newPartner.id = 'partner_' + Date.now();
+        partners.unshift(newPartner);
+        persistLocalFallback();
+        renderPartners();
+      }
+      closePartnerModal();
+      document.getElementById('partnerForm').reset();
+      showToast('Availability posted to Find Me a Partner!');
+    }
+
+    async function deletePartner(partnerId) {
+      if (firebaseDb) {
+        await firebaseDb.collection('partners').doc(partnerId).delete();
+      } else {
+        partners = partners.filter(p => p.id !== partnerId);
+        persistLocalFallback();
+        renderPartners();
+      }
+      showToast('Availability removed');
+    }
+
+    // -------------------- UPI FARE SPLITTER --------------------
+    function setUpiRiders(count) {
+      state.upiRiders = count;
+      document.querySelectorAll('.upi-rider-btn').forEach(btn => {
+        const isSelected = parseInt(btn.dataset.count, 10) === count;
+        btn.className = isSelected
+          ? 'upi-rider-btn py-2.5 rounded-xl text-xs font-bold border-emerald-600 bg-emerald-600 text-white transition-all'
+          : 'upi-rider-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition-all';
+      });
+      document.getElementById('upiRiderBadge').textContent = `${count} Riders`;
+      updateUpiSplit();
+    }
+
+    function updateUpiSplit() {
+      const baseFare = Math.max(0, parseFloat(document.getElementById('upiTotalFare').value) || 0);
+      const extraToll = Math.max(0, parseFloat(document.getElementById('upiExtraToll').value) || 0);
+      const total = baseFare + extraToll;
+      const perPerson = Math.ceil(total / state.upiRiders);
+      const routeNote = document.getElementById('upiRouteNote').value.trim() || 'VIT Chennai CabPool';
+      const upiId = document.getElementById('upiIdInput').value.trim();
+
+      document.getElementById('upiPerPerson').textContent = `₹${perPerson}`;
+      document.getElementById('upiSplitSubtext').textContent = `₹${total} total (₹${baseFare} + ₹${extraToll} toll) ÷ ${state.upiRiders} riders`;
+
+      const summaryText = `🚕 VITC CabPool Fare Split\nRoute: ${routeNote}\nTotal: ₹${total} (Fare ₹${baseFare} + Toll ₹${extraToll})\nSplit (${state.upiRiders} riders): ₹${perPerson} each\n${upiId ? `Pay via UPI: ${upiId}` : 'Pay via UPI: [Add your UPI ID]'}`;
+
+      document.getElementById('upiPreviewBox').textContent = summaryText;
+      document.getElementById('upiWhatsAppShareLink').href = `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
+
+      const deepLinkBtn = document.getElementById('upiDeepLinkBtn');
+      if (upiId) {
+        deepLinkBtn.href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('VITC CabPool')}&am=${perPerson}&cu=INR&tn=${encodeURIComponent(routeNote)}`;
+      } else {
+        deepLinkBtn.href = '#';
+      }
+    }
+
+    function copyUpiSummary() {
+      const text = document.getElementById('upiPreviewBox').textContent;
+      copyTextFallback(text, 'UPI split summary copied!');
+    }
+
+    // -------------------- UTILITIES --------------------
+    function formatDateNice(dateStr) {
+      if (!dateStr) return 'Any Date';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' });
+    }
+
+    function formatTime12h(timeStr) {
+      if (!timeStr) return '';
+      const [hStr, mStr] = timeStr.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function computeEndTime(startTime, hours) {
+      if (!startTime) return '';
+      const [hStr, mStr] = startTime.split(':');
+      const totalMins = (parseInt(hStr, 10) * 60 + parseInt(mStr, 10) + hours * 60) % (24 * 60);
+      const endH = String(Math.floor(totalMins / 60)).padStart(2, '0');
+      const endM = String(totalMins % 60).padStart(2, '0');
+      return `${endH}:${endM}`;
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Copy failed — please select and copy manually.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    window.onload = function () {
+      init();
+    };
+  </script>
+</body>
+</html>
