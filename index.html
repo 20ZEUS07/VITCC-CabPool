@@ -326,6 +326,12 @@
             🚨 SOS
           </button>
 
+          <!-- Admin-Only Live Reports Inbox Button (Auto-shows for ADMIN_EMAILS) -->
+          <button id="adminReportsBtn" onclick="openAdminReportsModal()" title="Admin Reports Inbox" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition-all active:scale-95">
+            <span>🛡️ Reports</span>
+            <span id="adminReportBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] leading-none font-extrabold animate-pulse">0</span>
+          </button>
+
           <button id="authToggleBtn" onclick="openAuthModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 border">
             Sign In (VIT)
           </button>
@@ -542,6 +548,10 @@
 
         <button onclick="openGeneralSosModal()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-sm font-extrabold shadow-lg transition-all">
           🚨 Launch Emergency SOS Alert
+        </button>
+
+        <button onclick="openGeneralReportModal()" class="w-full py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 active:scale-[0.98] text-amber-900 border border-amber-200 text-xs font-extrabold transition-all">
+          🚩 Report a Student or Ride Incident to Admin
         </button>
 
         <div class="grid grid-cols-2 gap-2.5 pt-2">
@@ -1106,65 +1116,107 @@
         </div>
 
         <div>
-          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Short Note (Optional)</label>
-          <input id="partnerNote" type="text" placeholder="e.g. Need a DSA study buddy or quick OMR run!" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Quick Note (Optional)</label>
+          <textarea id="partnerNote" rows="2" placeholder="e.g. Down for coffee or DSA prep!" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
 
         <button type="submit" class="w-full py-3 rounded-2xl glow-btn text-white text-xs font-extrabold">
-          Post Availability Live ⚡
+          Post Free Hours Live 🤝
         </button>
       </form>
     </div>
   </div>
 
   <!-- ==================== MODAL: EMERGENCY SOS ==================== -->
-  <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl border border-rose-200 w-full max-w-md p-5 sm:p-6 shadow-2xl animate-slide-up space-y-4">
+  <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-rose-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-slide-up space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-display text-lg font-extrabold text-rose-700">🚨 Emergency Ride SOS</h3>
+        <div>
+          <h3 class="font-display text-lg font-extrabold text-rose-700">🚨 1-Tap Emergency SOS</h3>
+          <p class="text-[11px] text-slate-500">Opens WhatsApp with your pre-filled emergency alert</p>
+        </div>
         <button onclick="closeSosModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
       </div>
+
       <div class="space-y-3">
         <div>
-          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Trusted Contact WhatsApp (10 digits)</label>
-          <input id="sosPhoneInput" type="tel" maxlength="10" placeholder="Parent / Friend number" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Trusted Contact WhatsApp (Optional 10-digit)</label>
+          <input id="sosPhoneInput" type="tel" maxlength="10" placeholder="Leave blank to pick any contact in WhatsApp" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-rose-500" />
         </div>
         <div>
-          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Cab Plate / Current Location (Optional)</label>
-          <input id="sosCabInfo" type="text" placeholder="e.g. TN 11 AB 1234 • Near Kelambakkam" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" />
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Cab Number / Current Location (Optional)</label>
+          <input id="sosCabInfo" type="text" placeholder="e.g. TN 07 CX 4521 • Near Vandalur Zoo" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-rose-500" />
         </div>
-        <textarea id="sosMessagePreview" rows="4" class="w-full text-xs bg-rose-50/70 border border-rose-200 rounded-xl p-3 text-slate-800"></textarea>
-        <button onclick="sendSosWhatsApp()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">
-          📲 Send Emergency WhatsApp Now
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Alert Message Preview</label>
+          <textarea id="sosMessagePreview" rows="4" class="w-full text-xs bg-rose-50/70 border border-rose-200 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+        </div>
+        <button type="button" onclick="sendSosWhatsApp()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs font-extrabold shadow-lg transition-all">
+          🚨 Send SOS via WhatsApp Now
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: REPORT WRONG GENDER / FAKE PROFILE ==================== -->
+  <!-- ==================== MODAL: REPORT WRONG GENDER / MISCONDUCT ==================== -->
   <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl border border-rose-200 w-full max-w-md p-5 sm:p-6 shadow-2xl animate-slide-up space-y-4">
+    <div class="bg-white rounded-3xl border border-rose-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-slide-up space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-display text-lg font-extrabold text-rose-700">🚩 Report Suspicious Profile</h3>
+        <div>
+          <h3 class="font-display text-lg font-extrabold text-rose-700">🚩 Report User / Incident</h3>
+          <p class="text-[11px] text-slate-500">Sent directly to the VITC CabPool Admin Inbox</p>
+        </div>
         <button onclick="closeReportModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
       </div>
       <p id="reportTargetSummary" class="text-xs font-bold text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
       <form onsubmit="submitReport(event)" class="space-y-3">
+        <!-- Shown only for general reports from Safety tab -->
+        <div id="reportManualTargetWrap" class="hidden">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Person's Name / Reg. No / Ride Info *</label>
+          <input id="reportManualTarget" type="text" placeholder="e.g. Rahul (24BCE1234) or Airport Cab 6 PM" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
         <div>
           <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Reason *</label>
           <select id="reportReason" required class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+            <option value="Misbehavior / Harassment">Misbehavior / Harassment</option>
+            <option value="No-Show / Cancelled Last Minute">No-Show / Cancelled Last Minute</option>
+            <option value="Refused to Pay Split Fare">Refused to Pay Split Fare</option>
             <option value="Wrong / Spoofed Gender">Wrong / Spoofed Gender</option>
             <option value="Fake Hostel Block">Fake Hostel Block</option>
             <option value="Fake / Wrong Phone Number">Fake / Wrong Phone Number</option>
-            <option value="Spam / Unprofessional Behavior">Spam / Unprofessional Behavior</option>
+            <option value="Spam / Other">Spam / Other</option>
           </select>
         </div>
         <div>
-          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Details (Optional)</label>
-          <textarea id="reportDetails" rows="2" placeholder="Any extra context for VITC admin review..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5"></textarea>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">What happened? *</label>
+          <textarea id="reportDetails" required rows="3" placeholder="Briefly describe what happened so Admin can take action..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">Submit Report to Admin</button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition-all active:scale-95">Submit Report to Admin</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN LIVE REPORTS INBOX ==================== -->
+  <div id="adminReportsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-amber-200 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-amber-50/70">
+        <div>
+          <h3 class="font-display text-base sm:text-lg font-extrabold text-slate-900">🛡️ Admin Reports Inbox</h3>
+          <p class="text-[11px] text-slate-500">Live reports submitted by VIT Chennai students</p>
+        </div>
+        <button onclick="closeAdminReportsModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="px-5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-white">
+        <div class="flex items-center gap-1.5">
+          <button onclick="setAdminReportFilter('open')" id="adminFilter-open" class="px-3 py-1 rounded-xl text-xs font-bold bg-rose-600 text-white">Open</button>
+          <button onclick="setAdminReportFilter('resolved')" id="adminFilter-resolved" class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Resolved</button>
+          <button onclick="setAdminReportFilter('all')" id="adminFilter-all" class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">All</button>
+        </div>
+        <span id="adminReportCountText" class="text-[11px] font-bold text-slate-500">0 reports</span>
+      </div>
+
+      <div id="adminReportsList" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70 min-h-[260px]"></div>
     </div>
   </div>
 
@@ -1184,6 +1236,7 @@
           <a id="chatWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition-all active:scale-95">
             📲 WhatsApp
           </a>
+          <button onclick="reportActiveChatPeer()" title="Report this user" class="w-8 h-8 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold flex items-center justify-center">🚩</button>
           <button onclick="closePartnerChatModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
         </div>
       </div>
@@ -1226,6 +1279,14 @@
     let firebaseAuth = null;
     let firebaseDb = null;
 
+    // -------------------- ADMIN & REPORT ALERT SETTINGS --------------------
+    // 1. Add YOUR @vitstudent.ac.in email below to unlock the live "🛡️ Reports" Admin Inbox in the header:
+    const ADMIN_EMAILS = [
+      // 'your.name2024@vitstudent.ac.in'
+    ];
+    // 2. (Optional) Paste a free Web3Forms access key from https://web3forms.com/ to ALSO receive every report as an instant email:
+    const ADMIN_WEB3FORMS_KEY = '';
+
     // -------------------- CONSTANTS --------------------
     const HUBS = ['All', 'Airport (MAA)', 'MGR Central', 'Kilambakkam', 'Egmore', 'Tambaram', 'City / Malls (OMR)'];
     const OCCASIONS = ['All', 'Weekend', 'Winter Break', 'Diwali / Pongal', 'Summer Break', 'Outing / Mall'];
@@ -1243,8 +1304,10 @@
     let rides = [];
     let buddies = [];
     let partners = [];
+    let adminReports = [];
+    let adminReportsUnsub = null;
+    let adminReportFilter = 'open';
 
-    // -------------------- APP STATE --------------------
     const state = {
       activeTab: 'rides',
       darkMode: true,
@@ -1449,6 +1512,7 @@
           } catch (err) {
             console.error('Profile load error:', err);
           }
+          syncAdminReportsListener();
           renderAllViews();
         });
 
@@ -1495,6 +1559,47 @@
       state.userGender = '';
       state.genderLocked = false;
       state.selectedAuthGender = '';
+      syncAdminReportsListener();
+    }
+
+    function isAdminUser() {
+      if (!state.userEmail) return false;
+      return ADMIN_EMAILS.map(e => e.trim().toLowerCase()).includes(state.userEmail.trim().toLowerCase());
+    }
+
+    function syncAdminReportsListener() {
+      if (adminReportsUnsub) {
+        adminReportsUnsub();
+        adminReportsUnsub = null;
+      }
+      adminReports = [];
+      const btn = document.getElementById('adminReportsBtn');
+      const badge = document.getElementById('adminReportBadge');
+
+      if (!isAdminUser() || !firebaseDb) {
+        if (btn) btn.classList.add('hidden');
+        if (btn) btn.classList.remove('inline-flex');
+        if (badge) badge.classList.add('hidden');
+        return;
+      }
+
+      if (btn) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      }
+
+      adminReportsUnsub = firebaseDb.collection('reports').orderBy('createdAt', 'desc').onSnapshot(
+        snap => {
+          adminReports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const openCount = adminReports.filter(r => (r.status || 'open') === 'open').length;
+          if (badge) {
+            badge.textContent = openCount;
+            badge.classList.toggle('hidden', openCount === 0);
+          }
+          renderAdminReports();
+        },
+        err => console.error('Admin reports sync error:', err)
+      );
     }
 
     // -------------------- NAVIGATION --------------------
@@ -2828,10 +2933,44 @@
 
     function openReportModal(uid, name, gender, block, type, itemId) {
       if (!state.isLoggedIn) return openAuthModal();
-      state.reportTarget = { uid, name, gender, block, type, itemId };
+      state.reportTarget = { uid, name, gender, block, type, itemId, isGeneral: false };
       document.getElementById('reportTargetSummary').textContent = `Reporting: ${name} (${gender === 'female' ? 'Female' : 'Male'} • ${block})`;
+      document.getElementById('reportTargetSummary').classList.remove('hidden');
+      document.getElementById('reportManualTargetWrap').classList.add('hidden');
+      document.getElementById('reportManualTarget').required = false;
+      document.getElementById('reportManualTarget').value = '';
       document.getElementById('reportDetails').value = '';
       document.getElementById('reportModal').classList.remove('hidden');
+    }
+
+    function openGeneralReportModal() {
+      if (!state.isLoggedIn) {
+        openAuthModal();
+        showToast('Sign in with @vitstudent.ac.in to submit a report.');
+        return;
+      }
+      state.reportTarget = { uid: '', name: '', gender: '', block: '', type: 'general', itemId: '', isGeneral: true };
+      document.getElementById('reportTargetSummary').classList.add('hidden');
+      document.getElementById('reportManualTargetWrap').classList.remove('hidden');
+      document.getElementById('reportManualTarget').required = true;
+      document.getElementById('reportManualTarget').value = '';
+      document.getElementById('reportDetails').value = '';
+      document.getElementById('reportModal').classList.remove('hidden');
+    }
+
+    function reportActiveChatPeer() {
+      if (!state.activePartnerChat) return;
+      const { partnerId, requesterUid } = state.activePartnerChat;
+      const p = partners.find(x => x.id === partnerId);
+      if (!p) return;
+      const isOwner = p.studentUid === state.userUid;
+      const matchedPeer = (p.acceptedMatches || []).find(m => m.uid === requesterUid);
+      const targetUid = isOwner ? requesterUid : p.studentUid;
+      const targetName = isOwner ? (matchedPeer?.name || 'VITC Student') : p.studentName;
+      const targetGender = isOwner ? (matchedPeer?.gender || '') : p.studentGender;
+      const targetBlock = isOwner ? (matchedPeer?.block || '') : p.studentBlock;
+      closePartnerChatModal();
+      openReportModal(targetUid, targetName, targetGender, targetBlock, 'partner_chat', partnerId);
     }
 
     function closeReportModal() {
@@ -2841,25 +2980,179 @@
     async function submitReport(e) {
       e.preventDefault();
       if (!state.reportTarget || !state.isLoggedIn) return;
+
+      const manualName = document.getElementById('reportManualTarget').value.trim();
+      const reportedName = state.reportTarget.isGeneral ? manualName : state.reportTarget.name;
+      const reason = document.getElementById('reportReason').value;
+      const details = document.getElementById('reportDetails').value.trim();
+
+      if (!reportedName) {
+        showToast('Please enter who you are reporting.');
+        return;
+      }
+
+      const reportPayload = {
+        reportedUid: state.reportTarget.uid || '',
+        reportedName,
+        reportedGender: state.reportTarget.gender || '',
+        reportedBlock: state.reportTarget.block || '',
+        contextType: state.reportTarget.type || 'general',
+        contextItemId: state.reportTarget.itemId || '',
+        reason,
+        details,
+        status: 'open',
+        reporterUid: state.userUid,
+        reporterName: state.userName,
+        reporterReg: state.userReg,
+        reporterEmail: state.userEmail,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
       try {
-        await firebaseDb.collection('reports').add({
-          reportedUid: state.reportTarget.uid,
-          reportedName: state.reportTarget.name,
-          reportedGender: state.reportTarget.gender,
-          reportedBlock: state.reportTarget.block,
-          contextType: state.reportTarget.type,
-          contextItemId: state.reportTarget.itemId,
-          reason: document.getElementById('reportReason').value,
-          details: document.getElementById('reportDetails').value.trim(),
-          reporterUid: state.userUid,
-          reporterEmail: state.userEmail,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        await firebaseDb.collection('reports').add(reportPayload);
+
+        // Optional instant email notification via Web3Forms (if configured)
+        if (ADMIN_WEB3FORMS_KEY) {
+          fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              access_key: ADMIN_WEB3FORMS_KEY,
+              subject: `🚩 VITC CabPool Report: ${reason} (${reportedName})`,
+              from_name: 'VITC CabPool Safety Bot',
+              message: `Reported User: ${reportedName} (${state.reportTarget.block || 'N/A'})\nReason: ${reason}\nDetails: ${details}\nContext: ${reportPayload.contextType}\nReported By: ${state.userName} (${state.userReg} • ${state.userEmail})`
+            })
+          }).catch(err => console.warn('Email alert skipped:', err));
+        }
+
         closeReportModal();
-        showToast('Report submitted to VITC CabPool Admin 🛡️');
+        showToast('Report sent to VITC CabPool Admin 🛡️');
       } catch (err) {
         console.error(err);
-        showToast('Could not submit report.');
+        showToast('Could not submit report. Check Firestore rules.');
+      }
+    }
+
+    // -------------------- ADMIN REPORTS INBOX FUNCTIONS --------------------
+    function openAdminReportsModal() {
+      if (!isAdminUser()) {
+        showToast('Admin access only.');
+        return;
+      }
+      document.getElementById('adminReportsModal').classList.remove('hidden');
+      renderAdminReports();
+    }
+
+    function closeAdminReportsModal() {
+      document.getElementById('adminReportsModal').classList.add('hidden');
+    }
+
+    function setAdminReportFilter(filter) {
+      adminReportFilter = filter;
+      ['open', 'resolved', 'all'].forEach(f => {
+        const b = document.getElementById(`adminFilter-${f}`);
+        if (!b) return;
+        b.className = f === filter
+          ? 'px-3 py-1 rounded-xl text-xs font-bold bg-rose-600 text-white'
+          : 'px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
+      });
+      renderAdminReports();
+    }
+
+    function renderAdminReports() {
+      const list = document.getElementById('adminReportsList');
+      const countEl = document.getElementById('adminReportCountText');
+      if (!list) return;
+
+      const filtered = adminReports.filter(r => {
+        const st = r.status || 'open';
+        if (adminReportFilter === 'open') return st === 'open';
+        if (adminReportFilter === 'resolved') return st === 'resolved';
+        return true;
+      });
+
+      if (countEl) countEl.textContent = `${filtered.length} report${filtered.length === 1 ? '' : 's'}`;
+
+      if (!filtered.length) {
+        list.innerHTML = `
+          <div class="text-center py-12 space-y-2">
+            <p class="text-3xl">✅</p>
+            <p class="text-sm font-extrabold text-slate-800">No ${adminReportFilter === 'all' ? '' : adminReportFilter} reports right now</p>
+            <p class="text-xs text-slate-500">New student reports will pop up here in real time.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const isResolved = (r.status || 'open') === 'resolved';
+        const ts = r.createdAt && r.createdAt.toDate
+          ? r.createdAt.toDate().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+          : 'Just now';
+
+        return `
+          <div class="bg-white rounded-2xl border ${isResolved ? 'border-emerald-200' : 'border-rose-200'} p-4 shadow-xs space-y-2.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isResolved ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">${isResolved ? '✅ Resolved' : '🚨 Open'}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(r.reason)}</span>
+                  <span class="text-[10px] text-slate-400 font-semibold">${escapeHtml(ts)}</span>
+                </div>
+                <p class="text-xs sm:text-sm font-extrabold text-slate-900 mt-1.5">
+                  Reported: ${escapeHtml(r.reportedName)}
+                  ${r.reportedBlock ? `<span class="text-slate-500 font-semibold">(${escapeHtml(r.reportedBlock)})</span>` : ''}
+                </p>
+              </div>
+              <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">${escapeHtml(r.contextType || 'general')}</span>
+            </div>
+
+            <p class="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">${escapeHtml(r.details || 'No extra details provided.')}</p>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
+              <span>By: <strong class="text-slate-700">${escapeHtml(r.reporterName || 'Student')}</strong> (${escapeHtml(r.reporterEmail || '')})</span>
+              <div class="flex items-center gap-1.5">
+                ${r.reportedUid ? `<button onclick="banReportedUser('${r.reportedUid}', '${r.id}', '${escapeHtml(r.reportedName)}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold active:scale-95">🚫 Ban User</button>` : ''}
+                ${!isResolved ? `<button onclick="resolveReport('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold active:scale-95">✅ Resolve</button>` : ''}
+                <button onclick="deleteReport('${r.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function banReportedUser(uid, reportId, name) {
+      if (!isAdminUser() || !uid) return;
+      try {
+        await firebaseDb.collection('users').doc(uid).set({ banned: true }, { merge: true });
+        await firebaseDb.collection('reports').doc(reportId).update({ status: 'resolved' });
+        showToast(`${name} has been banned & report marked resolved 🚫`);
+      } catch (err) {
+        console.error(err);
+        showToast('Could not ban user. Update Firestore rules for Admin.');
+      }
+    }
+
+    async function resolveReport(reportId) {
+      if (!isAdminUser()) return;
+      try {
+        await firebaseDb.collection('reports').doc(reportId).update({ status: 'resolved' });
+        showToast('Report marked resolved ✅');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not update report.');
+      }
+    }
+
+    async function deleteReport(reportId) {
+      if (!isAdminUser()) return;
+      try {
+        await firebaseDb.collection('reports').doc(reportId).delete();
+        showToast('Report deleted.');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not delete report.');
       }
     }
 
