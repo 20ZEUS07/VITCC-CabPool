@@ -1280,11 +1280,10 @@
     let firebaseDb = null;
 
     // -------------------- ADMIN & REPORT ALERT SETTINGS --------------------
-    // 1. Add YOUR @vitstudent.ac.in email below to unlock the live "🛡️ Reports" Admin Inbox in the header:
     const ADMIN_EMAILS = [
-      // 'your.name2024@vitstudent.ac.in'
+      'priyansh.sinha2026@vitstudent.ac.in'
     ];
-    // 2. (Optional) Paste a free Web3Forms access key from https://web3forms.com/ to ALSO receive every report as an instant email:
+    // (Optional) Paste a free Web3Forms access key from https://web3forms.com/ to ALSO receive every report as an instant email:
     const ADMIN_WEB3FORMS_KEY = '';
 
     // -------------------- CONSTANTS --------------------
@@ -1300,7 +1299,7 @@
     const MH_BLOCKS = ['A Block (MH)', 'D Block (MH)', 'E Block (MH)', 'F Block (MH)', 'Day Scholar'];
     const LH_BLOCKS = ['B Block (LH)', 'C Block (LH)', 'Day Scholar'];
 
-    // Live Firestore Collections (No fake/demo entries)
+    // Live Firestore Collections
     let rides = [];
     let buddies = [];
     let partners = [];
@@ -1321,20 +1320,15 @@
       userGender: '',
       genderLocked: false,
       selectedAuthGender: '',
-      // Ride Filters
       direction: 'leaving',
       genderFilter: 'All',
       hub: 'All',
       occasion: 'All',
-      // Buddy Filters
       buddyDirection: 'leaving',
       buddyGenderFilter: 'All',
-      // Partner Filters
       partnerGenderFilter: 'all',
       partnerHoursFilter: 'all',
-      // Active Mutual Partner Chat
       activePartnerChat: null,
-      // Report target
       reportTarget: null
     };
 
@@ -1468,7 +1462,6 @@
         firebaseAuth = firebase.auth();
         firebaseDb = firebase.firestore();
 
-        // Listen for Auth State
         firebaseAuth.onAuthStateChanged(async (user) => {
           if (!user) {
             resetUserState();
@@ -1516,7 +1509,6 @@
           renderAllViews();
         });
 
-        // Live Firestore Listeners
         firebaseDb.collection('rides').orderBy('createdAt', 'desc').onSnapshot(
           snap => {
             rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -2188,7 +2180,7 @@
             filledSeats: firebase.firestore.FieldValue.increment(1),
             joinedUids: firebase.firestore.FieldValue.arrayUnion(state.userUid)
           });
-          showToast('Seat confirmed! You can now WhatsApp the host 🎉');
+          showToast('Seat confirmed! You can now contact the host 🎉');
           triggerConfetti();
         } catch (err) {
           console.error(err);
@@ -2300,7 +2292,6 @@
       const modeVal = document.getElementById('buddyModeFilter')?.value || 'all';
       const dateVal = document.getElementById('buddyDateFilter')?.value || '';
 
-      // Populate Quick-Pick Carrier Chips from active trips
       if (quickWrap) {
         const uniqueCarriers = [...new Set(buddies.filter(b => b.direction === state.buddyDirection).map(b => b.carrierNumber))].slice(0, 8);
         quickWrap.innerHTML = uniqueCarriers.length
@@ -2320,7 +2311,6 @@
         return true;
       });
 
-      // Group by CarrierNumber + Date
       const groupsMap = new Map();
       filtered.forEach(b => {
         const key = `${normalizeCarrier(b.carrierNumber)}__${b.date}`;
@@ -3011,7 +3001,6 @@
       try {
         await firebaseDb.collection('reports').add(reportPayload);
 
-        // Optional instant email notification via Web3Forms (if configured)
         if (ADMIN_WEB3FORMS_KEY) {
           fetch('https://api.web3forms.com/submit', {
             method: 'POST',
