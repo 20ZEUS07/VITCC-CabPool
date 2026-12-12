@@ -786,8 +786,8 @@
             <input id="profReg" type="text" required placeholder="24BCE1042" class="w-full text-xs font-bold uppercase bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">WhatsApp (10 digits) *</label>
-            <input id="profPhone" type="tel" required maxlength="10" placeholder="9876543210" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">WhatsApp (Optional)</label>
+            <input id="profPhone" type="tel" maxlength="10" placeholder="10-digit (Optional)" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
 
@@ -1155,6 +1155,7 @@
           <select id="reportReason" required class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
             <option value="Wrong / Spoofed Gender">Wrong / Spoofed Gender</option>
             <option value="Fake Hostel Block">Fake Hostel Block</option>
+            <option value="Fake / Wrong Phone Number">Fake / Wrong Phone Number</option>
             <option value="Spam / Unprofessional Behavior">Spam / Unprofessional Behavior</option>
           </select>
         </div>
@@ -1436,7 +1437,7 @@
               state.userBlock = data.block || '';
               state.userGender = data.gender || '';
               state.genderLocked = Boolean(data.gender);
-              state.isLoggedIn = Boolean(data.reg && data.gender && data.block && data.phone);
+              state.isLoggedIn = Boolean(data.reg && data.gender && data.block);
               if (!state.isLoggedIn) {
                 openAuthModal();
               }
@@ -1678,9 +1679,12 @@
         showToast('Enter a valid VIT Reg. No (e.g. 24BCE1042)');
         return;
       }
-      if (phone.length !== 10) {
-        showToast('Enter a valid 10-digit WhatsApp number.');
-        return;
+      if (phone.length > 0) {
+        const isFakePattern = /^(\d)\1{9}$/.test(phone) || phone === '1234567890' || phone === '9876543210' || phone === '0123456789';
+        if (!/^[6-9]\d{9}$/.test(phone) || isFakePattern) {
+          showToast('Enter a valid 10-digit Indian mobile number (starts with 6–9), or leave it blank.');
+          return;
+        }
       }
       if (!gender) {
         showToast('Please select Male or Female.');
@@ -1906,9 +1910,12 @@
             </div>
           `;
         } else if (hasJoined) {
+          const hostContactBtn = r.hostPhone
+            ? `<a href="https://wa.me/91${r.hostPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold text-center transition-all">💬 WhatsApp Host</a>`
+            : `<a href="mailto:${encodeURIComponent(r.hostEmail || '')}?subject=${encodeURIComponent('VITC CabPool Ride: ' + routeText)}" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold text-center transition-all">✉️ Email Host</a>`;
           actionHtml = `
             <div class="grid grid-cols-2 gap-2">
-              <a href="https://wa.me/91${r.hostPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold text-center transition-all">💬 WhatsApp Host</a>
+              ${hostContactBtn}
               <button onclick="openRideSosModal('${r.id}')" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200 text-xs font-bold transition-all">🚨 Ride SOS</button>
             </div>
           `;
@@ -2043,6 +2050,7 @@
         hostReg: state.userReg,
         hostBlock: state.userBlock,
         hostPhone: state.userPhone,
+        hostEmail: state.userEmail,
         hostGender: state.userGender,
         joinedUids: [],
         pendingRequests: [],
@@ -2293,7 +2301,9 @@
                 } else if (genderLocked) {
                   btnHtml = `<span class="text-[10px] font-bold text-slate-400">🔒 ${escapeHtml(m.genderPref)}</span>`;
                 } else {
-                  btnHtml = `<a href="https://wa.me/91${m.studentPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">💬 Connect</a>`;
+                  btnHtml = m.studentPhone
+                    ? `<a href="https://wa.me/91${m.studentPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">💬 WhatsApp</a>`
+                    : `<a href="mailto:${encodeURIComponent(m.studentEmail || '')}?subject=${encodeURIComponent('VITC Travel Buddy: ' + g.carrierNumber)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">✉️ Email</a>`;
                 }
 
                 return `
@@ -2368,6 +2378,7 @@
         studentReg: state.userReg,
         studentBlock: state.userBlock,
         studentPhone: state.userPhone,
+        studentEmail: state.userEmail,
         studentGender: state.userGender,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
@@ -2501,7 +2512,7 @@
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button onclick="openPartnerChat('${p.id}', '${m.uid}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold active:scale-95">💬 Chat${msgCount ? ` (${msgCount})` : ''}</button>
-                    <a href="https://wa.me/91${m.phone}?text=${ownerWa}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">📲</a>
+                    ${m.phone ? `<a href="https://wa.me/91${m.phone}?text=${ownerWa}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">📲</a>` : ''}
                   </div>
                 </div>
               `;
@@ -2518,7 +2529,7 @@
           const msgCount = (p.chats && Array.isArray(p.chats[state.userUid])) ? p.chats[state.userUid].length : 0;
           footerHtml = `
             <button onclick="openPartnerChat('${p.id}', '${state.userUid}')" class="flex-1 py-2 rounded-xl glow-btn text-white text-xs font-extrabold text-center">💬 Chat${msgCount ? ` (${msgCount})` : ''}</button>
-            <a href="https://wa.me/91${p.studentPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">📲 WA</a>
+            ${p.studentPhone ? `<a href="https://wa.me/91${p.studentPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">📲 WA</a>` : ''}
             <button onclick="openReportModal('${p.studentUid}', '${escapeHtml(p.studentName)}', '${p.studentGender}', '${escapeHtml(p.studentBlock)}', 'partner', '${p.id}')" class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-500 hover:text-rose-600 text-xs font-bold">🚩</button>
           `;
         } else if (hasPending) {
@@ -2703,10 +2714,15 @@
       document.getElementById('chatContextMeta').textContent = `🎯 ${p.activity} • 📍 ${p.spot}`;
 
       const waBtn = document.getElementById('chatWhatsAppBtn');
-      if (waBtn && peerPhone) {
-        const waText = encodeURIComponent(`Hey ${peerName}! Switching to WhatsApp from VITC CabPool chat (${p.activity} at ${p.spot}).`);
-        waBtn.href = `https://wa.me/91${peerPhone}?text=${waText}`;
-        waBtn.classList.remove('hidden');
+      if (waBtn) {
+        if (peerPhone) {
+          const waText = encodeURIComponent(`Hey ${peerName}! Switching to WhatsApp from VITC CabPool chat (${p.activity} at ${p.spot}).`);
+          waBtn.href = `https://wa.me/91${peerPhone}?text=${waText}`;
+          waBtn.classList.remove('hidden');
+        } else {
+          waBtn.href = '#';
+          waBtn.classList.add('hidden');
+        }
       }
 
       const messages = (p.chats && Array.isArray(p.chats[requesterUid])) ? p.chats[requesterUid] : [];
@@ -2788,7 +2804,7 @@
     function openRideSosModal(rideId) {
       const r = rides.find(x => x.id === rideId);
       const route = r ? `${r.pickup} ↔ ${r.hub}` : 'VITC Cab Ride';
-      const host = r ? `${r.hostName} (+91 ${r.hostPhone})` : 'Host';
+      const host = r ? `${r.hostName}${r.hostPhone ? ` (+91 ${r.hostPhone})` : ''}` : 'Host';
       const msg = `🚨 EMERGENCY RIDE SOS (VITC CabPool)\nStudent: ${state.userName} (${state.userReg})\nRoute: ${route}\nCo-rider/Host: ${host}\nPlease check on me immediately!`;
       document.getElementById('sosMessagePreview').value = msg;
       document.getElementById('sosModal').classList.remove('hidden');
