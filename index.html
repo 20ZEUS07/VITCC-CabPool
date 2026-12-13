@@ -240,6 +240,39 @@
         grid-template-columns: 296px minmax(0, 1fr);
       }
     }
+
+    /* Interactive Button-by-Button Spotlight Tour */
+    .tour-click-shield {
+      position: fixed;
+      inset: 0;
+      z-index: 58;
+      background: transparent;
+    }
+    .tour-spotlight-ring {
+      position: fixed;
+      z-index: 59;
+      border-radius: 12px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.72), 0 0 0 3px #3b82f6, 0 0 28px rgba(59, 130, 246, 0.55);
+      transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tour-popover {
+      position: fixed;
+      z-index: 60;
+      width: min(350px, calc(100vw - 24px));
+      transition: top 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.2s ease;
+    }
+    .tour-arrow {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      transform: rotate(45deg);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -303,7 +336,7 @@
             <span id="desktopPostBtnLabel">Post a Ride</span>
           </button>
 
-          <button onclick="openGeneralSosModal()" title="Emergency SOS" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
+          <button id="desktopSosBtn" onclick="openGeneralSosModal()" title="Emergency SOS" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
             </svg>
@@ -412,7 +445,7 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+        <div id="tourDirectionToggle" class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
           <button id="dirLeavingBtn" onclick="setDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs">
             Leaving VITC
           </button>
@@ -1383,46 +1416,46 @@
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="space-y-1.5">
         <h3 class="text-base font-bold text-slate-900">Confirm Action</h3>
-        <p id="confirmModalMessage" class="text-xs text-slate-600 leading-relaxed"></p>
-      </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="closeConfirmModal()" class="py-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">Cancel</button>
-        <button type="button" onclick="executeConfirmModal()" class="py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">Confirm</button>
-      </div>
-    </div>
-  </div>
+  <!-- ==================== INTERACTIVE SPOTLIGHT TOUR (BUTTON-BY-BUTTON DROPDOWN) ==================== -->
+  <div id="onboardingTourRoot" class="hidden" role="dialog" aria-modal="true" aria-label="Interactive Website Guide">
+    <!-- Prevents stray clicks behind the tour -->
+    <div class="tour-click-shield"></div>
 
-  <!-- ==================== MODAL: NEW USER STEP-BY-STEP GUIDE ==================== -->
-  <div id="onboardingModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-modal space-y-4">
-      <!-- Top Bar: Step Counter & Skip -->
+    <!-- Spotlight Cutout Ring around the active button -->
+    <div id="tourSpotlightRing" class="tour-spotlight-ring"></div>
+
+    <!-- Dropdown Popover anchored directly to the highlighted button -->
+    <div id="tourPopover" class="tour-popover bg-white rounded-2xl border border-blue-200/90 shadow-2xl p-4 sm:p-5 space-y-3.5">
+      <div id="tourArrow" class="tour-arrow bg-white border-blue-200/90"></div>
+
+      <!-- Header: Step Pill + Skip -->
       <div class="flex items-center justify-between gap-2">
         <span id="onboardingStepBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
-          Step 1 of 4
+          Step 1 of 8
         </span>
-        <button type="button" onclick="closeOnboardingGuide(false)" class="text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors">
+        <button type="button" onclick="closeOnboardingGuide(false)" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition-colors">
           Skip Tour
         </button>
       </div>
 
       <!-- Progress Bar -->
       <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-        <div id="onboardingProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 25%"></div>
+        <div id="onboardingProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 12.5%"></div>
       </div>
 
-      <!-- Dynamic Step Content -->
-      <div id="onboardingStepContent" class="space-y-3.5 pt-1"></div>
+      <!-- Button Name & Working Explanation -->
+      <div id="onboardingStepContent" class="space-y-2.5"></div>
 
       <!-- Step Dots -->
-      <div id="onboardingDots" class="flex items-center justify-center gap-1.5 pt-1"></div>
+      <div id="onboardingDots" class="flex items-center justify-center gap-1.5 pt-0.5"></div>
 
       <!-- Footer Navigation -->
-      <div class="flex items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
-        <button type="button" id="onboardingPrevBtn" onclick="prevOnboardingStep()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="onboardingPrevBtn" onclick="prevOnboardingStep()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
           Back
         </button>
-        <button type="button" id="onboardingNextBtn" onclick="nextOnboardingStep()" class="flex-1 py-2.5 px-4 rounded-xl btn-primary text-xs font-semibold">
-          Next Step →
+        <button type="button" id="onboardingNextBtn" onclick="nextOnboardingStep()" class="flex-1 py-2 px-4 rounded-xl btn-primary text-xs font-semibold">
+          Next Button →
         </button>
       </div>
     </div>
@@ -1495,6 +1528,7 @@
     let pendingConfirmCallback = null;
     let justSignedIn = false;
     let onboardingStepIndex = 0;
+    let isOnboardingActive = false;
     let confettiParticles = [];
     let confettiAnimId = null;
     let toastTimer = null;
@@ -1663,65 +1697,115 @@
     const ONBOARDING_STEPS = [
       {
         tab: 'rides',
-        badge: 'Step 1 of 4 • CabPool',
-        title: 'Find or Host Verified Campus Cabs',
-        subtitle: 'Split fares with fellow VIT Chennai students heading to Airport, Central, Kilambakkam, or OMR.',
-        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" />',
-        tips: [
-          'Use the left filters to pick <strong>Leaving VITC</strong> or <strong>Returning</strong>, your Chennai Hub, and Co-Rider preference.',
-          'Tap <strong>Claim Seat</strong> to join instantly—or tap <strong>+ Post Ride</strong> if you are booking the cab.',
-          'Once you join, you can see <strong>everyone boarded on that cab</strong> and message them directly. Direct claiming locks 1–2 hours before departure.'
-        ]
+        desktopSelector: '#desk-nav-rides',
+        mobileSelector: '#mob-nav-rides',
+        targetLabel: 'CabPool Tab',
+        title: 'Browse Live Campus Cab Rides',
+        description: 'This is your main feed for all verified VIT Chennai cab pools heading to Chennai Airport (MAA), MGR Central, Kilambakkam, Tambaram, and OMR.',
+        howItWorks: 'Tap any ride card to Claim a Seat instantly. Once boarded, you can see every student on that cab and message them directly.'
+      },
+      {
+        tab: 'rides',
+        desktopSelector: '#tourDirectionToggle',
+        mobileSelector: '#tourDirectionToggle',
+        targetLabel: 'Direction & Filters',
+        title: 'Switch Leaving VITC or Returning',
+        description: 'Filter rides by whether you are leaving campus or returning to VIT Chennai, and narrow down by Hub, Date, or Co-Rider preference.',
+        howItWorks: 'Direct seat claiming stays open up to 1–2 hours before departure; inside that window, requests email the host for web approval.'
+      },
+      {
+        tab: 'rides',
+        desktopSelector: '#desktopPostBtn',
+        mobileSelector: '#fabPostBtn',
+        targetLabel: '+ Post a Ride Button',
+        title: 'Host a Cab & Split the Fare',
+        description: 'Already booking a cab or looking for co-riders? Tap this button from any tab to publish your ride, trip, or free hours.',
+        howItWorks: 'Set your pickup gate, seats, fare, and 1–2 hour cutoff window. Expired trips are automatically cleaned up after departure.'
       },
       {
         tab: 'buddy',
-        badge: 'Step 2 of 4 • Train & Flight',
-        title: 'Match on the Same Train or Flight',
-        subtitle: 'Never travel alone during breaks—find VITC students booked on your exact carrier.',
-        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />',
-        tips: [
-          'Open the <strong>Train &amp; Flight</strong> tab and search your Train or Flight number (e.g. <strong>12622</strong> or <strong>6E 2145</strong>).',
-          'See your carrier already listed? Tap <strong>+ I\'m on this Train / Flight</strong> to join the group in one click.',
-          'Not listed yet? Tap <strong>+ Post Trip</strong> so other students on the same date automatically group with you.'
-        ]
+        desktopSelector: '#desk-nav-buddy',
+        mobileSelector: '#mob-nav-buddy',
+        targetLabel: 'Train & Flight Tab',
+        title: 'Match on Your Exact Train or Flight',
+        description: 'Find VITC students traveling on the exact same Train or Flight number and date so you can share cabs and travel together.',
+        howItWorks: 'Spot your train or flight? Tap "+ I\'m on this Train / Flight" to join the carrier group in one click, or post a new trip.'
       },
       {
         tab: 'partner',
-        badge: 'Step 3 of 4 • Campus Crew',
+        desktopSelector: '#desk-nav-partner',
+        mobileSelector: '#mob-nav-partner',
+        targetLabel: 'Campus Crew Tab',
         title: 'Find Study, Sports & Outing Crew',
-        subtitle: 'Have free hours between classes? Connect with verified students on campus.',
-        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />',
-        tips: [
-          'Browse <strong>Male</strong> and <strong>Female</strong> sections or filter by free hours (1–2 hrs, 3–4 hrs, 5+ hrs).',
-          'Tap <strong>+ Post Hours</strong> to share your activity (Library, Badminton, Coffee, Marina Mall) and meetup spot.',
-          'Tap <strong>Request Meetup</strong>—once accepted, a private <strong>in-app Meetup Chat</strong> unlocks automatically.'
-        ]
+        description: 'Have free hours between classes? Post your available time for library study, badminton, coffee, or a quick mall outing.',
+        howItWorks: 'Browse separate Male and Female sections. Send a Meetup Request—once accepted, a private in-app Meetup Chat unlocks.'
       },
       {
         tab: 'upi',
-        badge: 'Step 4 of 4 • Safety & UPI Split',
-        title: 'Split Fares Fairly & Stay Safe',
-        subtitle: 'Built-in tools to settle cab bills cleanly and keep every ride accountable.',
-        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />',
-        tips: [
-          'Use the <strong>UPI Split</strong> tab to divide the total cab fare and share the breakdown on WhatsApp in one tap.',
-          'Tap <strong>SOS</strong> in the header (or <strong>Ride SOS</strong> on any joined cab) to alert a trusted contact with your trip details.',
-          'Spot a fake listing or issue? Tap <strong>Report</strong> on any card to alert the VITC CabPool Admin immediately.'
-        ]
+        desktopSelector: '#desk-nav-upi',
+        mobileSelector: '#mob-nav-upi',
+        targetLabel: 'UPI Split Tab',
+        title: 'Split Cab Fares Fairly via UPI',
+        description: 'No mental math at the airport gate. Enter the total cab fare and number of riders to calculate each person\'s exact share.',
+        howItWorks: 'Add your UPI ID to launch your UPI app directly or share the full fare breakdown to your WhatsApp group in one tap.'
+      },
+      {
+        tab: 'transit',
+        desktopSelector: '#desktopSosBtn',
+        mobileSelector: '#mob-nav-transit',
+        targetLabel: 'Emergency SOS & Safety',
+        title: 'One-Tap Emergency SOS & Reporting',
+        description: 'Tap SOS anytime (or Ride SOS on any joined cab) to send a pre-filled WhatsApp alert with your trip details and cab number.',
+        howItWorks: 'You can also report suspicious posts or misconduct directly to the VITC CabPool Admin from any card.'
+      },
+      {
+        tab: 'rides',
+        desktopSelector: '#authToggleBtn',
+        mobileSelector: '#authToggleBtn',
+        targetLabel: 'Verified Account Menu',
+        title: 'Your Verified VITC Profile',
+        description: 'Access your verified @vitstudent.ac.in profile, update your hostel block or WhatsApp number, or replay this guide anytime.',
+        howItWorks: 'You\'re all set! Click Finish Tour below to start using VITC CabPool.'
       }
     ];
 
+    function getOnboardingTargetEl(step) {
+      const isDesktop = window.innerWidth >= 768;
+      const primarySel = isDesktop ? step.desktopSelector : step.mobileSelector;
+      const fallbackSel = isDesktop ? step.mobileSelector : step.desktopSelector;
+      const candidates = [primarySel, fallbackSel].filter(Boolean);
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) return el;
+        }
+      }
+      return null;
+    }
+
     function openOnboardingGuide(startIndex = 0) {
       onboardingStepIndex = Math.max(0, Math.min(startIndex, ONBOARDING_STEPS.length - 1));
+      isOnboardingActive = true;
+      document.getElementById('onboardingTourRoot')?.classList.remove('hidden');
       renderOnboardingStep();
-      document.getElementById('onboardingModal')?.classList.remove('hidden');
+      window.addEventListener('resize', positionOnboardingElements);
+      window.addEventListener('scroll', positionOnboardingElements, true);
+      window.addEventListener('keydown', handleOnboardingKeydown);
+    }
+
+    function handleOnboardingKeydown(e) {
+      if (!isOnboardingActive) return;
+      if (e.key === 'Escape') closeOnboardingGuide(false);
+      else if (e.key === 'ArrowRight') nextOnboardingStep();
+      else if (e.key === 'ArrowLeft') prevOnboardingStep();
     }
 
     function renderOnboardingStep() {
       const step = ONBOARDING_STEPS[onboardingStepIndex];
       if (!step) return;
 
-      // Highlight the matching tab behind the modal so the user sees where each feature lives
+      // Switch to the relevant tab so the user sees the live view for that button
       if (step.tab && state.activeTab !== step.tab) {
         switchTab(step.tab);
       }
@@ -1733,39 +1817,27 @@
       const prevBtn = document.getElementById('onboardingPrevBtn');
       const nextBtn = document.getElementById('onboardingNextBtn');
 
-      if (badgeEl) badgeEl.textContent = step.badge;
+      if (badgeEl) badgeEl.textContent = `Step ${onboardingStepIndex + 1} of ${ONBOARDING_STEPS.length} • ${step.targetLabel}`;
       if (barEl) barEl.style.width = `${((onboardingStepIndex + 1) / ONBOARDING_STEPS.length) * 100}%`;
 
       if (contentEl) {
         const firstName = state.userName ? state.userName.split(' ')[0] : '';
         const welcomePrefix = onboardingStepIndex === 0 && firstName
-          ? `<p class="text-[11px] font-semibold text-emerald-700">Welcome to VITC CabPool, ${escapeHtml(firstName)}!</p>`
+          ? `<p class="text-[11px] font-semibold text-emerald-700">Welcome, ${escapeHtml(firstName)}! Here's a quick button-by-button preview:</p>`
           : '';
         contentEl.innerHTML = `
-          <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">${step.icon}</svg>
-            </div>
-            <div class="space-y-0.5">
-              ${welcomePrefix}
-              <h3 class="text-base font-bold text-slate-900 leading-snug">${step.title}</h3>
-              <p class="text-xs text-slate-500 leading-relaxed">${step.subtitle}</p>
-            </div>
+          ${welcomePrefix}
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${step.title}</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">${step.description}</p>
+          <div class="rounded-xl bg-blue-50/70 border border-blue-200/80 px-3 py-2.5 text-[11px] text-slate-700 leading-relaxed">
+            <span class="font-bold text-blue-700">How it works:</span> ${step.howItWorks}
           </div>
-          <ul class="space-y-2.5 pt-1">
-            ${step.tips.map((tip, idx) => `
-              <li class="flex items-start gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs text-slate-700 leading-relaxed">
-                <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                <span>${tip}</span>
-              </li>
-            `).join('')}
-          </ul>
         `;
       }
 
       if (dotsEl) {
         dotsEl.innerHTML = ONBOARDING_STEPS.map((_, i) => `
-          <button type="button" onclick="openOnboardingGuide(${i})" aria-label="Go to step ${i + 1}" class="h-1.5 rounded-full transition-all ${i === onboardingStepIndex ? 'w-6 bg-blue-600' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}"></button>
+          <button type="button" onclick="openOnboardingGuide(${i})" aria-label="Go to step ${i + 1}" class="h-1.5 rounded-full transition-all ${i === onboardingStepIndex ? 'w-5 bg-blue-600' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}"></button>
         `).join('');
       }
 
@@ -1775,7 +1847,85 @@
 
       if (nextBtn) {
         const isLast = onboardingStepIndex === ONBOARDING_STEPS.length - 1;
-        nextBtn.textContent = isLast ? 'Got It, Start Exploring' : 'Next Step →';
+        nextBtn.textContent = isLast ? 'Finish Tour ✓' : 'Next Button →';
+      }
+
+      const targetEl = getOnboardingTargetEl(step);
+      if (targetEl) {
+        const rect = targetEl.getBoundingClientRect();
+        const isOutsideView = rect.top < 72 || rect.bottom > window.innerHeight - 80;
+        if (isOutsideView) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(positionOnboardingElements, 320);
+        }
+      }
+      requestAnimationFrame(positionOnboardingElements);
+    }
+
+    function positionOnboardingElements() {
+      if (!isOnboardingActive) return;
+      const step = ONBOARDING_STEPS[onboardingStepIndex];
+      const ring = document.getElementById('tourSpotlightRing');
+      const popover = document.getElementById('tourPopover');
+      const arrow = document.getElementById('tourArrow');
+      if (!step || !ring || !popover || !arrow) return;
+
+      const targetEl = getOnboardingTargetEl(step);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const popRect = popover.getBoundingClientRect();
+      const popW = popRect.width || Math.min(350, vw - 24);
+      const popH = popRect.height || 240;
+
+      if (!targetEl) {
+        // Fallback center if element is somehow unavailable
+        ring.style.top = '-9999px';
+        ring.style.left = '-9999px';
+        ring.style.width = '0px';
+        ring.style.height = '0px';
+        popover.style.top = `${Math.max(16, (vh - popH) / 2)}px`;
+        popover.style.left = `${Math.max(12, (vw - popW) / 2)}px`;
+        arrow.classList.add('hidden');
+        return;
+      }
+
+      const rect = targetEl.getBoundingClientRect();
+      const pad = 6;
+      ring.style.top = `${Math.max(2, rect.top - pad)}px`;
+      ring.style.left = `${Math.max(2, rect.left - pad)}px`;
+      ring.style.width = `${rect.width + pad * 2}px`;
+      ring.style.height = `${rect.height + pad * 2}px`;
+
+      // Prefer dropping down directly below the highlighted button; flip above if near bottom edge
+      const gap = 14;
+      const spaceBelow = vh - (rect.bottom + pad);
+      const placeBelow = spaceBelow >= popH + gap || rect.top < popH + gap;
+
+      let popTop = placeBelow
+        ? rect.bottom + pad + gap
+        : rect.top - pad - gap - popH;
+      popTop = Math.max(12, Math.min(popTop, vh - popH - 12));
+
+      const targetCenterX = rect.left + rect.width / 2;
+      let popLeft = targetCenterX - popW / 2;
+      popLeft = Math.max(12, Math.min(popLeft, vw - popW - 12));
+
+      popover.style.top = `${popTop}px`;
+      popover.style.left = `${popLeft}px`;
+
+      // Position pointer arrow directly toward the button center
+      arrow.classList.remove('hidden');
+      const arrowLeft = Math.max(18, Math.min(targetCenterX - popLeft - 6, popW - 30));
+      arrow.style.left = `${arrowLeft}px`;
+
+      if (placeBelow) {
+        arrow.style.top = '-7px';
+        arrow.style.bottom = '';
+        arrow.className = 'tour-arrow bg-white border-l border-t border-blue-200/90';
+      } else {
+        arrow.style.top = '';
+        arrow.style.bottom = '-7px';
+        arrow.className = 'tour-arrow bg-white border-r border-b border-blue-200/90';
       }
     }
 
@@ -1796,7 +1946,11 @@
     }
 
     function closeOnboardingGuide(completed) {
-      document.getElementById('onboardingModal')?.classList.add('hidden');
+      isOnboardingActive = false;
+      document.getElementById('onboardingTourRoot')?.classList.add('hidden');
+      window.removeEventListener('resize', positionOnboardingElements);
+      window.removeEventListener('scroll', positionOnboardingElements, true);
+      window.removeEventListener('keydown', handleOnboardingKeydown);
       switchTab('rides');
       if (firebaseDb && state.isLoggedIn && state.userUid) {
         firebaseDb.collection('users').doc(state.userUid).set({ onboardingSeen: true }, { merge: true }).catch(() => {});
