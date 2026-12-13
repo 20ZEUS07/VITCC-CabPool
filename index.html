@@ -849,9 +849,17 @@
             <p class="text-[10px] text-slate-400 mt-1">3–18 chars • letters, numbers, _ or . (no emojis/spaces)</p>
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">WhatsApp (Optional)</label>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label for="profPhone" class="block text-[11px] font-semibold text-slate-500">WhatsApp (Optional)</label>
+              <button type="button" onclick="toggleWhatsappInfo()" aria-label="WhatsApp privacy information" title="WhatsApp privacy info" class="w-4 h-4 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-bold leading-none flex items-center justify-center transition-colors shrink-0">i</button>
+            </div>
             <input id="profPhone" type="tel" maxlength="10" placeholder="10-digit mobile" class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
+        </div>
+
+        <div id="whatsappPrivacyInfo" class="hidden rounded-xl bg-blue-50/70 border border-blue-200 p-3 text-[11px] text-slate-700 leading-relaxed flex items-start justify-between gap-2">
+          <p><strong class="text-blue-700">WhatsApp Privacy:</strong> By providing your WhatsApp number, co-travelers on your trip can request to message you on WhatsApp. You will still receive an <strong>Accept</strong> or <strong>Decline</strong> prompt on the website before anyone can message you.</p>
+          <button type="button" onclick="toggleWhatsappInfo(false)" class="text-slate-400 hover:text-slate-700 font-bold text-xs leading-none shrink-0">✕</button>
         </div>
 
         <div>
@@ -2333,6 +2341,7 @@
           snap => {
             buddies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             cleanupExpiredTrips();
+            checkDeclinedNotices();
             renderBuddies();
             updateHeroStats();
             if (activeAdminTab === 'posts') renderAdminPosts();
@@ -2460,6 +2469,7 @@
       document.getElementById('authGoogleStep').classList.add('hidden');
       document.getElementById('authSummaryStep').classList.add('hidden');
       document.getElementById('authProfileStep').classList.remove('hidden');
+      toggleWhatsappInfo(false);
 
       document.getElementById('authVerifiedEmail').textContent = user.email;
       document.getElementById('profName').value = state.userName || user.displayName || 'VITC Student';
@@ -2489,6 +2499,16 @@
       openProfileSetupStep(firebaseAuth.currentUser);
       if (state.userBlock) {
         document.getElementById('profBlock').value = state.userBlock;
+      }
+    }
+
+    function toggleWhatsappInfo(forceState) {
+      const box = document.getElementById('whatsappPrivacyInfo');
+      if (!box) return;
+      if (typeof forceState === 'boolean') {
+        box.classList.toggle('hidden', !forceState);
+      } else {
+        box.classList.toggle('hidden');
       }
     }
 
@@ -3292,6 +3312,9 @@
               ${visibleTravelers.map(t => {
                 const isSelf = state.isLoggedIn && t.studentUid === state.userUid;
                 const isPrivateTrip = t.visibility === 'private';
+                const contactReqs = Array.isArray(t.contactRequests) ? t.contactRequests : [];
+                const myContactReq = state.isLoggedIn ? contactReqs.find(r => r.uid === state.userUid) : null;
+                const pendingContactReqs = contactReqs.filter(r => r.status === 'pending');
                 const genderLocked = state.isLoggedIn && (
                   (t.genderPref === 'Girls Only' && state.userGender !== 'female') ||
                   (t.genderPref === 'Boys Only' && state.userGender !== 'male')
@@ -3308,25 +3331,50 @@
                 } else if (!canSeePrivateAndContact) {
                   contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Join ${m.mode === 'flight' ? 'flight' : 'train'} to contact</span>`;
                 } else if (t.studentPhone) {
-                  contactBtn = `<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`;
+                  if (isAdminUser() || (myContactReq && myContactReq.status === 'accepted')) {
+                    contactBtn = `<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`;
+                  } else if (myContactReq && myContactReq.status === 'pending') {
+                    contactBtn = `<span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">WhatsApp Requested</span>`;
+                  } else {
+                    contactBtn = `<button onclick="requestBuddyWhatsApp('${t.id}')" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">Request WhatsApp</button>`;
+                  }
                 } else {
                   contactBtn = `<a href="mailto:${encodeURIComponent(t.studentEmail || '')}?subject=${encodeURIComponent('VITC Travel Buddy: ' + t.carrierNumber)}" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">Email</a>`;
                 }
                 return `
-                  <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <p class="text-xs font-semibold text-slate-900">${escapeHtml(t.studentName)}</p>
-                        <span class="text-[11px] text-slate-500">(${escapeHtml(t.studentReg)} • ${escapeHtml(t.studentBlock)})</span>
-                        ${isPrivateTrip ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Private</span>` : ''}
-                        ${seatInfo ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(seatInfo)}</span>` : ''}
+                  <div class="py-2.5 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <p class="text-xs font-semibold text-slate-900">${escapeHtml(t.studentName)}</p>
+                          <span class="text-[11px] text-slate-500">(${escapeHtml(t.studentReg)} • ${escapeHtml(t.studentBlock)})</span>
+                          ${isPrivateTrip ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Private</span>` : ''}
+                          ${seatInfo ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(seatInfo)}</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${contactBtn}
+                        ${isAdminUser() ? `<button onclick="deleteBuddy('${t.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
+                        ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeHtml(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
                       </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      ${contactBtn}
-                      ${isAdminUser() ? `<button onclick="deleteBuddy('${t.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                      ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeHtml(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
-                    </div>
+                    ${isSelf && pendingContactReqs.length > 0 ? `
+                      <div class="space-y-1.5 pt-1">
+                        <p class="text-[11px] font-semibold text-amber-800">WhatsApp Message Requests (${pendingContactReqs.length})</p>
+                        ${pendingContactReqs.map(req => `
+                          <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                            <div class="min-w-0">
+                              <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)}) wants to message you on WhatsApp</p>
+                              <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                              <button onclick="respondBuddyWhatsAppRequest('${t.id}', '${req.uid}', 'accepted')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Accept</button>
+                              <button onclick="respondBuddyWhatsAppRequest('${t.id}', '${req.uid}', 'declined')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
                   </div>
                 `;
               }).join('')}
@@ -3409,6 +3457,8 @@
         studentGender: state.userGender,
         studentBlock: state.userBlock,
         studentPhone: state.userPhone,
+        contactRequests: [],
+        declinedNotices: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
@@ -3435,6 +3485,65 @@
           showToast('Could not remove trip.');
         }
       });
+    }
+
+    async function requestBuddyWhatsApp(buddyId) {
+      if (!state.isLoggedIn) return openAuthModal();
+      const target = buddies.find(b => b.id === buddyId);
+      if (!target) return;
+      const existing = (target.contactRequests || []).find(r => r.uid === state.userUid);
+      if (existing) {
+        return showToast(existing.status === 'accepted' ? 'WhatsApp already unlocked!' : 'Request already sent.');
+      }
+      const req = {
+        uid: state.userUid,
+        name: state.userName,
+        reg: state.userReg,
+        block: state.userBlock,
+        status: 'pending',
+        requestedAt: Date.now()
+      };
+      try {
+        await firebaseDb.collection('buddies').doc(buddyId).update({
+          contactRequests: firebase.firestore.FieldValue.arrayUnion(req)
+        });
+        showToast(`WhatsApp request sent to ${target.studentName.split(' ')[0]}.`);
+      } catch (err) {
+        console.error(err);
+        showToast('Could not send WhatsApp request. Ensure latest Firestore rules are published.');
+      }
+    }
+
+    async function respondBuddyWhatsAppRequest(buddyId, reqUid, decision) {
+      const target = buddies.find(b => b.id === buddyId);
+      if (!target) return;
+      const reqs = Array.isArray(target.contactRequests) ? target.contactRequests : [];
+      try {
+        if (decision === 'accepted') {
+          const updated = reqs.map(r => r.uid === reqUid ? { ...r, status: 'accepted' } : r);
+          await firebaseDb.collection('buddies').doc(buddyId).update({ contactRequests: updated });
+          showToast('WhatsApp request accepted!');
+          triggerConfetti();
+        } else {
+          const updated = reqs.filter(r => r.uid !== reqUid);
+          const declineNotice = {
+            id: `buddy_${buddyId}_${reqUid}_${Date.now()}`,
+            uid: reqUid,
+            byName: state.userName,
+            byReg: state.userReg,
+            context: `WhatsApp Request • ${target.carrierNumber} (${target.carrierName})`,
+            at: Date.now()
+          };
+          await firebaseDb.collection('buddies').doc(buddyId).update({
+            contactRequests: updated,
+            declinedNotices: firebase.firestore.FieldValue.arrayUnion(declineNotice)
+          });
+          showToast('WhatsApp request declined.');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Could not update WhatsApp request.');
+      }
     }
 
     // -------------------- CAMPUS CREW & IN-APP MEETUP CHAT --------------------
@@ -3709,6 +3818,15 @@
           if (n.uid === state.userUid && n.id && !seenDeclinedNoticeIds.has(n.id)) {
             seenDeclinedNoticeIds.add(n.id);
             declinedNoticeQueue.push({ col: 'partners', docId: p.id, notice: n });
+          }
+        });
+      });
+
+      buddies.forEach(b => {
+        (b.declinedNotices || []).forEach(n => {
+          if (n.uid === state.userUid && n.id && !seenDeclinedNoticeIds.has(n.id)) {
+            seenDeclinedNoticeIds.add(n.id);
+            declinedNoticeQueue.push({ col: 'buddies', docId: b.id, notice: n });
           }
         });
       });
