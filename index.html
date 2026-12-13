@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -284,7 +284,7 @@
 
         <!-- Brand Mark -->
         <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('rides')">
-          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" />
             </svg>
@@ -303,7 +303,7 @@
 
         <!-- Desktop Navigation -->
         <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
-          <button onclick="switchTab('rides')" id="desk-nav-rides" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs">
+          <button onclick="switchTab('rides')" id="desk-nav-rides" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm">
             CabPool
           </button>
           <button onclick="switchTab('buddy')" id="desk-nav-buddy" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900">
@@ -377,7 +377,7 @@
   <div class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-28 md:pb-12">
 
     <!-- ==================== OVERVIEW & QUICK ROUTE BAR ==================== -->
-    <section class="hero-card mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
+    <section class="hero-card mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="space-y-1.5">
           <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-700">
@@ -434,7 +434,7 @@
 
     <!-- ==================== VIEW 1: CABPOOL ==================== -->
     <main id="view-rides" class="tab-animate app-split-layout">
-      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">CabPool Filters</h2>
@@ -446,7 +446,7 @@
         </div>
 
         <div id="tourDirectionToggle" class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
-          <button id="dirLeavingBtn" onclick="setDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs">
+          <button id="dirLeavingBtn" onclick="setDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm">
             Leaving VITC
           </button>
           <button id="dirReturningBtn" onclick="setDirection('returning')" class="py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-500 hover:text-slate-700">
@@ -520,7 +520,7 @@
 
     <!-- ==================== VIEW 2: TRAIN & FLIGHT BUDDY ==================== -->
     <main id="view-buddy" class="hidden tab-animate app-split-layout">
-      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Train &amp; Flight Roster</h2>
@@ -532,7 +532,7 @@
         </div>
 
         <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
-          <button id="buddyDirLeavingBtn" onclick="setBuddyDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs">
+          <button id="buddyDirLeavingBtn" onclick="setBuddyDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm">
             Leaving
           </button>
           <button id="buddyDirReturningBtn" onclick="setBuddyDirection('returning')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-slate-500">
@@ -586,7 +586,7 @@
 
     <!-- ==================== VIEW 3: SAFETY & FARE REFERENCE ==================== -->
     <main id="view-transit" class="hidden tab-animate grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="space-y-1">
           <span class="inline-flex items-center text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Campus Safety</span>
           <h2 class="text-lg font-bold text-slate-900">Emergency SOS &amp; Incident Reporting</h2>
@@ -624,7 +624,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="space-y-1">
           <span class="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">VIT Chennai Reference</span>
           <h2 class="text-lg font-bold text-slate-900">Typical Cab Fares from Campus</h2>
@@ -688,7 +688,7 @@
 
     <!-- ==================== VIEW 4: UPI FARE SPLITTER ==================== -->
     <main id="view-upi" class="hidden tab-animate grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="space-y-1">
           <span class="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Fare Calculator</span>
           <h2 class="text-lg font-bold text-slate-900">Cab Fare UPI Splitter</h2>
@@ -717,7 +717,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="rounded-xl bg-slate-50 border border-slate-200 p-6 text-center space-y-1">
           <p class="text-xs font-medium text-slate-500">Per-Rider Share</p>
           <p id="upiPerHeadDisplay" class="text-4xl font-bold text-slate-900 tabular-nums">₹0</p>
@@ -740,7 +740,7 @@
 
     <!-- ==================== VIEW 5: CAMPUS CREW / FIND A PARTNER ==================== -->
     <main id="view-partner" class="hidden tab-animate app-split-layout">
-      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Campus Crew</h2>
@@ -809,7 +809,7 @@
   </nav>
 
   <!-- ==================== MODAL: VIT CHENNAI SIGN-IN & PROFILE ==================== -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -911,7 +911,7 @@
   </div>
 
   <!-- ==================== MODAL: ADMIN CONTROL PANEL ==================== -->
-  <div id="adminReportsModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="adminReportsModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl animate-modal">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
         <div>
@@ -953,7 +953,7 @@
       <!-- TAB 3: USERS & BANS -->
       <div id="adminPanel-users" class="hidden flex-1 flex flex-col min-h-0">
         <div class="px-5 py-2.5 border-b border-slate-100 bg-white">
-          <input id="adminUserSearch" type="text" oninput="renderAdminUsers()" placeholder="Search student by name, Reg. No, email, or block..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="adminUserSearch" type="text" oninput="renderAdminUsers()" placeholder="Search student by name, username, email, or block..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div id="adminUsersList" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5 bg-slate-50/70 min-h-[260px]"></div>
       </div>
@@ -976,7 +976,7 @@
   </div>
 
   <!-- ==================== MODAL: POST A CABPOOL RIDE ==================== -->
-  <div id="postModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="postModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -1118,7 +1118,7 @@
   </div>
 
   <!-- ==================== MODAL: POST A TRAIN / FLIGHT TRIP ==================== -->
-  <div id="buddyModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="buddyModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -1226,7 +1226,7 @@
   </div>
 
   <!-- ==================== MODAL: POST CAMPUS CREW AVAILABILITY ==================== -->
-  <div id="partnerModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="partnerModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -1278,7 +1278,7 @@
   </div>
 
   <!-- ==================== MODAL: EMERGENCY SOS ==================== -->
-  <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-rose-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -1309,7 +1309,7 @@
   </div>
 
   <!-- ==================== MODAL: REPORT USER / INCIDENT ==================== -->
-  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -1321,8 +1321,8 @@
       <p id="reportTargetSummary" class="text-xs font-semibold text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200"></p>
       <form onsubmit="submitReport(event)" class="space-y-3">
         <div id="reportManualTargetWrap" class="hidden">
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Person's Name / Reg. No / Ride Info *</label>
-          <input id="reportManualTarget" type="text" placeholder="e.g. Rahul (24BCE1234) or Airport Cab 6 PM" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Person's Name / Username / Ride Info *</label>
+          <input id="reportManualTarget" type="text" placeholder="e.g. Rahul (@rahul_26) or Airport Cab 6 PM" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-slate-500 mb-1">Reason *</label>
@@ -1347,7 +1347,7 @@
   </div>
 
   <!-- ==================== MODAL: LATE-JOIN EMAIL NOTIFICATION TO HOST ==================== -->
-  <div id="lateJoinEmailModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="lateJoinEmailModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-amber-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -1374,7 +1374,7 @@
   </div>
 
   <!-- ==================== MODAL: MUTUAL MEETUP IN-APP CHAT ==================== -->
-  <div id="partnerChatModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="partnerChatModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-xl animate-modal">
       <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
         <div class="min-w-0">
@@ -1410,7 +1410,7 @@
   </div>
 
   <!-- ==================== MODAL: DECLINED REQUEST NOTICE ==================== -->
-  <div id="declinedPopupModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="declinedPopupModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-rose-200 w-full max-w-sm p-6 shadow-xl animate-modal text-center space-y-4">
       <div class="w-11 h-11 mx-auto rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1430,7 +1430,7 @@
   </div>
 
   <!-- ==================== MODAL: IN-APP CONFIRMATION ==================== -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="space-y-1.5">
         <h3 class="text-base font-bold text-slate-900">Confirm Action</h3>
@@ -1596,6 +1596,10 @@
         .replace(/'/g, '&#39;');
     }
 
+    function escapeJsArg(str) {
+      return escapeHtml(String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -1755,8 +1759,8 @@
         mobileSelector: '#mob-nav-buddy',
         targetLabel: 'Train & Flight Tab',
         title: 'Match on Your Exact Train or Flight',
-        description: 'Find VITC students traveling on the exact same Train or Flight number and date so you can share cabs and travel together.',
-        howItWorks: 'Spot your train or flight? Tap "+ I\'m on this Train / Flight" to join the carrier group in one click, or post a new trip.'
+        description: 'Find VITC students traveling on the exact same Train or Flight number and date. You can list yourself Publicly or Privately (visible only to co-travelers on that carrier).',
+        howItWorks: 'Spot your train or flight? Tap "+ I\'m on this Train / Flight" to join the roster. WhatsApp messaging requires Accept/Decline approval for privacy.'
       },
       {
         tab: 'partner',
@@ -1791,7 +1795,7 @@
         mobileSelector: '#authToggleBtn',
         targetLabel: 'Verified Account Menu',
         title: 'Your Verified VITC Profile',
-        description: 'Access your verified @vitstudent.ac.in profile, update your hostel block or WhatsApp number, or replay this guide anytime.',
+        description: 'Access your verified @vitstudent.ac.in profile, update your custom username, hostel block, or WhatsApp number, or replay this guide anytime.',
         howItWorks: 'You\'re all set! Click Finish Tour below to start using VITC CabPool.'
       }
     ];
@@ -2129,7 +2133,7 @@
         `I would like to join your cab ride (${routeText} on ${formatDateShort(ride.date)} at ${formatTime12(ride.time)}) even though the ${Number(ride.claimCutoffHours) || 2}-hour direct claim window has closed.\n\n` +
         `My VITC Details:\n` +
         `- Name: ${state.userName}\n` +
-        `- Reg. No: ${state.userReg}\n` +
+        `- Username: @${state.userReg}\n` +
         `- Block: ${state.userBlock}\n` +
         `- Email: ${state.userEmail}\n` +
         (state.userPhone ? `- WhatsApp: ${state.userPhone}\n` : '') +
@@ -2171,15 +2175,12 @@
     }
 
     function applySavedTheme() {
-      const saved = localStorage.getItem('vitc_theme');
-      const isDark = saved === 'dark';
-      document.documentElement.classList.toggle('dark', isDark);
+      const isDark = document.documentElement.classList.contains('dark');
       renderThemeIcon(isDark);
     }
 
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('vitc_theme', isDark ? 'dark' : 'light');
       renderThemeIcon(isDark);
     }
 
@@ -2193,7 +2194,7 @@
         const deskBtn = document.getElementById(`desk-nav-${t}`);
         if (deskBtn) {
           deskBtn.className = t === tab
-            ? 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs'
+            ? 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm'
             : 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900';
         }
 
@@ -2448,7 +2449,7 @@
         sStep.classList.remove('hidden');
         document.getElementById('sumName').textContent = state.userName;
         document.getElementById('sumEmail').textContent = state.userEmail;
-        document.getElementById('sumReg').textContent = state.userReg;
+        document.getElementById('sumReg').textContent = state.userReg ? `@${state.userReg}` : '';
         document.getElementById('sumGender').textContent = state.userGender === 'female' ? 'Female' : 'Male';
         document.getElementById('sumBlock').textContent = state.userBlock;
       } else if (firebaseAuth && firebaseAuth.currentUser) {
@@ -2676,7 +2677,7 @@
       state.direction = dir;
       const lBtn = document.getElementById('dirLeavingBtn');
       const rBtn = document.getElementById('dirReturningBtn');
-      const activeCls = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs';
+      const activeCls = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
       const idleCls = 'py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-500 hover:text-slate-700';
       if (lBtn) lBtn.className = dir === 'leaving' ? activeCls : idleCls;
       if (rBtn) rBtn.className = dir === 'returning' ? activeCls : idleCls;
@@ -3002,7 +3003,7 @@
         }
 
         return `
-          <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between gap-3">
+          <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
             <div class="space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -3013,7 +3014,7 @@
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   ${isAdminUser() ? `<button onclick="deleteRide('${r.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                  ${!isHost ? `<button onclick="openReportModal('ride', '${r.id}', '${escapeHtml(r.hostName)}', '${r.hostUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
+                  ${!isHost ? `<button onclick="openReportModal('ride', '${r.id}', '${escapeJsArg(r.hostName)}', '${r.hostUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
                 </div>
               </div>
 
@@ -3194,7 +3195,7 @@
       state.buddyDirection = dir;
       const lBtn = document.getElementById('buddyDirLeavingBtn');
       const rBtn = document.getElementById('buddyDirReturningBtn');
-      const activeCls = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs';
+      const activeCls = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
       const idleCls = 'py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-500 hover:text-slate-700';
       if (lBtn) lBtn.className = dir === 'leaving' ? activeCls : idleCls;
       if (rBtn) rBtn.className = dir === 'returning' ? activeCls : idleCls;
@@ -3229,7 +3230,7 @@
       if (quickChips) {
         const carriers = [...new Set(activePool.map(b => b.carrierNumber).filter(Boolean))].slice(0, 8);
         quickChips.innerHTML = carriers.length > 0
-          ? carriers.map(c => `<button onclick="quickSelectBuddyCarrier('${escapeHtml(c)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">${escapeHtml(c)}</button>`).join('')
+          ? carriers.map(c => `<button onclick="quickSelectBuddyCarrier('${escapeJsArg(c)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">${escapeHtml(c)}</button>`).join('')
           : `<span class="text-[11px] text-slate-400">No active carriers yet</span>`;
       }
 
@@ -3290,7 +3291,7 @@
         const hiddenPrivateCount = g.travelers.length - visibleTravelers.length;
 
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div>
                 <div class="flex items-center gap-2">
@@ -3355,7 +3356,7 @@
                       <div class="flex items-center gap-1.5 shrink-0">
                         ${contactBtn}
                         ${isAdminUser() ? `<button onclick="deleteBuddy('${t.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                        ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeHtml(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
+                        ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeJsArg(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
                       </div>
                     </div>
                     ${isSelf && pendingContactReqs.length > 0 ? `
@@ -3418,6 +3419,8 @@
       document.getElementById('buddyTime').value = sample.time || '';
       document.getElementById('buddySeatNumber').value = '';
       document.getElementById('buddySeatLocation').value = '';
+      const visEl = document.getElementById('buddyVisibility');
+      if (visEl) visEl.value = 'public';
       showToast(`Pre-filled ${sample.carrierNumber} — add your seat (optional) & submit!`);
     }
 
@@ -3662,7 +3665,7 @@
       }
 
       return `
-        <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between gap-3">
+        <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
           <div class="space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -3671,7 +3674,7 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${isAdminUser() ? `<button onclick="deletePartner('${p.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                ${!isSelf ? `<button onclick="openReportModal('partner', '${p.id}', '${escapeHtml(p.studentName)}', '${p.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
+                ${!isSelf ? `<button onclick="openReportModal('partner', '${p.id}', '${escapeJsArg(p.studentName)}', '${p.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
               </div>
             </div>
             <div>
