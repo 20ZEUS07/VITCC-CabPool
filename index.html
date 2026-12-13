@@ -2180,8 +2180,28 @@
     function openLateJoinEmailModal(ride) {
       const data = buildLateJoinMailto(ride);
       activeLateJoinEmailData = data;
-      document.getElementById('lateJoinSummaryText').textContent =
-        `Host: ${ride.hostName} (${data.email || 'VITC Host'}) • ${data.routeText} at ${formatTime12(ride.time)}`;
+      const summaryEl = document.getElementById('lateJoinSummaryText');
+      if (summaryEl) {
+        summaryEl.textContent =
+          `Host: ${ride.hostName} (${data.email || 'VITC Host'}) • ${data.routeText} at ${formatTime12(ride.time)}`;
+      }
+      const mailBtn = document.getElementById('lateJoinMailtoBtn');
+      if (mailBtn) {
+        mailBtn.href = data.mailtoUrl;
+      }
+      document.getElementById('lateJoinEmailModal')?.classList.remove('hidden');
+    }
+
+    function closeLateJoinEmailModal() {
+      document.getElementById('lateJoinEmailModal')?.classList.add('hidden');
+    }
+
+    function copyLateJoinEmailDetails() {
+      if (!activeLateJoinEmailData) return;
+      const text = `To: ${activeLateJoinEmailData.email}\nSubject: ${activeLateJoinEmailData.subject}\n\n${activeLateJoinEmailData.body}`;
+      copyTextToClipboard(text, 'Host email & request message copied.');
+    }
+
     // -------------------- THEME TOGGLE (PERSISTED VIA LOCALSTORAGE) --------------------
     const THEME_STORAGE_KEY = 'vitc_cabpool_theme';
 
@@ -2210,11 +2230,6 @@
       try {
         localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
       } catch (e) {}
-      renderThemeIcon(isDark);
-    }
-
-    function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
       renderThemeIcon(isDark);
     }
 
