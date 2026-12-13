@@ -844,8 +844,9 @@
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">VIT Reg. No *</label>
-            <input id="profReg" type="text" required maxlength="9" placeholder="e.g. 24BCE1042" class="w-full text-xs font-semibold uppercase bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Custom Username *</label>
+            <input id="profReg" type="text" required minlength="3" maxlength="18" autocomplete="username" placeholder="e.g. priyansh_26" class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <p class="text-[10px] text-slate-400 mt-1">3–18 chars • letters, numbers, _ or . (no emojis/spaces)</p>
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">WhatsApp (Optional)</label>
@@ -871,7 +872,7 @@
 
         <label class="flex items-start gap-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
           <input id="profDeclare" type="checkbox" required class="mt-0.5 rounded accent-blue-600" />
-          <span>I confirm my registration number, gender, and hostel block match my official VIT Chennai ID.</span>
+          <span>I confirm my custom username, gender, and hostel block are accurate for my VIT Chennai profile.</span>
         </label>
 
         <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
@@ -1200,6 +1201,15 @@
           </div>
         </div>
 
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <label for="buddyVisibility" class="block text-[11px] font-semibold text-slate-600">Profile Visibility on This Train / Flight *</label>
+          <select id="buddyVisibility" class="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="public" selected>Public — Show my name to all VITC website users</option>
+            <option value="private">Private — Show my details ONLY to students boarded on this train/flight</option>
+          </select>
+          <p class="text-[10px] text-slate-500 leading-relaxed">Private travelers are still included in the total student count, while keeping their identity hidden from anyone not on this exact carrier.</p>
+        </div>
+
         <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
           Add to Carrier Roster
         </button>
@@ -1416,6 +1426,15 @@
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="space-y-1.5">
         <h3 class="text-base font-bold text-slate-900">Confirm Action</h3>
+        <p id="confirmModalMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">Cancel</button>
+        <button type="button" onclick="executeConfirmModal()" class="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== INTERACTIVE SPOTLIGHT TOUR (BUTTON-BY-BUTTON DROPDOWN) ==================== -->
   <div id="onboardingTourRoot" class="hidden" role="dialog" aria-modal="true" aria-label="Interactive Website Guide">
     <!-- Prevents stray clicks behind the tour -->
@@ -2014,6 +2033,20 @@
       return { ok: true, phone: cleaned };
     }
 
+    function validateCustomUsername(raw) {
+      const cleaned = String(raw || '').trim().replace(/^@+/, '');
+      if (cleaned.length < 3 || cleaned.length > 18) {
+        return { ok: false, error: 'Username must be between 3 and 18 characters.' };
+      }
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9._]*$/.test(cleaned)) {
+        return { ok: false, error: 'Username can only use letters, numbers, underscores (_) or dots (.) — no spaces or emojis.' };
+      }
+      if (cleaned.includes('..') || cleaned.endsWith('.')) {
+        return { ok: false, error: 'Username cannot have consecutive dots or end with a dot.' };
+      }
+      return { ok: true, username: cleaned };
+    }
+
     function normalizeCarrier(str) {
       return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     }
@@ -2501,11 +2534,12 @@
         showToast('Please select your gender first.');
         return;
       }
-      const reg = document.getElementById('profReg').value.trim().toUpperCase();
-      if (!/^\d{2}[A-Z]{3}\d{4}$/.test(reg)) {
-        showToast('Enter a valid VIT Reg. No (e.g. 24BCE1042).');
+      const usernameCheck = validateCustomUsername(document.getElementById('profReg').value);
+      if (!usernameCheck.ok) {
+        showToast(usernameCheck.error);
         return;
       }
+      const reg = usernameCheck.username;
       const phoneCheck = validateIndianPhone(document.getElementById('profPhone').value);
       if (!phoneCheck.ok) {
         showToast(phoneCheck.error);
@@ -2518,6 +2552,7 @@
         email: (user.email || '').toLowerCase(),
         name: user.displayName || state.userName || 'VITC Student',
         reg,
+        username: reg,
         phone: phoneCheck.phone,
         gender,
         block,
@@ -2828,10 +2863,9 @@
           : r.genderPref === 'Boys Only'
             ? 'bg-sky-50 text-sky-700 border-sky-200'
             : 'bg-slate-100 text-slate-600 border-slate-200';
-
-        // Boarded Co-Riders Roster (visible to host and joined riders)
+        // Boarded Co-Riders Roster (visible to host, joined riders, and Admin)
         let boardedHtml = '';
-        if (isHost || isJoined) {
+        if (isHost || isJoined || isAdminUser()) {
           const allBoarded = [
             {
               uid: r.hostUid,
@@ -2844,18 +2878,19 @@
             },
             ...ridersArr.map(m => ({ ...m, isHostMember: false }))
           ];
+          const canContactCab = isHost || isJoined || isAdminUser();
           boardedHtml = `
             <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <p class="text-[11px] font-bold text-emerald-900">Boarded on this Cab (${allBoarded.length}/${totalSeats})</p>
-                <span class="text-[10px] font-semibold text-emerald-700">Verified VITC Roster</span>
+                <span class="text-[10px] font-semibold text-emerald-700">${isAdminUser() && !isHost && !isJoined ? 'Admin View' : 'Verified VITC Roster'}</span>
               </div>
               <div class="space-y-1.5">
                 ${allBoarded.map(member => {
                   const isMe = member.uid === state.userUid;
                   const waMsg = encodeURIComponent(`Hi ${member.name}, we are on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}). I'm ${state.userName} (${state.userReg}, ${state.userBlock}).`);
                   let contactLink = '';
-                  if (!isMe) {
+                  if (!isMe && canContactCab) {
                     if (member.phone) {
                       contactLink = `<a href="https://wa.me/91${member.phone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors">WhatsApp</a>`;
                     } else if (member.email) {
@@ -3227,7 +3262,13 @@
       list.innerHTML = groupList.map(g => {
         const m = g.meta;
         const alreadyOnThisCarrier = state.isLoggedIn && g.travelers.some(t => t.studentUid === state.userUid);
+        const canSeePrivateAndContact = alreadyOnThisCarrier || isAdminUser();
         const carrierJoinLabel = m.mode === 'flight' ? "I'm on this Flight" : "I'm on this Train";
+        const visibleTravelers = canSeePrivateAndContact
+          ? g.travelers
+          : g.travelers.filter(t => (t.visibility || 'public') !== 'private' || (state.isLoggedIn && t.studentUid === state.userUid));
+        const hiddenPrivateCount = g.travelers.length - visibleTravelers.length;
+
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -3239,7 +3280,7 @@
                 <p class="text-xs text-slate-500 mt-1 tabular-nums">${escapeHtml(m.route)} • ${escapeHtml(m.hub)} • ${formatDateShort(m.date)} at ${formatTime12(m.time)}</p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">${g.travelers.length} student${g.travelers.length === 1 ? '' : 's'}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">${g.travelers.length} student${g.travelers.length === 1 ? '' : 's'} boarding</span>
                 ${alreadyOnThisCarrier
                   ? `<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">✓ You're on this ${m.mode === 'flight' ? 'Flight' : 'Train'}</span>`
                   : `<button onclick="openJoinSameCarrierModal('${m.id}')" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold whitespace-nowrap">+ ${carrierJoinLabel}</button>`
@@ -3248,8 +3289,9 @@
             </div>
 
             <div class="divide-y divide-slate-100">
-              ${g.travelers.map(t => {
+              ${visibleTravelers.map(t => {
                 const isSelf = state.isLoggedIn && t.studentUid === state.userUid;
+                const isPrivateTrip = t.visibility === 'private';
                 const genderLocked = state.isLoggedIn && (
                   (t.genderPref === 'Girls Only' && state.userGender !== 'female') ||
                   (t.genderPref === 'Boys Only' && state.userGender !== 'male')
@@ -3263,6 +3305,8 @@
                   contactBtn = `<button onclick="deleteBuddy('${t.id}', true)" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Delete</button>`;
                 } else if (genderLocked) {
                   contactBtn = `<span class="text-[11px] text-slate-400 font-medium">${escapeHtml(t.genderPref)}</span>`;
+                } else if (!canSeePrivateAndContact) {
+                  contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Join ${m.mode === 'flight' ? 'flight' : 'train'} to contact</span>`;
                 } else if (t.studentPhone) {
                   contactBtn = `<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`;
                 } else {
@@ -3274,6 +3318,7 @@
                       <div class="flex items-center gap-1.5 flex-wrap">
                         <p class="text-xs font-semibold text-slate-900">${escapeHtml(t.studentName)}</p>
                         <span class="text-[11px] text-slate-500">(${escapeHtml(t.studentReg)} • ${escapeHtml(t.studentBlock)})</span>
+                        ${isPrivateTrip ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Private</span>` : ''}
                         ${seatInfo ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(seatInfo)}</span>` : ''}
                       </div>
                     </div>
@@ -3285,6 +3330,11 @@
                   </div>
                 `;
               }).join('')}
+              ${hiddenPrivateCount > 0 ? `
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span>+${hiddenPrivateCount} private VITC student${hiddenPrivateCount === 1 ? '' : 's'} also boarding this ${m.mode === 'flight' ? 'flight' : 'train'} (visible only to co-travelers on this carrier).</span>
+                </div>
+              ` : ''}
             </div>
           </div>
         `;
@@ -3351,6 +3401,7 @@
         genderPref: document.getElementById('buddyGenderPref').value || 'Any',
         seatNumber: document.getElementById('buddySeatNumber').value.trim().toUpperCase(),
         seatLocation: document.getElementById('buddySeatLocation').value,
+        visibility: document.getElementById('buddyVisibility')?.value || 'public',
         studentUid: state.userUid,
         studentName: state.userName,
         studentEmail: state.userEmail,
@@ -4154,7 +4205,7 @@
         })),
         ...buddies.map(b => ({
           col: 'buddies', id: b.id, uid: b.studentUid, badge: 'Trip',
-          title: `${b.carrierNumber} ${b.carrierName} • ${b.route} (${formatDateShort(b.date)})`,
+          title: `${b.carrierNumber} ${b.carrierName} • ${b.route} (${formatDateShort(b.date)})${b.visibility === 'private' ? ' [Private]' : ''}`,
           sub: `${b.studentName} (${b.studentReg})`
         })),
         ...partners.map(p => ({
