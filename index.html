@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VITC CabPool — VIT Chennai Student Ride &amp; Travel Coordination</title>
+  <!-- Restore saved theme immediately before first paint to prevent flash -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('vitc_cabpool_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Firebase SDK (Compat v10) for @vitstudent.ac.in Google Auth & Cloud Firestore -->
@@ -858,7 +868,7 @@
         </div>
 
         <div id="whatsappPrivacyInfo" class="hidden rounded-xl bg-blue-50/70 border border-blue-200 p-3 text-[11px] text-slate-700 leading-relaxed flex items-start justify-between gap-2">
-          <p><strong class="text-blue-700">WhatsApp Privacy:</strong> By providing your WhatsApp number, co-travelers on your trip can request to message you on WhatsApp. You will still receive an <strong>Accept</strong> or <strong>Decline</strong> prompt on the website before anyone can message you.</p>
+          <p><strong class="text-blue-700">WhatsApp Privacy:</strong> Your WhatsApp number stays hidden from other students and only unlocks for verified co-travelers boarded on the <strong>exact same cab, train, or flight</strong> (or after you click <strong>Accept</strong> on a Campus Crew request).</p>
           <button type="button" onclick="toggleWhatsappInfo(false)" class="text-slate-400 hover:text-slate-700 font-bold text-xs leading-none shrink-0">✕</button>
         </div>
 
@@ -1784,7 +1794,7 @@
         targetLabel: 'Train & Flight Tab',
         title: 'Match on Your Exact Train or Flight',
         description: 'Find VITC students traveling on the exact same Train or Flight number and date. You can list yourself Publicly or Privately (visible only to co-travelers on that carrier).',
-        howItWorks: 'Spot your train or flight? Tap "+ I\'m on this Train / Flight" to join the roster. WhatsApp messaging requires Accept/Decline approval for privacy.'
+        howItWorks: 'Spot your train or flight? Tap "+ I\'m on this Train / Flight" to board the roster—once boarded, Email & WhatsApp unlock directly for everyone on that same trip.'
       },
       {
         tab: 'partner',
@@ -2172,22 +2182,9 @@
       activeLateJoinEmailData = data;
       document.getElementById('lateJoinSummaryText').textContent =
         `Host: ${ride.hostName} (${data.email || 'VITC Host'}) • ${data.routeText} at ${formatTime12(ride.time)}`;
-      const btn = document.getElementById('lateJoinMailtoBtn');
-      if (btn) btn.href = data.mailtoUrl;
-      document.getElementById('lateJoinEmailModal').classList.remove('hidden');
-    }
+    // -------------------- THEME TOGGLE (PERSISTED VIA LOCALSTORAGE) --------------------
+    const THEME_STORAGE_KEY = 'vitc_cabpool_theme';
 
-    function closeLateJoinEmailModal() {
-      document.getElementById('lateJoinEmailModal').classList.add('hidden');
-    }
-
-    function copyLateJoinEmailDetails() {
-      if (!activeLateJoinEmailData) return;
-      const text = `To: ${activeLateJoinEmailData.email}\nSubject: ${activeLateJoinEmailData.subject}\n\n${activeLateJoinEmailData.body}`;
-      copyTextToClipboard(text, 'Host email and message copied.');
-    }
-
-    // -------------------- THEME TOGGLE (LIGHT DEFAULT FOR TRUST & READABILITY) --------------------
     function renderThemeIcon(isDark) {
       const icon = document.getElementById('themeIcon');
       if (!icon) return;
@@ -2199,7 +2196,20 @@
     }
 
     function applySavedTheme() {
-      const isDark = document.documentElement.classList.contains('dark');
+      let saved = '';
+      try {
+        saved = localStorage.getItem(THEME_STORAGE_KEY) || '';
+      } catch (e) {}
+      const isDark = saved === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      renderThemeIcon(isDark);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+      } catch (e) {}
       renderThemeIcon(isDark);
     }
 
@@ -3363,9 +3373,6 @@
               ${visibleTravelers.map(t => {
                 const isSelf = state.isLoggedIn && t.studentUid === state.userUid;
                 const isPrivateTrip = t.visibility === 'private';
-                const contactReqs = Array.isArray(t.contactRequests) ? t.contactRequests : [];
-                const myContactReq = state.isLoggedIn ? contactReqs.find(r => r.uid === state.userUid) : null;
-                const pendingContactReqs = contactReqs.filter(r => r.status === 'pending');
                 const genderLocked = state.isLoggedIn && (
                   (t.genderPref === 'Girls Only' && state.userGender !== 'female') ||
                   (t.genderPref === 'Boys Only' && state.userGender !== 'male')
@@ -3385,17 +3392,11 @@
                 } else if (genderLocked) {
                   contactBtn = `<span class="text-[11px] text-slate-400 font-medium">${escapeHtml(t.genderPref)}</span>`;
                 } else if (!canSeePrivateAndContact) {
-                  contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Join ${m.mode === 'flight' ? 'flight' : 'train'} to contact</span>`;
+                  contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Join ${m.mode === 'flight' ? 'flight' : 'train'} to WhatsApp / Email</span>`;
                 } else {
                   const actionBtns = [];
                   if (t.studentPhone) {
-                    if (isEffectiveAdminView() || (myContactReq && myContactReq.status === 'accepted')) {
-                      actionBtns.push(`<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`);
-                    } else if (myContactReq && myContactReq.status === 'pending') {
-                      actionBtns.push(`<span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">WhatsApp Requested</span>`);
-                    } else {
-                      actionBtns.push(`<button onclick="requestBuddyWhatsApp('${t.id}')" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">Request WhatsApp</button>`);
-                    }
+                    actionBtns.push(`<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`);
                   }
                   if (t.studentEmail) {
                     actionBtns.push(`<a href="mailto:${encodeURIComponent(t.studentEmail)}?subject=${encodeURIComponent('VITC Travel Buddy: ' + t.carrierNumber)}" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">Email</a>`);
@@ -3419,23 +3420,6 @@
                         ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeJsArg(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
                       </div>
                     </div>
-                    ${isSelf && pendingContactReqs.length > 0 ? `
-                      <div class="space-y-1.5 pt-1">
-                        <p class="text-[11px] font-semibold text-amber-800">Pending WhatsApp Contact Requests (${pendingContactReqs.length})</p>
-                        ${pendingContactReqs.map(req => `
-                          <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                            <div class="min-w-0">
-                              <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} <span class="text-slate-500 font-normal">(@${escapeHtml(req.reg || '')} • ${escapeHtml(req.block || '')})</span></p>
-                              <p class="text-[10px] text-amber-800">Wants to message you on WhatsApp for ${escapeHtml(t.carrierNumber)}</p>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                              <button onclick="respondBuddyWhatsAppRequest('${t.id}', '${req.uid}', 'accepted')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Accept</button>
-                              <button onclick="respondBuddyWhatsAppRequest('${t.id}', '${req.uid}', 'declined')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
-                            </div>
-                          </div>
-                        `).join('')}
-                      </div>
-                    ` : ''}
                   </div>
                 `;
               }).join('')}
