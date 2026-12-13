@@ -1860,7 +1860,6 @@
       const step = ONBOARDING_STEPS[onboardingStepIndex];
       if (!step) return;
 
-      // Switch to the relevant tab so the user sees the live view for that button
       if (step.tab && state.activeTab !== step.tab) {
         switchTab(step.tab);
       }
@@ -1933,7 +1932,6 @@
       const popH = popRect.height || 240;
 
       if (!targetEl) {
-        // Fallback center if element is somehow unavailable
         ring.style.top = '-9999px';
         ring.style.left = '-9999px';
         ring.style.width = '0px';
@@ -1951,7 +1949,6 @@
       ring.style.width = `${rect.width + pad * 2}px`;
       ring.style.height = `${rect.height + pad * 2}px`;
 
-      // Prefer dropping down directly below the highlighted button; flip above if near bottom edge
       const gap = 14;
       const spaceBelow = vh - (rect.bottom + pad);
       const placeBelow = spaceBelow >= popH + gap || rect.top < popH + gap;
@@ -1968,7 +1965,6 @@
       popover.style.top = `${popTop}px`;
       popover.style.left = `${popLeft}px`;
 
-      // Position pointer arrow directly toward the button center
       arrow.classList.remove('hidden');
       const arrowLeft = Math.max(18, Math.min(targetCenterX - popLeft - 6, popW - 30));
       arrow.style.left = `${arrowLeft}px`;
@@ -2187,7 +2183,7 @@
       copyTextToClipboard(text, 'Host email and message copied.');
     }
 
-    // -------------------- THEME TOGGLE (LIGHT DEFAULT FOR TRUST & READABILITY) --------------------
+    // -------------------- THEME TOGGLE --------------------
     function renderThemeIcon(isDark) {
       const icon = document.getElementById('themeIcon');
       if (!icon) return;
@@ -2998,7 +2994,7 @@
                   ${requestsArr.map(req => `
                     <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                       <div class="min-w-0">
-                        <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)}) ${req.isLate ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-bold uppercase ml-1">Late</span>' : ''}</p>
+                        <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (@${escapeHtml(req.reg)}) ${req.isLate ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-bold uppercase ml-1">Late</span>' : ''}</p>
                         <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
@@ -3070,7 +3066,7 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                <span>Host: <strong class="text-slate-800">${escapeHtml(r.hostName)}</strong> (${escapeHtml(r.hostReg)} • ${escapeHtml(r.hostBlock)})</span>
+                <span>Host: <strong class="text-slate-800">${escapeHtml(r.hostName)}</strong> (@${escapeHtml(r.hostReg)} • ${escapeHtml(r.hostBlock)})</span>
                 ${r.luggage ? `<span>• ${escapeHtml(r.luggage)}</span>` : ''}
               </div>
 
@@ -3292,7 +3288,6 @@
         groups.get(key).travelers.push(b);
       });
 
-      // Track every carrier+date the signed-in user is actually boarded on (regardless of filters)
       const myCarrierKeys = new Set(
         state.isLoggedIn
           ? activePool
@@ -3732,7 +3727,7 @@
             ${pendingReqs.map(req => `
               <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)})</p>
+                  <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (@${escapeHtml(req.reg)})</p>
                   <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -3772,7 +3767,7 @@
               <p class="text-xs text-slate-500 mt-0.5">Spot: ${escapeHtml(p.spot)}</p>
             </div>
             ${p.note ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">${escapeHtml(p.note)}</p>` : ''}
-            <p class="text-[11px] text-slate-500"><strong class="text-slate-800">${escapeHtml(p.studentName)}</strong> (${escapeHtml(p.studentReg)} • ${escapeHtml(p.studentBlock)})</p>
+            <p class="text-[11px] text-slate-500"><strong class="text-slate-800">${escapeHtml(p.studentName)}</strong> (@${escapeHtml(p.studentReg)} • ${escapeHtml(p.studentBlock)})</p>
           </div>
           <div>${actionHtml}</div>
         </article>
@@ -3942,7 +3937,7 @@
       const ctxEl = document.getElementById('declinedPopupContext');
 
       if (msgEl) {
-        msgEl.innerHTML = `Your request was declined by <strong class="text-slate-900">${escapeHtml(n.byName || 'Host')}</strong> <span class="font-mono font-semibold text-rose-700">(${escapeHtml(n.byReg || 'VITC')})</span>.`;
+        msgEl.innerHTML = `Your request was declined by <strong class="text-slate-900">${escapeHtml(n.byName || 'Host')}</strong> <span class="font-mono font-semibold text-rose-700">(@${escapeHtml(n.byReg || 'VITC')})</span>.`;
       }
       if (ctxEl) {
         ctxEl.textContent = n.context || 'VITC CabPool Request';
@@ -3950,638 +3945,4 @@
       document.getElementById('declinedPopupModal')?.classList.remove('hidden');
     }
 
-    async function dismissDeclinedPopup() {
-      const current = activeDeclinedNotice;
-      activeDeclinedNotice = null;
-
-      if (current && firebaseDb) {
-        try {
-          await firebaseDb.collection(current.col).doc(current.docId).update({
-            declinedNotices: firebase.firestore.FieldValue.arrayRemove(current.notice)
-          });
-        } catch (err) {
-          console.warn('Could not clear declined notice:', err);
-        }
-      }
-
-      showNextDeclinedPopup();
-    }
-
-    // -------------------- MUTUAL MEETUP IN-APP CHAT --------------------
-    function openPartnerChatModal(partnerId, requesterUid) {
-      const p = partners.find(x => x.id === partnerId);
-      if (!p) return;
-      const req = (p.meetupRequests || []).find(r => r.uid === requesterUid);
-      const isHost = state.userUid === p.studentUid;
-      const peer = isHost
-        ? { uid: req?.uid || '', name: req?.name || 'VITC Student', phone: req?.phone || '', block: req?.block || '', reg: req?.reg || '' }
-        : { uid: p.studentUid, name: p.studentName, phone: p.studentPhone, block: p.studentBlock, reg: p.studentReg };
-
-      activeChatContext = { partnerId, requesterUid, peer };
-
-      document.getElementById('chatPeerName').textContent = peer.name;
-      document.getElementById('chatContextMeta').textContent = `${p.activity} • ${p.spot} (${peer.reg || ''} ${peer.block || ''})`;
-
-      const waBtn = document.getElementById('chatWhatsAppBtn');
-      if (waBtn) {
-        if (peer.phone) {
-          const intro = encodeURIComponent(`Hi ${peer.name}, we matched on VITC CabPool (${p.activity} at ${p.spot}). I am ${state.userName} (${state.userReg}, ${state.userBlock}).`);
-          waBtn.href = `https://wa.me/91${peer.phone}?text=${intro}`;
-          waBtn.classList.remove('hidden');
-        } else {
-          waBtn.classList.add('hidden');
-        }
-      }
-
-      document.getElementById('partnerChatModal').classList.remove('hidden');
-      renderPartnerChatMessages();
-    }
-
-    function closePartnerChatModal() {
-      activeChatContext = null;
-      document.getElementById('partnerChatModal').classList.add('hidden');
-    }
-
-    function renderPartnerChatMessages() {
-      const box = document.getElementById('partnerChatMessages');
-      if (!box || !activeChatContext) return;
-      const p = partners.find(x => x.id === activeChatContext.partnerId);
-      const allMsgs = Array.isArray(p?.chatMessages) ? p.chatMessages : [];
-      const threadMsgs = allMsgs
-        .filter(m => m.threadUid === activeChatContext.requesterUid)
-        .sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
-
-      if (threadMsgs.length === 0) {
-        box.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">You're matched! Send a message to coordinate your meetup spot.</div>`;
-        return;
-      }
-
-      box.innerHTML = threadMsgs.map(m => {
-        const isMe = m.senderUid === state.userUid;
-        return `
-          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-            <div class="max-w-[82%] px-3 py-2 rounded-xl text-xs ${isMe ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-800'}">
-              <p class="leading-relaxed break-words">${escapeHtml(m.text)}</p>
-            </div>
-            <span class="text-[10px] text-slate-400 mt-0.5 px-1">${escapeHtml(m.timeLabel || '')}</span>
-          </div>
-        `;
-      }).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    async function sendPartnerChatMessage(e) {
-      e.preventDefault();
-      if (!activeChatContext || !state.isLoggedIn) return;
-      const input = document.getElementById('partnerChatInput');
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      await pushChatMessage(text);
-    }
-
-    async function sendQuickChatChip(text) {
-      if (!activeChatContext || !state.isLoggedIn) return;
-      await pushChatMessage(text);
-    }
-
-    async function pushChatMessage(text) {
-      const now = new Date();
-      const timeLabel = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-      const msgObj = {
-        threadUid: activeChatContext.requesterUid,
-        senderUid: state.userUid,
-        senderName: state.userName,
-        text,
-        timeLabel,
-        sentAt: Date.now()
-      };
-      try {
-        await firebaseDb.collection('partners').doc(activeChatContext.partnerId).update({
-          chatMessages: firebase.firestore.FieldValue.arrayUnion(msgObj)
-        });
-      } catch (err) {
-        console.error(err);
-        showToast('Could not send message.');
-      }
-    }
-
-    function reportActiveChatPeer() {
-      if (!activeChatContext) return;
-      const { partnerId, peer } = activeChatContext;
-      closePartnerChatModal();
-      openReportModal('partner', partnerId, peer.name, peer.uid);
-    }
-
-    // -------------------- UPI FARE SPLITTER --------------------
-    function updateUpiSplit() {
-      const total = Number(document.getElementById('upiTotalFare')?.value) || 0;
-      const riders = Number(document.getElementById('upiRidersCount')?.value) || 0;
-      const perHeadEl = document.getElementById('upiPerHeadDisplay');
-      const metaEl = document.getElementById('upiMetaDisplay');
-      const waLink = document.getElementById('upiWhatsAppShareLink');
-
-      if (total > 0 && riders > 0) {
-        const perHead = Math.ceil(total / riders);
-        if (perHeadEl) perHeadEl.textContent = `₹${perHead}`;
-        if (metaEl) metaEl.textContent = `₹${total} divided across ${riders} rider${riders === 1 ? '' : 's'}`;
-        if (waLink) waLink.href = `https://wa.me/?text=${encodeURIComponent(getUpiShareMessage(total, riders, perHead))}`;
-      } else {
-        if (perHeadEl) perHeadEl.textContent = '₹0';
-        if (metaEl) metaEl.textContent = 'Enter total fare and rider count to calculate';
-        if (waLink) waLink.href = '#';
-      }
-    }
-
-    function getUpiShareMessage(total, riders, perHead) {
-      const upiId = (document.getElementById('upiPayeeId')?.value || '').trim();
-      const note = (document.getElementById('upiNote')?.value || '').trim() || 'VITC CabPool Fare Split';
-      return `${note}\nTotal Fare: ₹${total}\nRiders: ${riders}\nPer Rider: ₹${perHead}` + (upiId ? `\nUPI ID: ${upiId}` : '');
-    }
-
-    function openUpiApp() {
-      const total = Number(document.getElementById('upiTotalFare')?.value) || 0;
-      const riders = Number(document.getElementById('upiRidersCount')?.value) || 0;
-      const upiId = (document.getElementById('upiPayeeId')?.value || '').trim();
-      const note = (document.getElementById('upiNote')?.value || '').trim() || 'VITC CabPool Split';
-      if (!total || !riders) return showToast('Enter total fare and riders first.');
-      if (!upiId) return showToast('Enter a UPI ID to open your UPI app.');
-      const perHead = Math.ceil(total / riders);
-      window.location.href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('VITC CabPool')}&am=${perHead}&cu=INR&tn=${encodeURIComponent(note)}`;
-    }
-
-    function handleUpiWhatsAppClick(e) {
-      const total = Number(document.getElementById('upiTotalFare')?.value) || 0;
-      const riders = Number(document.getElementById('upiRidersCount')?.value) || 0;
-      if (!total || !riders) {
-        e.preventDefault();
-        showToast('Enter total fare and riders first.');
-        return false;
-      }
-      return true;
-    }
-
-    function copyUpiSummary() {
-      const total = Number(document.getElementById('upiTotalFare')?.value) || 0;
-      const riders = Number(document.getElementById('upiRidersCount')?.value) || 0;
-      if (!total || !riders) return showToast('Enter total fare and riders first.');
-      copyTextToClipboard(getUpiShareMessage(total, riders, Math.ceil(total / riders)), 'Split breakdown copied.');
-    }
-
-    // -------------------- EMERGENCY SOS --------------------
-    function openGeneralSosModal() {
-      const who = state.isLoggedIn ? `${state.userName} (${state.userReg}, ${state.userBlock})` : 'a VIT Chennai student';
-      activeSosBaseMessage = `EMERGENCY SOS from ${who}.\nI need immediate assistance. Please call me right away or track my live location.`;
-      document.getElementById('sosCabInfo').value = '';
-      refreshSosPreview();
-      document.getElementById('sosModal').classList.remove('hidden');
-    }
-
-    function openRideSosModal(rideId) {
-      const r = rides.find(x => x.id === rideId);
-      if (!r) return openGeneralSosModal();
-      const route = r.direction === 'leaving' ? `VITC (${r.pickup}) to ${r.hub}` : `${r.hub} to VITC (${r.pickup})`;
-      const who = state.isLoggedIn ? `${state.userName} (${state.userReg}, ${state.userBlock})` : 'a VIT Chennai student';
-      activeSosBaseMessage = `EMERGENCY SOS from ${who}.\nRide: ${route} (${formatDateShort(r.date)}, ${formatTime12(r.time)}).\nHost: ${r.hostName} (${r.hostReg}, ${r.hostBlock}).\nPlease contact me immediately.`;
-      document.getElementById('sosCabInfo').value = '';
-      refreshSosPreview();
-      document.getElementById('sosModal').classList.remove('hidden');
-    }
-
-    function refreshSosPreview() {
-      const cab = (document.getElementById('sosCabInfo')?.value || '').trim();
-      const preview = document.getElementById('sosMessagePreview');
-      if (preview) {
-        preview.value = cab ? `${activeSosBaseMessage}\nCab / Location: ${cab}` : activeSosBaseMessage;
-      }
-    }
-
-    function closeSosModal() {
-      document.getElementById('sosModal').classList.add('hidden');
-    }
-
-    function sendSosWhatsApp() {
-      const msg = (document.getElementById('sosMessagePreview')?.value || '').trim();
-      const rawPhone = (document.getElementById('sosPhoneInput')?.value || '').replace(/\D/g, '');
-      const url = rawPhone.length === 10
-        ? `https://wa.me/91${rawPhone}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-      closeSosModal();
-    }
-
-    // -------------------- USER REPORT SYSTEM --------------------
-    function openReportModal(targetType, targetId, targetName, targetUid) {
-      if (!state.isLoggedIn) {
-        showToast('Sign in with @vitstudent.ac.in to submit a report.');
-        return openAuthModal();
-      }
-      activeReportContext = { targetType, targetId, targetName, targetUid };
-      document.getElementById('reportTargetSummary').textContent = `Reporting ${targetType.toUpperCase()} by ${targetName}`;
-      document.getElementById('reportManualTargetWrap').classList.add('hidden');
-      document.getElementById('reportManualTarget').required = false;
-      document.getElementById('reportDetails').value = '';
-      document.getElementById('reportModal').classList.remove('hidden');
-    }
-
-    function openGeneralReportModal() {
-      if (!state.isLoggedIn) {
-        showToast('Sign in with @vitstudent.ac.in to submit a report.');
-        return openAuthModal();
-      }
-      activeReportContext = { targetType: 'general', targetId: '', targetName: '', targetUid: '' };
-      document.getElementById('reportTargetSummary').textContent = 'General Incident / Student Report to VITC CabPool Admin';
-      document.getElementById('reportManualTargetWrap').classList.remove('hidden');
-      document.getElementById('reportManualTarget').required = true;
-      document.getElementById('reportManualTarget').value = '';
-      document.getElementById('reportDetails').value = '';
-      document.getElementById('reportModal').classList.remove('hidden');
-    }
-
-    function closeReportModal() {
-      document.getElementById('reportModal').classList.add('hidden');
-    }
-
-    async function submitReport(e) {
-      e.preventDefault();
-      if (!state.isLoggedIn || !activeReportContext) return;
-      const reason = document.getElementById('reportReason').value;
-      const details = document.getElementById('reportDetails').value.trim();
-      const targetName = activeReportContext.targetType === 'general'
-        ? document.getElementById('reportManualTarget').value.trim()
-        : activeReportContext.targetName;
-
-      const reportDoc = {
-        targetType: activeReportContext.targetType,
-        targetId: activeReportContext.targetId || '',
-        targetName,
-        targetUid: activeReportContext.targetUid || '',
-        reason,
-        details,
-        reporterUid: state.userUid,
-        reporterName: state.userName,
-        reporterEmail: state.userEmail,
-        reporterReg: state.userReg,
-        status: 'open',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-
-      try {
-        await firebaseDb.collection('reports').add(reportDoc);
-        if (ADMIN_WEB3FORMS_KEY) {
-          fetch('https://api.web3forms.com/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              access_key: ADMIN_WEB3FORMS_KEY,
-              subject: `VITC CabPool Report: ${reason}`,
-              from_name: 'VITC CabPool Safety',
-              message: `Target: ${targetName} (${activeReportContext.targetType})\nReason: ${reason}\nDetails: ${details}\nReporter: ${state.userName} (${state.userReg}, ${state.userEmail})`
-            })
-          }).catch(() => {});
-        }
-        closeReportModal();
-        showToast('Report submitted to Admin Inbox.');
-      } catch (err) {
-        console.error('Report submit error:', err);
-        showToast('Could not submit report.');
-      }
-    }
-
-    // -------------------- ADMIN CONTROL PANEL --------------------
-    function syncAdminReportsListener() {
-      if (adminReportsUnsub) { adminReportsUnsub(); adminReportsUnsub = null; }
-      if (adminUsersUnsub) { adminUsersUnsub(); adminUsersUnsub = null; }
-      adminReports = [];
-      adminUsers = [];
-
-      if (!firebaseDb || !isAdminUser()) {
-        updateAdminBadge();
-        return;
-      }
-
-      adminReportsUnsub = firebaseDb.collection('reports').orderBy('createdAt', 'desc').onSnapshot(
-        snap => {
-          adminReports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          updateAdminBadge();
-          renderAdminReports();
-        },
-        err => console.warn('Admin reports listener error:', err)
-      );
-
-      adminUsersUnsub = firebaseDb.collection('users').onSnapshot(
-        snap => {
-          adminUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          const countEl = document.getElementById('adminUsersCount');
-          if (countEl) countEl.textContent = adminUsers.length;
-          renderAdminUsers();
-        },
-        err => console.warn('Admin users listener error:', err)
-      );
-    }
-
-    function updateAdminBadge() {
-      const badge = document.getElementById('adminReportBadge');
-      if (!badge) return;
-      const openCount = adminReports.filter(r => r.status !== 'resolved').length;
-      if (openCount > 0) {
-        badge.textContent = openCount;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    function openAdminReportsModal() {
-      if (!isAdminUser()) return showToast('Admin access only.');
-      document.getElementById('adminReportsModal').classList.remove('hidden');
-      switchAdminTab(activeAdminTab || 'reports');
-    }
-
-    function closeAdminReportsModal() {
-      document.getElementById('adminReportsModal').classList.add('hidden');
-    }
-
-    function switchAdminTab(tab) {
-      activeAdminTab = tab;
-      ['reports', 'posts', 'users', 'broadcast'].forEach(t => {
-        const panel = document.getElementById(`adminPanel-${t}`);
-        const btn = document.getElementById(`adminTabBtn-${t}`);
-        if (panel) panel.classList.toggle('hidden', t !== tab);
-        if (btn) {
-          btn.className = t === tab
-            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white whitespace-nowrap'
-            : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap';
-        }
-      });
-      if (tab === 'reports') renderAdminReports();
-      if (tab === 'posts') renderAdminPosts();
-      if (tab === 'users') renderAdminUsers();
-    }
-
-    function setAdminReportFilter(f) {
-      adminReportFilter = f;
-      ['open', 'resolved', 'all'].forEach(k => {
-        const btn = document.getElementById(`adminFilter-${k}`);
-        if (btn) {
-          btn.className = k === f
-            ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white'
-            : 'px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600';
-        }
-      });
-      renderAdminReports();
-    }
-
-    function renderAdminReports() {
-      const box = document.getElementById('adminReportsList');
-      const countTxt = document.getElementById('adminReportCountText');
-      if (!box) return;
-
-      const filtered = adminReports.filter(r => {
-        if (adminReportFilter === 'open') return r.status !== 'resolved';
-        if (adminReportFilter === 'resolved') return r.status === 'resolved';
-        return true;
-      });
-
-      if (countTxt) countTxt.textContent = `${filtered.length} report${filtered.length === 1 ? '' : 's'}`;
-      if (filtered.length === 0) {
-        box.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">No reports in this view.</div>`;
-        return;
-      }
-
-      box.innerHTML = filtered.map(r => `
-        <div class="bg-white rounded-xl border ${r.status === 'resolved' ? 'border-slate-200' : 'border-rose-200'} p-3.5 space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${r.status === 'resolved' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${r.status === 'resolved' ? 'Resolved' : 'Open'}</span>
-              <span class="ml-1.5 text-xs font-bold text-slate-900">${escapeHtml(r.reason)}</span>
-            </div>
-            <span class="text-[10px] font-semibold uppercase text-slate-400">${escapeHtml(r.targetType || 'general')}</span>
-          </div>
-          <p class="text-xs text-slate-700"><strong>Target:</strong> ${escapeHtml(r.targetName || 'Unknown')}</p>
-          <p class="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-100">${escapeHtml(r.details)}</p>
-          <p class="text-[11px] text-slate-500">Reported by ${escapeHtml(r.reporterName)} (${escapeHtml(r.reporterReg)} • ${escapeHtml(r.reporterEmail)})</p>
-          <div class="flex flex-wrap items-center gap-1.5 pt-1">
-            ${r.targetId && ['ride', 'buddy', 'partner'].includes(r.targetType) ? `<button onclick="adminRemoveLinkedPost('${r.targetType}', '${r.targetId}')" class="px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-semibold">Remove Post</button>` : ''}
-            ${r.targetUid ? `<button onclick="adminSetUserBan('${r.targetUid}', true)" class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[11px] font-semibold">Ban User</button>` : ''}
-            ${r.status !== 'resolved' ? `<button onclick="adminResolveReport('${r.id}')" class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-semibold">Resolve</button>` : ''}
-            <button onclick="adminDeleteReport('${r.id}')" class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">Delete</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    async function adminResolveReport(id) {
-      try {
-        await firebaseDb.collection('reports').doc(id).update({ status: 'resolved' });
-        showToast('Report marked as resolved.');
-      } catch (err) {
-        showToast('Could not resolve report.');
-      }
-    }
-
-    async function adminDeleteReport(id) {
-      try {
-        await firebaseDb.collection('reports').doc(id).delete();
-        showToast('Report deleted.');
-      } catch (err) {
-        showToast('Could not delete report.');
-      }
-    }
-
-    function adminRemoveLinkedPost(type, id) {
-      const col = type === 'ride' ? 'rides' : type === 'buddy' ? 'buddies' : 'partners';
-      openConfirmModal(`Permanently remove this ${type} listing?`, async () => {
-        try {
-          await firebaseDb.collection(col).doc(id).delete();
-          showToast('Linked post removed.');
-        } catch (err) {
-          showToast('Could not remove post (may already be deleted).');
-        }
-      });
-    }
-
-    function renderAdminPosts() {
-      const box = document.getElementById('adminPostsList');
-      const countEl = document.getElementById('adminPostsCount');
-      if (countEl) countEl.textContent = rides.length + buddies.length + partners.length;
-      if (!box) return;
-
-      const q = (document.getElementById('adminPostSearch')?.value || '').trim().toLowerCase();
-      const allPosts = [
-        ...rides.map(r => ({
-          col: 'rides', id: r.id, uid: r.hostUid, badge: 'Ride',
-          title: `${r.direction === 'leaving' ? 'VITC → ' + r.hub : r.hub + ' → VITC'} (${formatDateShort(r.date)} ${formatTime12(r.time)})`,
-          sub: `${r.hostName} (${r.hostReg}) • ₹${r.fare}`
-        })),
-        ...buddies.map(b => ({
-          col: 'buddies', id: b.id, uid: b.studentUid, badge: 'Trip',
-          title: `${b.carrierNumber} ${b.carrierName} • ${b.route} (${formatDateShort(b.date)})${b.visibility === 'private' ? ' [Private]' : ''}`,
-          sub: `${b.studentName} (${b.studentReg})`
-        })),
-        ...partners.map(p => ({
-          col: 'partners', id: p.id, uid: p.studentUid, badge: 'Crew',
-          title: `${p.activity} @ ${p.spot} (${p.hours} hrs)`,
-          sub: `${p.studentName} (${p.studentReg})`
-        }))
-      ].filter(item => !q || `${item.title} ${item.sub} ${item.badge}`.toLowerCase().includes(q));
-
-      if (allPosts.length === 0) {
-        box.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">No posts match your search.</div>`;
-        return;
-      }
-
-      box.innerHTML = allPosts.map(item => `
-        <div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs font-semibold text-slate-900 truncate"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] mr-1.5">${item.badge}</span>${escapeHtml(item.title)}</p>
-            <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(item.sub)}</p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="adminDeletePost('${item.col}', '${item.id}')" class="px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">Remove</button>
-            ${item.uid ? `<button onclick="adminRemoveAndBan('${item.col}', '${item.id}', '${item.uid}')" class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[11px] font-semibold">Remove &amp; Ban</button>` : ''}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function adminDeletePost(col, id) {
-      openConfirmModal('Permanently remove this listing?', async () => {
-        try {
-          await firebaseDb.collection(col).doc(id).delete();
-          showToast('Listing removed.');
-        } catch (err) {
-          showToast('Could not remove listing.');
-        }
-      });
-    }
-
-    function adminRemoveAndBan(col, id, uid) {
-      openConfirmModal('Remove this listing AND permanently ban the user?', async () => {
-        try {
-          await firebaseDb.collection(col).doc(id).delete();
-          await firebaseDb.collection('users').doc(uid).update({ banned: true });
-          showToast('Listing removed and user banned.');
-        } catch (err) {
-          showToast('Action failed. Check Firestore rules.');
-        }
-      });
-    }
-
-    function adminPurgeExpiredPosts() {
-      const now = Date.now();
-      const expiredRides = rides.filter(r => {
-        const ms = getScheduledTimestampMs(r.date, r.time);
-        return ms && ms <= now;
-      });
-      const expiredBuddies = buddies.filter(b => {
-        const ms = getScheduledTimestampMs(b.date, b.time);
-        return ms && ms <= now;
-      });
-      const total = expiredRides.length + expiredBuddies.length;
-      if (total === 0) return showToast('No expired listings to purge.');
-      openConfirmModal(`Purge ${total} expired ride/trip listing(s)?`, async () => {
-        try {
-          await Promise.all([
-            ...expiredRides.map(r => firebaseDb.collection('rides').doc(r.id).delete()),
-            ...expiredBuddies.map(b => firebaseDb.collection('buddies').doc(b.id).delete())
-          ]);
-          showToast(`Purged ${total} expired listing(s).`);
-        } catch (err) {
-          showToast('Some listings could not be purged.');
-        }
-      });
-    }
-
-    function renderAdminUsers() {
-      const box = document.getElementById('adminUsersList');
-      if (!box) return;
-      const q = (document.getElementById('adminUserSearch')?.value || '').trim().toLowerCase();
-      const list = adminUsers.filter(u => !q || `${u.name} ${u.reg} ${u.email} ${u.block}`.toLowerCase().includes(q));
-      if (list.length === 0) {
-        box.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">No users found.</div>`;
-        return;
-      }
-      box.innerHTML = list.map(u => `
-        <div class="bg-white rounded-xl border ${u.banned ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(u.name)} ${u.banned ? '<span class="text-rose-600 font-bold">(BANNED)</span>' : ''}</p>
-            <p class="text-[11px] text-slate-500 truncate">${escapeHtml(u.reg)} • ${escapeHtml(u.block)} • ${escapeHtml(u.email)}</p>
-          </div>
-          ${u.uid !== state.userUid ? `
-            <button onclick="adminSetUserBan('${u.id}', ${!u.banned})" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 ${u.banned ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
-              ${u.banned ? 'Unban' : 'Ban'}
-            </button>
-          ` : '<span class="text-[11px] font-semibold text-amber-700">Admin</span>'}
-        </div>
-      `).join('');
-    }
-
-    function adminSetUserBan(uid, ban) {
-      openConfirmModal(ban ? 'Ban this student from VITC CabPool?' : 'Unban this student?', async () => {
-        try {
-          await firebaseDb.collection('users').doc(uid).update({ banned: ban });
-          showToast(ban ? 'User banned.' : 'User unbanned.');
-        } catch (err) {
-          showToast('Could not update ban status.');
-        }
-      });
-    }
-
-    async function saveCampusAnnouncement() {
-      const text = (document.getElementById('adminBroadcastInput')?.value || '').trim();
-      if (!text) return showToast('Enter an announcement message first.');
-      try {
-        await firebaseDb.collection('settings').doc('announcement').set({
-          text,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedBy: state.userEmail
-        });
-        showToast('Campus notice published.');
-      } catch (err) {
-        showToast('Could not publish notice. Check Firestore rules.');
-      }
-    }
-
-    async function clearCampusAnnouncement() {
-      try {
-        await firebaseDb.collection('settings').doc('announcement').delete();
-        showToast('Notice cleared.');
-      } catch (err) {
-        showToast('Could not clear notice.');
-      }
-    }
-
-    // -------------------- RENDER ALL & BOOTSTRAP --------------------
-    function renderAllViews() {
-      renderFilterChips();
-      renderRides();
-      renderBuddies();
-      renderPartners();
-      updateHeroStats();
-    }
-
-    function init() {
-      applySavedTheme();
-      setDirection('leaving');
-      setBuddyDirection('leaving');
-      updateAuthUI();
-      renderAllViews();
-      updateUpiSplit();
-      initFirebase();
-
-      // Re-check expired rides/trips every 30 seconds
-      setInterval(() => {
-        cleanupExpiredTrips();
-        renderRides();
-        renderBuddies();
-        updateHeroStats();
-      }, 30000);
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      init();
-    });
-  </script>
-</body>
-</html>
+    async function dismissDeclinedPopup
