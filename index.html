@@ -163,20 +163,41 @@
 
     /* Subtle, Tactile Surface Transitions */
     .surface-card {
-      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
     .surface-card:hover {
-      border-color: rgba(37, 99, 235, 0.35);
-      box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+      border-color: rgba(59, 130, 246, 0.42);
+      box-shadow: 0 12px 28px -14px rgba(37, 99, 235, 0.22);
+      transform: translateY(-2px);
+    }
+
+    /* Subtle Hero Surface Accent */
+    .hero-card {
+      background-image: radial-gradient(circle at top right, rgba(37, 99, 235, 0.08), transparent 46%),
+                        radial-gradient(circle at bottom left, rgba(79, 70, 229, 0.05), transparent 40%);
+    }
+    html.dark .hero-card {
+      background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.16), transparent 48%),
+                        radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.10), transparent 42%);
+    }
+
+    .metric-tile {
+      transition: border-color 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+    }
+    .metric-tile:hover {
+      border-color: rgba(59, 130, 246, 0.45);
+      transform: translateY(-1px);
     }
 
     .btn-primary {
-      background-color: #2563eb;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
       color: #ffffff;
-      transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.45);
+      transition: filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
     }
     .btn-primary:hover {
-      background-color: #1d4ed8;
+      filter: brightness(1.07);
+      box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.58);
     }
     .btn-primary:active {
       transform: scale(0.98);
@@ -234,41 +255,41 @@
         </div>
 
         <!-- Desktop Navigation -->
-        <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-          <button onclick="switchTab('rides')" id="desk-nav-rides" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs">
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
+          <button onclick="switchTab('rides')" id="desk-nav-rides" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs">
             CabPool
           </button>
-          <button onclick="switchTab('buddy')" id="desk-nav-buddy" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+          <button onclick="switchTab('buddy')" id="desk-nav-buddy" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900">
             Train &amp; Flight
           </button>
-          <button onclick="switchTab('partner')" id="desk-nav-partner" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+          <button onclick="switchTab('partner')" id="desk-nav-partner" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900">
             Campus Crew
           </button>
-          <button onclick="switchTab('transit')" id="desk-nav-transit" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+          <button onclick="switchTab('transit')" id="desk-nav-transit" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900">
             Safety &amp; Fares
           </button>
-          <button onclick="switchTab('upi')" id="desk-nav-upi" class="desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+          <button onclick="switchTab('upi')" id="desk-nav-upi" class="desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900">
             UPI Split
           </button>
         </nav>
 
         <!-- Right Controls -->
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <!-- Theme Toggle -->
-          <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors shrink-0">
             <svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
             </svg>
           </button>
 
-          <button id="desktopPostBtn" onclick="handleContextPostClick()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg btn-primary text-xs font-semibold">
+          <button id="desktopPostBtn" onclick="handleContextPostClick()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg btn-primary text-xs font-semibold whitespace-nowrap shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
             </svg>
             <span id="desktopPostBtnLabel">Post a Ride</span>
           </button>
 
-          <button onclick="openGeneralSosModal()" title="Emergency SOS" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">
+          <button onclick="openGeneralSosModal()" title="Emergency SOS" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
             </svg>
@@ -276,12 +297,12 @@
           </button>
 
           <!-- Admin-Only Control Panel Button -->
-          <button id="adminReportsBtn" onclick="openAdminReportsModal()" title="Admin Panel" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors">
+          <button id="adminReportsBtn" onclick="openAdminReportsModal()" title="Admin Panel" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
             <span>Admin</span>
             <span id="adminReportBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] leading-none font-bold">0</span>
           </button>
 
-          <button id="authToggleBtn" onclick="openAuthModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border">
+          <button id="authToggleBtn" onclick="openAuthModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border">
             Sign In
           </button>
         </div>
@@ -309,9 +330,16 @@
   <div class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-28 md:pb-12">
 
     <!-- ==================== OVERVIEW & QUICK ROUTE BAR ==================== -->
-    <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
+    <section class="hero-card mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="space-y-1">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-700">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span>Live Campus Network</span>
+          </div>
           <h2 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
             Coordinate cabs &amp; travel with verified VIT Chennai students
           </h2>
@@ -321,18 +349,27 @@
         </div>
 
         <!-- Live Summary Metrics -->
-        <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar">
-          <button onclick="switchTab('rides')" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[88px] transition-colors">
-            <p class="text-[11px] font-medium text-slate-500">Active Rides</p>
-            <p id="heroRideCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-0.5">0</p>
+        <div class="flex items-center gap-2.5 shrink-0 overflow-x-auto no-scrollbar">
+          <button onclick="switchTab('rides')" class="metric-tile px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[96px]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+              <p class="text-[11px] font-medium text-slate-500">Active Rides</p>
+            </div>
+            <p id="heroRideCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-1">0</p>
           </button>
-          <button onclick="switchTab('buddy')" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[88px] transition-colors">
-            <p class="text-[11px] font-medium text-slate-500">Train/Flight</p>
-            <p id="heroBuddyCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-0.5">0</p>
+          <button onclick="switchTab('buddy')" class="metric-tile px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[96px]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+              <p class="text-[11px] font-medium text-slate-500">Train/Flight</p>
+            </div>
+            <p id="heroBuddyCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-1">0</p>
           </button>
-          <button onclick="switchTab('partner')" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[88px] transition-colors">
-            <p class="text-[11px] font-medium text-slate-500">Campus Crew</p>
-            <p id="heroPartnerCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-0.5">0</p>
+          <button onclick="switchTab('partner')" class="metric-tile px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[96px]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <p class="text-[11px] font-medium text-slate-500">Campus Crew</p>
+            </div>
+            <p id="heroPartnerCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-1">0</p>
           </button>
         </div>
       </div>
@@ -350,23 +387,7 @@
 
     <!-- ==================== VIEW 1: CABPOOL ==================== -->
     <main id="view-rides" class="tab-animate flex flex-col lg:flex-row gap-6 items-start">
-      <aside class="w-full lg:w-76 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
-          <button id="dirLeavingBtn" onclick="setDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">
-            Leaving VITC
-          </button>
-          <button id="dirReturningBtn" onclick="setDirection('returning')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">
-            Returning
-          </button>
-        </div>
-
-        <div>
-          <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Co-Rider Preference</p>
-          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="genderChipsContainer"></div>
-        </div>
-
-        <div>
-          <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Destination / Pickup Hub</p>
+      <aside class="w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
           <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="hubChipsContainer"></div>
         </div>
 
@@ -426,7 +447,7 @@
 
     <!-- ==================== VIEW 2: TRAIN & FLIGHT BUDDY ==================== -->
     <main id="view-buddy" class="hidden tab-animate flex flex-col lg:flex-row gap-6 items-start">
-      <aside class="w-full lg:w-76 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <aside class="w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Train &amp; Flight Roster</h2>
@@ -646,7 +667,7 @@
 
     <!-- ==================== VIEW 5: CAMPUS CREW / FIND A PARTNER ==================== -->
     <main id="view-partner" class="hidden tab-animate flex flex-col lg:flex-row gap-6 items-start">
-      <aside class="w-full lg:w-76 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <aside class="w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Campus Crew</h2>
@@ -1762,8 +1783,8 @@
         const deskBtn = document.getElementById(`desk-nav-${t}`);
         if (deskBtn) {
           deskBtn.className = t === tab
-            ? 'desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs'
-            : 'desk-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
+            ? 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-xs'
+            : 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900';
         }
 
         const mobBtn = document.getElementById(`mob-nav-${t}`);
@@ -2272,8 +2293,11 @@
       if (filtered.length === 0) {
         list.innerHTML = `
           <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" /></svg>
+            </div>
             <h3 class="text-sm font-bold text-slate-900">No active rides match your filters</h3>
-            <p class="text-xs text-slate-500">Be the first to post a ride for this route and split the fare.</p>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Be the first to post a ride for this route and split the cab fare with co-riders.</p>
             <button onclick="openPostModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post a Ride</button>
           </div>
         `;
@@ -2705,8 +2729,11 @@
       if (groupList.length === 0) {
         list.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+            </div>
             <h3 class="text-sm font-bold text-slate-900">No matching train or flight trips</h3>
-            <p class="text-xs text-slate-500">Post your carrier number so other VITC students on the same journey can coordinate.</p>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Post your carrier number so other VITC students on the same journey can coordinate.</p>
             <button onclick="openBuddyModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post Trip</button>
           </div>
         `;
@@ -2885,8 +2912,11 @@
       if (filtered.length === 0) {
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </div>
             <h3 class="text-sm font-bold text-slate-900">No campus crew listings yet</h3>
-            <p class="text-xs text-slate-500">Share your free hours for study sessions, badminton, coffee, or a mall trip.</p>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Share your free hours for study sessions, badminton, coffee, or a quick mall trip.</p>
             <button onclick="openPartnerModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post Free Hours</button>
           </div>
         `;
