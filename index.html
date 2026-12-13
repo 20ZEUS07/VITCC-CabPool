@@ -226,6 +226,20 @@
     .tab-animate {
       animation: fadeIn 0.18s ease-out;
     }
+
+    /* Rock-solid Responsive Split Layout (Sidebar + Main Feed) */
+    .app-split-layout:not(.hidden) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+      width: 100%;
+    }
+    @media (min-width: 1024px) {
+      .app-split-layout:not(.hidden) {
+        grid-template-columns: 296px minmax(0, 1fr);
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -386,8 +400,34 @@
     </section>
 
     <!-- ==================== VIEW 1: CABPOOL ==================== -->
-    <main id="view-rides" class="tab-animate flex flex-col lg:flex-row gap-6 items-start">
-      <aside class="w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+    <main id="view-rides" class="tab-animate app-split-layout">
+      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">CabPool Filters</h2>
+            <p class="text-[11px] text-slate-500">Find verified VITC co-riders</p>
+          </div>
+          <button onclick="openPostModal()" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold">
+            + Post Ride
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+          <button id="dirLeavingBtn" onclick="setDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs">
+            Leaving VITC
+          </button>
+          <button id="dirReturningBtn" onclick="setDirection('returning')" class="py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-500 hover:text-slate-700">
+            Returning
+          </button>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Co-Rider Preference</p>
+          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="genderChipsContainer"></div>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Chennai Hub</p>
           <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="hubChipsContainer"></div>
         </div>
 
@@ -425,7 +465,7 @@
         </div>
       </aside>
 
-      <section class="flex-1 w-full min-w-0 space-y-4">
+      <section class="w-full min-w-0 space-y-4">
         <div class="bg-white rounded-xl border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-3">
             <span id="rideCountLabel" class="text-xs sm:text-sm font-semibold text-slate-800">Showing 0 rides</span>
@@ -446,8 +486,8 @@
     </main>
 
     <!-- ==================== VIEW 2: TRAIN & FLIGHT BUDDY ==================== -->
-    <main id="view-buddy" class="hidden tab-animate flex flex-col lg:flex-row gap-6 items-start">
-      <aside class="w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+    <main id="view-buddy" class="hidden tab-animate app-split-layout">
+      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Train &amp; Flight Roster</h2>
@@ -505,7 +545,7 @@
         </div>
       </aside>
 
-      <section class="flex-1 w-full min-w-0 space-y-4">
+      <section class="w-full min-w-0 space-y-4">
         <div id="buddyMatchBanner" class="px-4 py-3 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2"></div>
         <div id="buddyList" class="space-y-4"></div>
       </section>
@@ -666,8 +706,8 @@
     </main>
 
     <!-- ==================== VIEW 5: CAMPUS CREW / FIND A PARTNER ==================== -->
-    <main id="view-partner" class="hidden tab-animate flex flex-col lg:flex-row gap-6 items-start">
-      <aside class="w-full lg:w-72 xl:w-80 shrink-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+    <main id="view-partner" class="hidden tab-animate app-split-layout">
+      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Campus Crew</h2>
@@ -694,7 +734,7 @@
         </div>
       </aside>
 
-      <section class="flex-1 w-full min-w-0 space-y-5">
+      <section class="w-full min-w-0 space-y-5">
         <div id="partnerSummaryBanner" class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"></div>
         <div id="partnerSectionsContainer" class="space-y-6"></div>
       </section>
