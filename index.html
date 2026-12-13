@@ -1366,6 +1366,20 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: IN-APP CONFIRMATION ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 w-full max-w-sm p-5 sm:p-6 shadow-2xl animate-slide-up space-y-4">
+      <div class="space-y-1.5">
+        <h3 class="font-display text-base font-extrabold text-slate-900">Confirm Action</h3>
+        <p id="confirmModalMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold transition-all">Cancel</button>
+        <button type="button" onclick="executeConfirmModal()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition-all active:scale-95">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl border border-white/10 transition-all"></div>
 
@@ -1431,6 +1445,10 @@
     const declinedNoticeQueue = [];
     const seenDeclinedNoticeIds = new Set();
     let activeDeclinedNotice = null;
+    let pendingConfirmCallback = null;
+
+    const state = {
+      activeTab: 'rides',
       direction: 'leaving',
       genderFilter: 'All',
       hub: 'All',
@@ -1475,17 +1493,35 @@
     }
 
     function triggerConfetti() {
-      const colors = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#38bdf8'];
-      for (let i = 0; i < 20; i++) {
-        const piece = document.createElement('div');
-        piece.className = 'confetti-piece w-2 h-2 rounded-sm';
-        piece.style.backgroundColor = colors[i % colors.length];
-        piece.style.left = (25 + Math.random() * 50) + 'vw';
-        piece.style.top = (25 + Math.random() * 20) + 'vh';
-        piece.style.animationDelay = (Math.random() * 0.2) + 's';
+      const emojis = ['🎉', '✨', '🚕', '⚡', '💜'];
+      for (let i = 0; i < 16; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti-piece text-base';
+        piece.textContent = emojis[i % emojis.length];
+        piece.style.left = `${20 + Math.random() * 60}vw`;
+        piece.style.top = `${15 + Math.random() * 20}vh`;
+        piece.style.animationDelay = `${Math.random() * 0.25}s`;
         document.body.appendChild(piece);
         setTimeout(() => piece.remove(), 1200);
       }
+    }
+
+    function openConfirmModal(message, onConfirm) {
+      pendingConfirmCallback = onConfirm;
+      const msgEl = document.getElementById('confirmModalMessage');
+      if (msgEl) msgEl.textContent = message;
+      document.getElementById('confirmModal')?.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmCallback = null;
+      document.getElementById('confirmModal')?.classList.add('hidden');
+    }
+
+    async function executeConfirmModal() {
+      const cb = pendingConfirmCallback;
+      closeConfirmModal();
+      if (typeof cb === 'function') await cb();
     }
 
     function copyTextToClipboard(text, successMsg) {
@@ -1608,7 +1644,7 @@
             deletingExpiredIds.add(key);
             firebaseDb.collection('buddies').doc(b.id).delete().catch(err => {
               deletingExpiredIds.delete(key);
-              console.warn('Auto-delete expired trip skipped:', err);
+              console.warn('Auto-delete expired buddy skipped:', err);
             });
           }
         }
@@ -1628,16 +1664,11 @@
         `• Reg. No: ${state.userReg}\n` +
         `• Block: ${state.userBlock}\n` +
         `• Email: ${state.userEmail}\n` +
-        (state.userPhone ? `• WhatsApp: +91 ${state.userPhone}\n` : '') +
-        `\nPlease open VITC CabPool and click "Approve" on my pending request so I can join the cab:\n${window.location.href}\n`;
+        (state.userPhone ? `• WhatsApp: ${state.userPhone}\n` : '') +
+        `\nPlease open VITC CabPool and click Approve on my request if you still have space!\n${window.location.href}`;
       const email = ride.hostEmail || '';
-      return {
-        email,
-        subject,
-        body,
-        routeText,
-        mailtoUrl: `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-      };
+      const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return { email, subject, body, routeText, mailtoUrl };
     }
 
     function openLateJoinEmailModal(ride) {
@@ -2547,15 +2578,16 @@
       }
     }
 
-    async function deleteRide(rideId, isSelf) {
-      if (!confirm(isSelf ? 'Delete your cab ride?' : 'Admin: Remove this cab ride permanently?')) return;
-      try {
-        await firebaseDb.collection('rides').doc(rideId).delete();
-        showToast('Ride removed 🗑️');
-      } catch (err) {
-        console.error(err);
-        showToast('Could not delete ride.');
-      }
+    function deleteRide(rideId, isSelf) {
+      openConfirmModal(isSelf ? 'Delete your cab ride?' : 'Admin: Remove this cab ride permanently?', async () => {
+        try {
+          await firebaseDb.collection('rides').doc(rideId).delete();
+          showToast('Ride removed 🗑️');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not delete ride.');
+        }
+      });
     }
 
     // -------------------- TRAIN / FLIGHT TRAVEL BUDDY --------------------
@@ -2769,15 +2801,16 @@
       }
     }
 
-    async function deleteBuddy(buddyId, isSelf) {
-      if (!confirm(isSelf ? 'Remove your trip listing?' : 'Admin: Remove this trip permanently?')) return;
-      try {
-        await firebaseDb.collection('buddies').doc(buddyId).delete();
-        showToast('Trip removed 🗑️');
-      } catch (err) {
-        console.error(err);
-        showToast('Could not remove trip.');
-      }
+    function deleteBuddy(buddyId, isSelf) {
+      openConfirmModal(isSelf ? 'Remove your trip listing?' : 'Admin: Remove this trip permanently?', async () => {
+        try {
+          await firebaseDb.collection('buddies').doc(buddyId).delete();
+          showToast('Trip removed 🗑️');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not remove trip.');
+        }
+      });
     }
 
     // -------------------- FIND ME A PARTNER & IN-APP MEETUP CHAT --------------------
@@ -3016,6 +3049,18 @@
       }
     }
 
+    function deletePartner(partnerId, isSelf) {
+      openConfirmModal(isSelf ? 'Remove your free hours post?' : 'Admin: Remove this crew post permanently?', async () => {
+        try {
+          await firebaseDb.collection('partners').doc(partnerId).delete();
+          showToast('Post removed 🗑️');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not remove post.');
+        }
+      });
+    }
+
     // -------------------- DECLINED REQUEST POP-UP NOTIFICATIONS --------------------
     function checkDeclinedNotices() {
       if (!state.isLoggedIn || !state.userUid) return;
@@ -3080,19 +3125,8 @@
 
       showNextDeclinedPopup();
     }
-    }
 
-    async function deletePartner(partnerId, isSelf) {
-      if (!confirm(isSelf ? 'Remove your free hours post?' : 'Admin: Remove this crew post permanently?')) return;
-      try {
-        await firebaseDb.collection('partners').doc(partnerId).delete();
-        showToast('Post removed 🗑️');
-      } catch (err) {
-        console.error(err);
-        showToast('Could not remove post.');
-      }
-    }
-
+    // -------------------- MUTUAL MEETUP IN-APP CHAT --------------------
     function openPartnerChatModal(partnerId, requesterUid) {
       const p = partners.find(x => x.id === partnerId);
       if (!p) return;
@@ -3108,12 +3142,14 @@
       document.getElementById('chatContextMeta').textContent = `${p.activity} • ${p.spot} (${peer.reg || ''} ${peer.block || ''})`;
 
       const waBtn = document.getElementById('chatWhatsAppBtn');
-      if (peer.phone) {
-        const waMsg = encodeURIComponent(`Hey ${peer.name}! We matched on VITC CabPool (${p.activity} at ${p.spot}). I'm ${state.userName} (${state.userReg}, ${state.userBlock}).`);
-        waBtn.href = `https://wa.me/91${peer.phone}?text=${waMsg}`;
-        waBtn.classList.remove('hidden');
-      } else {
-        waBtn.classList.add('hidden');
+      if (waBtn) {
+        if (peer.phone) {
+          const intro = encodeURIComponent(`Hey ${peer.name}! We matched on VITC CabPool (${p.activity} at ${p.spot}). I'm ${state.userName} (${state.userReg}, ${state.userBlock}).`);
+          waBtn.href = `https://wa.me/91${peer.phone}?text=${intro}`;
+          waBtn.classList.remove('hidden');
+        } else {
+          waBtn.classList.add('hidden');
+        }
       }
 
       document.getElementById('partnerChatModal').classList.remove('hidden');
@@ -3510,15 +3546,16 @@
       }
     }
 
-    async function adminRemoveLinkedPost(type, id) {
+    function adminRemoveLinkedPost(type, id) {
       const col = type === 'ride' ? 'rides' : type === 'buddy' ? 'buddies' : 'partners';
-      if (!confirm(`Remove this ${type} post permanently?`)) return;
-      try {
-        await firebaseDb.collection(col).doc(id).delete();
-        showToast('Linked post removed 🗑️');
-      } catch (err) {
-        showToast('Could not remove post (may already be deleted).');
-      }
+      openConfirmModal(`Remove this ${type} post permanently?`, async () => {
+        try {
+          await firebaseDb.collection(col).doc(id).delete();
+          showToast('Linked post removed 🗑️');
+        } catch (err) {
+          showToast('Could not remove post (may already be deleted).');
+        }
+      });
     }
 
     function renderAdminPosts() {
@@ -3565,28 +3602,30 @@
       `).join('');
     }
 
-    async function adminDeletePost(col, id) {
-      if (!confirm('Remove this post permanently?')) return;
-      try {
-        await firebaseDb.collection(col).doc(id).delete();
-        showToast('Post removed 🗑️');
-      } catch (err) {
-        showToast('Could not remove post.');
-      }
+    function adminDeletePost(col, id) {
+      openConfirmModal('Remove this post permanently?', async () => {
+        try {
+          await firebaseDb.collection(col).doc(id).delete();
+          showToast('Post removed 🗑️');
+        } catch (err) {
+          showToast('Could not remove post.');
+        }
+      });
     }
 
-    async function adminRemoveAndBan(col, id, uid) {
-      if (!confirm('Remove this post AND ban the user permanently?')) return;
-      try {
-        await firebaseDb.collection(col).doc(id).delete();
-        await firebaseDb.collection('users').doc(uid).update({ banned: true });
-        showToast('Post removed & user banned 🚫');
-      } catch (err) {
-        showToast('Action failed. Check Firestore rules.');
-      }
+    function adminRemoveAndBan(col, id, uid) {
+      openConfirmModal('Remove this post AND ban the user permanently?', async () => {
+        try {
+          await firebaseDb.collection(col).doc(id).delete();
+          await firebaseDb.collection('users').doc(uid).update({ banned: true });
+          showToast('Post removed & user banned 🚫');
+        } catch (err) {
+          showToast('Action failed. Check Firestore rules.');
+        }
+      });
     }
 
-    async function adminPurgeExpiredPosts() {
+    function adminPurgeExpiredPosts() {
       const now = Date.now();
       const expiredRides = rides.filter(r => {
         const ms = getScheduledTimestampMs(r.date, r.time);
@@ -3598,16 +3637,17 @@
       });
       const total = expiredRides.length + expiredBuddies.length;
       if (total === 0) return showToast('No expired posts to purge ✨');
-      if (!confirm(`Purge ${total} expired ride/trip post(s)?`)) return;
-      try {
-        await Promise.all([
-          ...expiredRides.map(r => firebaseDb.collection('rides').doc(r.id).delete()),
-          ...expiredBuddies.map(b => firebaseDb.collection('buddies').doc(b.id).delete())
-        ]);
-        showToast(`Purged ${total} expired post(s) 🧹`);
-      } catch (err) {
-        showToast('Some posts could not be purged.');
-      }
+      openConfirmModal(`Purge ${total} expired ride/trip post(s)?`, async () => {
+        try {
+          await Promise.all([
+            ...expiredRides.map(r => firebaseDb.collection('rides').doc(r.id).delete()),
+            ...expiredBuddies.map(b => firebaseDb.collection('buddies').doc(b.id).delete())
+          ]);
+          showToast(`Purged ${total} expired post(s) 🧹`);
+        } catch (err) {
+          showToast('Some posts could not be purged.');
+        }
+      });
     }
 
     function renderAdminUsers() {
@@ -3634,14 +3674,15 @@
       `).join('');
     }
 
-    async function adminSetUserBan(uid, ban) {
-      if (!confirm(ban ? 'Ban this student from VITC CabPool?' : 'Unban this student?')) return;
-      try {
-        await firebaseDb.collection('users').doc(uid).update({ banned: ban });
-        showToast(ban ? 'User banned 🚫' : 'User unbanned ✅');
-      } catch (err) {
-        showToast('Could not update ban status.');
-      }
+    function adminSetUserBan(uid, ban) {
+      openConfirmModal(ban ? 'Ban this student from VITC CabPool?' : 'Unban this student?', async () => {
+        try {
+          await firebaseDb.collection('users').doc(uid).update({ banned: ban });
+          showToast(ban ? 'User banned 🚫' : 'User unbanned ✅');
+        } catch (err) {
+          showToast('Could not update ban status.');
+        }
+      });
     }
 
     async function saveCampusAnnouncement() {
