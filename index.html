@@ -2309,6 +2309,15 @@
     // -------------------- FIREBASE INIT & LIVE SYNC --------------------
     function initFirebase() {
       try {
+        if (typeof firebase === 'undefined') {
+          console.error('Firebase SDK failed to load.');
+          showToast('Firebase SDK could not load. Check your internet connection.');
+          return;
+        }
+        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
+          console.warn('Firebase API key placeholder was not replaced. Ensure FIREBASE_API_KEY secret is set in GitHub Actions.');
+        }
+
         firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
         firebaseAuth = firebase.auth();
         firebaseDb = firebase.firestore();
@@ -2584,7 +2593,10 @@
     }
 
     async function signInWithVitGoogle() {
-      if (!firebaseAuth) return showToast('Firebase not ready yet.');
+      if (!firebaseAuth) return showToast('Firebase not ready yet. Please refresh the page.');
+      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
+        return showToast('Firebase API key missing. Check FIREBASE_API_KEY in GitHub Secrets.');
+      }
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ hd: 'vitstudent.ac.in', prompt: 'select_account' });
       try {
@@ -2594,7 +2606,7 @@
         justSignedIn = false;
         console.error('Google Sign-In error:', err);
         if (err.code !== 'auth/popup-closed-by-user') {
-          showToast('Sign-in failed. Use your @vitstudent.ac.in Google account.');
+          showToast(`Sign-in failed (${err.code || 'error'}). Use your @vitstudent.ac.in account.`);
         }
       }
     }
@@ -4533,14 +4545,24 @@
       updateHeroStats();
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    let appBootstrapped = false;
+    function bootstrapApp() {
+      if (appBootstrapped) return;
+      appBootstrapped = true;
       applySavedTheme();
+      updateAuthUI();
       switchTab('rides');
       renderAllViews();
       updateUpiSplit();
       initFirebase();
       setInterval(cleanupExpiredTrips, 60000);
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootstrapApp);
+    } else {
+      bootstrapApp();
+    }
   </script>
 </body>
 </html>
