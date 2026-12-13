@@ -1,32 +1,29 @@
-name: Deploy VITC CabPool to GitHub Pages
-
-on:
-  push:
-    branches: ["main"]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
-
-jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - name: Inject Firebase API Key
-        run: sed -i "s|__FIREBASE_API_KEY__|${{ secrets.FIREBASE_API_KEY }}|g" index.html
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: "."
-      - id: deployment
-        uses: actions/deploy-pages@v4
+name: Deploy VITC CabPool to GitHub Pageson:
+push:
+branches: ["main"]
+workflow_dispatch:permissions:
+contents: read
+pages: write
+id-token: writeconcurrency:
+group: "pages"
+cancel-in-progress: falsejobs:
+deploy:
+environment:
+name: github-pages
+url: ${{ steps.deployment.outputs.page_url }}
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- uses: actions/configure-pages@v5
+- name: Prepare site and inject Firebase API Key
+run: |
+mkdir -p _site
+cp index.html _site/index.html
+touch _site/.nojekyll
+if [ -f CNAME ]; then cp CNAME _site/CNAME; fi
+sed -i "s|__FIREBASE_API_KEY__|${{ secrets.FIREBASE_API_KEY }}|g" _site/index.html
+- uses: actions/upload-pages-artifact@v3
+with:
+path: "_site"
+- id: deployment
+uses: actions/deploy-pages@v4
