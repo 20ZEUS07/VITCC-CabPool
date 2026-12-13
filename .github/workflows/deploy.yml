@@ -1,4 +1,4 @@
-name: Deploy VITC CabPool to GitHub Pageson:
+name: Deploy VITC CabPool to GitHub Pages on:
 push:
 branches: ["main"]
 workflow_dispatch:permissions:
