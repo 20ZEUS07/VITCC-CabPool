@@ -861,6 +861,9 @@
           <button onclick="enterEditProfileMode()" class="py-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold">Edit Profile</button>
           <button onclick="signOutUser()" class="py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Sign Out</button>
         </div>
+        <button onclick="closeAuthModal(); openOnboardingGuide(0);" class="w-full py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition-colors">
+          View Step-by-Step Website Guide
+        </button>
       </div>
     </div>
   </div>
@@ -1389,6 +1392,42 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: NEW USER STEP-BY-STEP GUIDE ==================== -->
+  <div id="onboardingModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-modal space-y-4">
+      <!-- Top Bar: Step Counter & Skip -->
+      <div class="flex items-center justify-between gap-2">
+        <span id="onboardingStepBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
+          Step 1 of 4
+        </span>
+        <button type="button" onclick="closeOnboardingGuide(false)" class="text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors">
+          Skip Tour
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="onboardingProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 25%"></div>
+      </div>
+
+      <!-- Dynamic Step Content -->
+      <div id="onboardingStepContent" class="space-y-3.5 pt-1"></div>
+
+      <!-- Step Dots -->
+      <div id="onboardingDots" class="flex items-center justify-center gap-1.5 pt-1"></div>
+
+      <!-- Footer Navigation -->
+      <div class="flex items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+        <button type="button" id="onboardingPrevBtn" onclick="prevOnboardingStep()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
+          Back
+        </button>
+        <button type="button" id="onboardingNextBtn" onclick="nextOnboardingStep()" class="flex-1 py-2.5 px-4 rounded-xl btn-primary text-xs font-semibold">
+          Next Step →
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg border border-white/10"></div>
 
@@ -1455,6 +1494,7 @@
     let activeDeclinedNotice = null;
     let pendingConfirmCallback = null;
     let justSignedIn = false;
+    let onboardingStepIndex = 0;
     let confettiParticles = [];
     let confettiAnimId = null;
     let toastTimer = null;
@@ -1462,9 +1502,9 @@
     const state = {
       activeTab: 'rides',
       direction: 'leaving',
-      genderFilter: 'All',
       hub: 'All',
       occasion: 'All',
+      genderFilter: 'All',
       buddyDirection: 'leaving',
       buddyGenderFilter: 'All',
       partnerGenderFilter: 'all',
@@ -1481,12 +1521,13 @@
       pendingAuthGender: ''
     };
 
+    // -------------------- CORE HELPERS --------------------
     function isAdminUser() {
       return state.isLoggedIn && ADMIN_EMAILS.includes((state.userEmail || '').toLowerCase());
     }
 
     function escapeHtml(str) {
-      return String(str == null ? '' : str)
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1499,111 +1540,12 @@
       if (!el) return;
       el.textContent = msg;
       el.classList.remove('hidden');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.add('hidden');
-      }, 3200);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
-    function triggerConfetti() {
-      let canvas = document.getElementById('confettiCanvas');
-      if (!canvas) {
-        canvas = document.createElement('canvas');
-        canvas.id = 'confettiCanvas';
-        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
-        document.body.appendChild(canvas);
-      }
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const colors = ['#6366f1', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b', '#3b82f6', '#14b8a6', '#f43f5e'];
-      const shapes = ['rect', 'ribbon', 'circle'];
-      const origins = [
-        { x: w * 0.08, y: h * 0.92, angleMin: -Math.PI * 0.44, angleMax: -Math.PI * 0.16 },
-        { x: w * 0.92, y: h * 0.92, angleMin: -Math.PI * 0.84, angleMax: -Math.PI * 0.56 }
-      ];
-
-      origins.forEach(origin => {
-        for (let i = 0; i < 48; i++) {
-          const angle = origin.angleMin + Math.random() * (origin.angleMax - origin.angleMin);
-          const speed = 11 + Math.random() * 13;
-          confettiParticles.push({
-            x: origin.x,
-            y: origin.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            size: 5 + Math.random() * 5,
-            color: colors[Math.floor(Math.random() * colors.length)],
-            shape: shapes[Math.floor(Math.random() * shapes.length)],
-            rotation: Math.random() * Math.PI * 2,
-            vRot: (Math.random() - 0.5) * 0.28,
-            tilt: Math.random() * Math.PI,
-            vTilt: 0.12 + Math.random() * 0.16,
-            alpha: 1,
-            decay: 0.008 + Math.random() * 0.007
-          });
-        }
-      });
-
-      if (confettiAnimId) return;
-
-      function animateConfetti() {
-        const cw = window.innerWidth;
-        const ch = window.innerHeight;
-        ctx.clearRect(0, 0, cw, ch);
-
-        for (let i = confettiParticles.length - 1; i >= 0; i--) {
-          const p = confettiParticles[i];
-          p.vx *= 0.985;
-          p.vy = p.vy * 0.985 + 0.34;
-          p.x += p.vx + Math.sin(p.tilt) * 0.7;
-          p.y += p.vy;
-          p.rotation += p.vRot;
-          p.tilt += p.vTilt;
-          p.alpha -= p.decay;
-
-          if (p.alpha <= 0.02 || p.y > ch + 40) {
-            confettiParticles.splice(i, 1);
-            continue;
-          }
-
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.alpha);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rotation);
-          ctx.fillStyle = p.color;
-
-          const scaleY = Math.cos(p.tilt);
-          if (p.shape === 'circle') {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (p.shape === 'ribbon') {
-            ctx.scale(1, Math.max(0.25, Math.abs(scaleY)));
-            ctx.fillRect(-p.size * 0.9, -p.size * 0.25, p.size * 1.8, p.size * 0.5);
-          } else {
-            ctx.scale(1, Math.max(0.25, Math.abs(scaleY)));
-            ctx.fillRect(-p.size * 0.5, -p.size * 0.5, p.size, p.size * 0.7);
-          }
-          ctx.restore();
-        }
-
-        if (confettiParticles.length > 0) {
-          confettiAnimId = requestAnimationFrame(animateConfetti);
-        } else {
-          confettiAnimId = null;
-          ctx.clearRect(0, 0, cw, ch);
-        }
-      }
-
-      confettiAnimId = requestAnimationFrame(animateConfetti);
+    function copyTextToClipboard(text, successMsg) {
+      fallbackCopy(text, successMsg);
     }
 
     function openConfirmModal(message, onConfirm) {
@@ -1621,14 +1563,247 @@
     async function executeConfirmModal() {
       const cb = pendingConfirmCallback;
       closeConfirmModal();
-      if (typeof cb === 'function') await cb();
+      if (typeof cb === 'function') {
+        await cb();
+      }
     }
 
-    function copyTextToClipboard(text, successMsg) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(successMsg || 'Copied to clipboard.')).catch(() => fallbackCopy(text, successMsg));
+    // GitHub-style dual bottom-corner party-popper confetti burst
+    function triggerConfetti() {
+      let canvas = document.getElementById('partyPopperCanvas');
+      if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.id = 'partyPopperCanvas';
+        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
+        document.body.appendChild(canvas);
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const colors = ['#2563eb', '#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6'];
+      const countPerSide = 36;
+
+      for (let side = 0; side < 2; side++) {
+        const originX = side === 0 ? 18 : w - 18;
+        const originY = h - 24;
+        for (let i = 0; i < countPerSide; i++) {
+          const angle = side === 0
+            ? -(Math.PI / 6 + Math.random() * (Math.PI / 3.2))
+            : -(Math.PI - (Math.PI / 6 + Math.random() * (Math.PI / 3.2)));
+          const speed = 9 + Math.random() * 11;
+          confettiParticles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3,
+            size: 5 + Math.random() * 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.28,
+            alpha: 1,
+            shape: Math.random() > 0.35 ? 'rect' : 'circle'
+          });
+        }
+      }
+
+      if (confettiAnimId) return;
+
+      function animateConfetti() {
+        const c = document.getElementById('partyPopperCanvas');
+        if (!c) { confettiAnimId = null; return; }
+        const context = c.getContext('2d');
+        context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.36;
+          p.vx *= 0.988;
+          p.rotation += p.vRot;
+          p.alpha -= 0.012;
+
+          if (p.alpha <= 0 || p.y > window.innerHeight + 30) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          context.save();
+          context.globalAlpha = Math.max(0, p.alpha);
+          context.translate(p.x, p.y);
+          context.rotate(p.rotation);
+          context.fillStyle = p.color;
+          if (p.shape === 'rect') {
+            context.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6);
+          } else {
+            context.beginPath();
+            context.arc(0, 0, p.size * 0.35, 0, Math.PI * 2);
+            context.fill();
+          }
+          context.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiAnimId = null;
+          c.remove();
+        }
+      }
+
+      confettiAnimId = requestAnimationFrame(animateConfetti);
+    }
+
+    const ONBOARDING_STEPS = [
+      {
+        tab: 'rides',
+        badge: 'Step 1 of 4 • CabPool',
+        title: 'Find or Host Verified Campus Cabs',
+        subtitle: 'Split fares with fellow VIT Chennai students heading to Airport, Central, Kilambakkam, or OMR.',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" />',
+        tips: [
+          'Use the left filters to pick <strong>Leaving VITC</strong> or <strong>Returning</strong>, your Chennai Hub, and Co-Rider preference.',
+          'Tap <strong>Claim Seat</strong> to join instantly—or tap <strong>+ Post Ride</strong> if you are booking the cab.',
+          'Once you join, you can see <strong>everyone boarded on that cab</strong> and message them directly. Direct claiming locks 1–2 hours before departure.'
+        ]
+      },
+      {
+        tab: 'buddy',
+        badge: 'Step 2 of 4 • Train & Flight',
+        title: 'Match on the Same Train or Flight',
+        subtitle: 'Never travel alone during breaks—find VITC students booked on your exact carrier.',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />',
+        tips: [
+          'Open the <strong>Train &amp; Flight</strong> tab and search your Train or Flight number (e.g. <strong>12622</strong> or <strong>6E 2145</strong>).',
+          'See your carrier already listed? Tap <strong>+ I\'m on this Train / Flight</strong> to join the group in one click.',
+          'Not listed yet? Tap <strong>+ Post Trip</strong> so other students on the same date automatically group with you.'
+        ]
+      },
+      {
+        tab: 'partner',
+        badge: 'Step 3 of 4 • Campus Crew',
+        title: 'Find Study, Sports & Outing Crew',
+        subtitle: 'Have free hours between classes? Connect with verified students on campus.',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />',
+        tips: [
+          'Browse <strong>Male</strong> and <strong>Female</strong> sections or filter by free hours (1–2 hrs, 3–4 hrs, 5+ hrs).',
+          'Tap <strong>+ Post Hours</strong> to share your activity (Library, Badminton, Coffee, Marina Mall) and meetup spot.',
+          'Tap <strong>Request Meetup</strong>—once accepted, a private <strong>in-app Meetup Chat</strong> unlocks automatically.'
+        ]
+      },
+      {
+        tab: 'upi',
+        badge: 'Step 4 of 4 • Safety & UPI Split',
+        title: 'Split Fares Fairly & Stay Safe',
+        subtitle: 'Built-in tools to settle cab bills cleanly and keep every ride accountable.',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />',
+        tips: [
+          'Use the <strong>UPI Split</strong> tab to divide the total cab fare and share the breakdown on WhatsApp in one tap.',
+          'Tap <strong>SOS</strong> in the header (or <strong>Ride SOS</strong> on any joined cab) to alert a trusted contact with your trip details.',
+          'Spot a fake listing or issue? Tap <strong>Report</strong> on any card to alert the VITC CabPool Admin immediately.'
+        ]
+      }
+    ];
+
+    function openOnboardingGuide(startIndex = 0) {
+      onboardingStepIndex = Math.max(0, Math.min(startIndex, ONBOARDING_STEPS.length - 1));
+      renderOnboardingStep();
+      document.getElementById('onboardingModal')?.classList.remove('hidden');
+    }
+
+    function renderOnboardingStep() {
+      const step = ONBOARDING_STEPS[onboardingStepIndex];
+      if (!step) return;
+
+      // Highlight the matching tab behind the modal so the user sees where each feature lives
+      if (step.tab && state.activeTab !== step.tab) {
+        switchTab(step.tab);
+      }
+
+      const badgeEl = document.getElementById('onboardingStepBadge');
+      const barEl = document.getElementById('onboardingProgressBar');
+      const contentEl = document.getElementById('onboardingStepContent');
+      const dotsEl = document.getElementById('onboardingDots');
+      const prevBtn = document.getElementById('onboardingPrevBtn');
+      const nextBtn = document.getElementById('onboardingNextBtn');
+
+      if (badgeEl) badgeEl.textContent = step.badge;
+      if (barEl) barEl.style.width = `${((onboardingStepIndex + 1) / ONBOARDING_STEPS.length) * 100}%`;
+
+      if (contentEl) {
+        const firstName = state.userName ? state.userName.split(' ')[0] : '';
+        const welcomePrefix = onboardingStepIndex === 0 && firstName
+          ? `<p class="text-[11px] font-semibold text-emerald-700">Welcome to VITC CabPool, ${escapeHtml(firstName)}!</p>`
+          : '';
+        contentEl.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">${step.icon}</svg>
+            </div>
+            <div class="space-y-0.5">
+              ${welcomePrefix}
+              <h3 class="text-base font-bold text-slate-900 leading-snug">${step.title}</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">${step.subtitle}</p>
+            </div>
+          </div>
+          <ul class="space-y-2.5 pt-1">
+            ${step.tips.map((tip, idx) => `
+              <li class="flex items-start gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs text-slate-700 leading-relaxed">
+                <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <span>${tip}</span>
+              </li>
+            `).join('')}
+          </ul>
+        `;
+      }
+
+      if (dotsEl) {
+        dotsEl.innerHTML = ONBOARDING_STEPS.map((_, i) => `
+          <button type="button" onclick="openOnboardingGuide(${i})" aria-label="Go to step ${i + 1}" class="h-1.5 rounded-full transition-all ${i === onboardingStepIndex ? 'w-6 bg-blue-600' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}"></button>
+        `).join('');
+      }
+
+      if (prevBtn) {
+        prevBtn.classList.toggle('invisible', onboardingStepIndex === 0);
+      }
+
+      if (nextBtn) {
+        const isLast = onboardingStepIndex === ONBOARDING_STEPS.length - 1;
+        nextBtn.textContent = isLast ? 'Got It, Start Exploring' : 'Next Step →';
+      }
+    }
+
+    function prevOnboardingStep() {
+      if (onboardingStepIndex > 0) {
+        onboardingStepIndex -= 1;
+        renderOnboardingStep();
+      }
+    }
+
+    function nextOnboardingStep() {
+      if (onboardingStepIndex < ONBOARDING_STEPS.length - 1) {
+        onboardingStepIndex += 1;
+        renderOnboardingStep();
       } else {
-        fallbackCopy(text, successMsg);
+        closeOnboardingGuide(true);
+      }
+    }
+
+    function closeOnboardingGuide(completed) {
+      document.getElementById('onboardingModal')?.classList.add('hidden');
+      switchTab('rides');
+      if (firebaseDb && state.isLoggedIn && state.userUid) {
+        firebaseDb.collection('users').doc(state.userUid).set({ onboardingSeen: true }, { merge: true }).catch(() => {});
+      }
+      if (completed) {
+        showToast('You are all set! Happy riding with VITC CabPool.');
+        triggerConfetti();
       }
     }
 
@@ -1932,6 +2107,9 @@
                 closeAuthModal();
                 showToast(`Welcome back, ${state.userName.split(' ')[0]}! 🎉`);
                 triggerConfetti();
+                if (data.onboardingSeen === false) {
+                  setTimeout(() => openOnboardingGuide(0), 450);
+                }
               }
             } else {
               state.isLoggedIn = false;
@@ -2034,14 +2212,20 @@
         btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span class="max-w-[96px] truncate">${escapeHtml(state.userName.split(' ')[0])}</span>`;
         banner.innerHTML = `
           <span class="text-slate-600 truncate">Signed in as <strong class="text-slate-900">${escapeHtml(state.userName)}</strong> <span class="text-slate-400">•</span> ${escapeHtml(state.userReg)} <span class="text-slate-400">•</span> ${escapeHtml(state.userBlock)}</span>
-          <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline shrink-0 ml-2">Account</button>
+          <div class="flex items-center gap-3 shrink-0 ml-2">
+            <button onclick="openOnboardingGuide(0)" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">Guide</button>
+            <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline">Account</button>
+          </div>
         `;
       } else {
         btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border bg-white hover:bg-slate-50 text-slate-800 border-slate-300';
         btn.textContent = 'Sign In (VIT)';
         banner.innerHTML = `
           <span class="text-slate-500 truncate">Guest preview — sign in with your <strong class="text-slate-700">@vitstudent.ac.in</strong> account to post or join rides.</span>
-          <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline shrink-0 ml-2">Sign in →</button>
+          <div class="flex items-center gap-3 shrink-0 ml-2">
+            <button onclick="openOnboardingGuide(0)" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">How it works</button>
+            <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline">Sign in →</button>
+          </div>
         `;
       }
 
@@ -2174,6 +2358,7 @@
         return;
       }
       const block = document.getElementById('profBlock').value;
+      const isNewUser = !state.isLoggedIn;
       const profileData = {
         uid: user.uid,
         email: (user.email || '').toLowerCase(),
@@ -2184,9 +2369,10 @@
         block,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
-      if (!state.isLoggedIn) {
+      if (isNewUser) {
         profileData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
         profileData.banned = false;
+        profileData.onboardingSeen = false;
       }
 
       try {
@@ -2207,58 +2393,73 @@
         renderAllViews();
         showToast('VITC profile verified.');
         triggerConfetti();
+        if (isNewUser) {
+          setTimeout(() => openOnboardingGuide(0), 500);
+        }
       } catch (err) {
-        console.error('Profile save error:', err);
-        showToast('Could not save profile. Check Firestore rules.');
+        console.error(err);
+        showToast('Could not save profile.');
       }
     }
 
     async function signOutUser() {
       if (!firebaseAuth) return;
-      await firebaseAuth.signOut();
-      closeAuthModal();
-      showToast('Signed out.');
+      try {
+        await firebaseAuth.signOut();
+        closeAuthModal();
+        showToast('Signed out.');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not sign out.');
+      }
     }
 
     // -------------------- FILTER CHIPS & CABPOOL RIDES --------------------
     function renderFilterChips() {
-      const chipCls = active => active
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-blue-600 text-white transition-colors'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200/80 transition-colors';
+      const chipActive = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white whitespace-nowrap transition-colors';
+      const chipIdle = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200/80 text-slate-700 whitespace-nowrap transition-colors';
 
-      const gWrap = document.getElementById('genderChipsContainer');
-      if (gWrap) {
-        gWrap.innerHTML = GENDER_FILTERS.map(g => `<button onclick="setGenderFilter('${g}')" class="${chipCls(state.genderFilter === g)}">${g}</button>`).join('');
+      const genderBox = document.getElementById('genderChipsContainer');
+      if (genderBox) {
+        genderBox.innerHTML = GENDER_FILTERS.map(g =>
+          `<button onclick="setGenderFilter('${escapeHtml(g)}')" class="${state.genderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
+        ).join('');
       }
 
-      const hWrap = document.getElementById('hubChipsContainer');
-      if (hWrap) {
-        hWrap.innerHTML = HUBS.map(h => `<button onclick="setHubFilter('${escapeHtml(h)}')" class="${chipCls(state.hub === h)}">${escapeHtml(h)}</button>`).join('');
+      const hubBox = document.getElementById('hubChipsContainer');
+      if (hubBox) {
+        hubBox.innerHTML = HUBS.map(h =>
+          `<button onclick="setHub('${escapeHtml(h)}')" class="${state.hub === h ? chipActive : chipIdle}">${escapeHtml(h)}</button>`
+        ).join('');
       }
 
-      const oWrap = document.getElementById('occasionChipsContainer');
-      if (oWrap) {
-        oWrap.innerHTML = OCCASIONS.map(o => `<button onclick="setOccasionFilter('${escapeHtml(o)}')" class="${chipCls(state.occasion === o)}">${escapeHtml(o)}</button>`).join('');
+      const occBox = document.getElementById('occasionChipsContainer');
+      if (occBox) {
+        occBox.innerHTML = OCCASIONS.map(o =>
+          `<button onclick="setOccasion('${escapeHtml(o)}')" class="${state.occasion === o ? chipActive : chipIdle}">${escapeHtml(o)}</button>`
+        ).join('');
       }
 
-      const bgWrap = document.getElementById('buddyGenderChipsContainer');
-      if (bgWrap) {
-        bgWrap.innerHTML = GENDER_FILTERS.map(g => `<button onclick="setBuddyGenderFilter('${g}')" class="${chipCls(state.buddyGenderFilter === g)}">${g}</button>`).join('');
+      const buddyGenderBox = document.getElementById('buddyGenderChipsContainer');
+      if (buddyGenderBox) {
+        buddyGenderBox.innerHTML = GENDER_FILTERS.map(g =>
+          `<button onclick="setBuddyGenderFilter('${escapeHtml(g)}')" class="${state.buddyGenderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
+        ).join('');
       }
 
-      const pgWrap = document.getElementById('partnerGenderChipsContainer');
-      if (pgWrap) {
-        const opts = [
-          { id: 'all', label: 'All' },
-          { id: 'male', label: 'Male' },
-          { id: 'female', label: 'Female' }
-        ];
-        pgWrap.innerHTML = opts.map(o => `<button onclick="setPartnerGenderFilter('${o.id}')" class="py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${state.partnerGenderFilter === o.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'}">${o.label}</button>`).join('');
+      const partnerGenderBox = document.getElementById('partnerGenderChipsContainer');
+      if (partnerGenderBox) {
+        const opts = [{ id: 'all', label: 'All' }, { id: 'male', label: 'Male' }, { id: 'female', label: 'Female' }];
+        partnerGenderBox.innerHTML = opts.map(o =>
+          `<button onclick="setPartnerGenderFilter('${o.id}')" class="py-1.5 rounded-lg text-xs font-semibold transition-colors ${state.partnerGenderFilter === o.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'}">${o.label}</button>`
+        ).join('');
       }
 
-      const phWrap = document.getElementById('partnerHoursChipsContainer');
-      if (phWrap) {
-        phWrap.innerHTML = PARTNER_HOURS_FILTERS.map(h => `<button onclick="setPartnerHoursFilter('${h.id}')" class="${chipCls(state.partnerHoursFilter === h.id)}">${h.label}</button>`).join('');
+      const partnerHoursBox = document.getElementById('partnerHoursChipsContainer');
+      if (partnerHoursBox) {
+        partnerHoursBox.innerHTML = PARTNER_HOURS_FILTERS.map(h =>
+          `<button onclick="setPartnerHoursFilter('${h.id}')" class="${state.partnerHoursFilter === h.id ? chipActive : chipIdle}">${h.label}</button>`
+        ).join('');
       }
     }
 
@@ -2273,243 +2474,42 @@
       renderRides();
     }
 
+    function setHub(hub) { state.hub = hub; renderFilterChips(); renderRides(); }
+    function setOccasion(occ) { state.occasion = occ; renderFilterChips(); renderRides(); }
     function setGenderFilter(g) { state.genderFilter = g; renderFilterChips(); renderRides(); }
-    function setHubFilter(h) { state.hub = h; renderFilterChips(); renderRides(); }
-    function setOccasionFilter(o) { state.occasion = o; renderFilterChips(); renderRides(); }
     function applyFilters() { renderRides(); }
 
     function resetFilters() {
-      state.genderFilter = 'All';
       state.hub = 'All';
       state.occasion = 'All';
-      const df = document.getElementById('dateFilter');
-      const cs = document.getElementById('carrierSearch');
-      if (df) df.value = '';
-      if (cs) cs.value = '';
+      state.genderFilter = 'All';
+      const dateEl = document.getElementById('dateFilter');
+      const searchEl = document.getElementById('carrierSearch');
+      const sortEl = document.getElementById('rideSortSelect');
+      if (dateEl) dateEl.value = '';
+      if (searchEl) searchEl.value = '';
+      if (sortEl) sortEl.value = 'soonest';
       renderFilterChips();
       renderRides();
-    }
-
-    function renderRides() {
-      const list = document.getElementById('ridesList');
-      if (!list) return;
-
-      const dateVal = document.getElementById('dateFilter')?.value || '';
-      const searchVal = (document.getElementById('carrierSearch')?.value || '').trim().toLowerCase();
-      const sortVal = document.getElementById('rideSortSelect')?.value || 'soonest';
-
-      let filtered = rides.filter(r => {
-        if (getRideTimeStatus(r).isExpired) return false;
-        if (r.direction !== state.direction) return false;
-        if (state.genderFilter !== 'All' && r.genderPref !== state.genderFilter) return false;
-        if (state.hub !== 'All' && r.hub !== state.hub) return false;
-        if (state.occasion !== 'All' && r.occasion !== state.occasion) return false;
-        if (dateVal && r.date !== dateVal) return false;
-        if (searchVal) {
-          const blob = `${r.hub} ${r.pickup} ${r.carrier || ''} ${r.hostBlock || ''} ${r.occasion || ''} ${r.note || ''}`.toLowerCase();
-          if (!blob.includes(searchVal)) return false;
-        }
-        return true;
-      });
-
-      if (sortVal === 'soonest') {
-        filtered.sort((a, b) => (getScheduledTimestampMs(a.date, a.time) || 0) - (getScheduledTimestampMs(b.date, b.time) || 0));
-      } else if (sortVal === 'lowest_fare') {
-        filtered.sort((a, b) => ((a.fare || 0) / (a.totalSeats || 4)) - ((b.fare || 0) / (b.totalSeats || 4)));
-      } else if (sortVal === 'most_seats') {
-        filtered.sort((a, b) => ((b.totalSeats || 4) - (b.filledSeats || 1)) - ((a.totalSeats || 4) - (a.filledSeats || 1)));
-      }
-
-      const countLbl = document.getElementById('rideCountLabel');
-      const sideStat = document.getElementById('sidebarRideStat');
-      const savStat = document.getElementById('sidebarSavingsStat');
-      if (countLbl) countLbl.textContent = `Showing ${filtered.length} ride${filtered.length === 1 ? '' : 's'}`;
-      if (sideStat) sideStat.textContent = filtered.length;
-      if (savStat && filtered.length > 0) {
-        const avgSav = Math.round(filtered.reduce((acc, r) => acc + Math.max(0, (r.fare || 0) - Math.ceil((r.fare || 0) / (r.totalSeats || 4))), 0) / filtered.length);
-        savStat.textContent = `~₹${avgSav}`;
-      }
-
-      if (filtered.length === 0) {
-        list.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
-            <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" /></svg>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900">No active rides match your filters</h3>
-            <p class="text-xs text-slate-500 max-w-xs mx-auto">Be the first to post a ride for this route and split the cab fare with co-riders.</p>
-            <button onclick="openPostModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post a Ride</button>
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = filtered.map(r => {
-        const timeStatus = getRideTimeStatus(r);
-        const totalSeats = r.totalSeats || 4;
-        const filledSeats = r.filledSeats || 1;
-        const seatsLeft = Math.max(0, totalSeats - filledSeats);
-        const perHead = Math.ceil((r.fare || 0) / Math.max(1, totalSeats));
-        const savingsVsSolo = Math.max(0, (r.fare || 0) - perHead);
-        const isHost = state.isLoggedIn && r.hostUid === state.userUid;
-        const joinedList = Array.isArray(r.joinedUids) ? r.joinedUids : [];
-        const pendingList = Array.isArray(r.pendingRequests) ? r.pendingRequests : [];
-        const hasJoined = state.isLoggedIn && joinedList.includes(state.userUid);
-        const myPendingReq = state.isLoggedIn ? pendingList.find(p => p.uid === state.userUid) : null;
-        const hasPending = Boolean(myPendingReq);
-
-        const genderLocked = state.isLoggedIn && (
-          (r.genderPref === 'Girls Only' && state.userGender !== 'female') ||
-          (r.genderPref === 'Boys Only' && state.userGender !== 'male')
-        );
-
-        const routeText = r.direction === 'leaving'
-          ? `VITC (${escapeHtml(r.pickup)}) → ${escapeHtml(r.hub)}`
-          : `${escapeHtml(r.hub)} → VITC (${escapeHtml(r.pickup)})`;
-
-        const waMsg = encodeURIComponent(`Hi ${r.hostName}, I joined your VITC CabPool ride (${r.direction === 'leaving' ? 'VITC to ' + r.hub : r.hub + ' to VITC'} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}). I am ${state.userName} (${state.userReg}, ${state.userBlock}).`);
-
-        const genderBadgeCls = r.genderPref === 'Girls Only'
-          ? 'bg-rose-50 text-rose-700 border-rose-200'
-          : r.genderPref === 'Boys Only'
-            ? 'bg-sky-50 text-sky-700 border-sky-200'
-            : 'bg-slate-100 text-slate-600 border-slate-200';
-
-        const timeWindowBadgeHtml = timeStatus.isLateWindow
-          ? `<span class="inline-flex items-center text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">Late window (${timeStatus.minsLeft}m left) • Host approval required</span>`
-          : `<span class="inline-flex items-center text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md">Direct claim closes ${timeStatus.cutoffHours}h before departure</span>`;
-
-        const fillPct = Math.min(100, Math.round((filledSeats / totalSeats) * 100));
-
-        let actionHtml = '';
-        if (!state.isLoggedIn) {
-          actionHtml = `<button onclick="openAuthModal()" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">Sign In (@vitstudent.ac.in) to Join</button>`;
-        } else if (isHost) {
-          actionHtml = `
-            <div class="flex items-center gap-2">
-              <span class="flex-1 py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold text-center border border-blue-200">Your Ride • ${seatsLeft} seat${seatsLeft === 1 ? '' : 's'} left</span>
-              <button onclick="deleteRide('${r.id}', true)" class="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">Delete</button>
-            </div>
-          `;
-        } else if (hasJoined) {
-          const hostContactBtn = r.hostPhone
-            ? `<a href="https://wa.me/91${r.hostPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold text-center transition-colors">WhatsApp Host</a>`
-            : `<a href="mailto:${encodeURIComponent(r.hostEmail || '')}?subject=${encodeURIComponent('VITC CabPool Ride: ' + routeText)}" class="py-2 rounded-lg btn-primary text-xs font-semibold text-center">Email Host</a>`;
-          actionHtml = `
-            <div class="grid grid-cols-2 gap-2">
-              ${hostContactBtn}
-              <button onclick="openRideSosModal('${r.id}')" class="py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">Ride SOS</button>
-            </div>
-          `;
-        } else if (hasPending) {
-          const lateMailData = buildLateJoinMailto(r);
-          actionHtml = myPendingReq && myPendingReq.isLateRequest
-            ? `<div class="flex items-center gap-2">
-                <div class="flex-1 py-2 px-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold text-center">Late request pending approval</div>
-                <a href="${lateMailData.mailtoUrl}" class="px-3 py-2 rounded-lg btn-primary text-[11px] font-semibold shrink-0">Email Host</a>
-              </div>`
-            : `<div class="w-full py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Request sent — waiting for host</div>`;
-        } else if (genderLocked) {
-          actionHtml = `<button disabled class="w-full py-2 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed">Restricted (${escapeHtml(r.genderPref)})</button>`;
-        } else if (seatsLeft <= 0) {
-          actionHtml = `<button disabled class="w-full py-2 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed">Cab Full</button>`;
-        } else if (timeStatus.isLateWindow) {
-          actionHtml = `<button onclick="joinRide('${r.id}')" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">Request Late Join (Email Host)</button>`;
-        } else {
-          actionHtml = `<button onclick="joinRide('${r.id}')" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">${r.joinMode === 'instant' ? 'Claim Seat' : 'Request to Join'}</button>`;
-        }
-
-        const pendingSectionHtml = (isHost && pendingList.length > 0) ? `
-          <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
-            <p class="text-[11px] font-semibold text-amber-800">Pending Join Requests (${pendingList.length})</p>
-            ${pendingList.map(req => `
-              <div class="flex items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)})</p>
-                    ${req.isLateRequest ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-semibold">Late Window</span>' : ''}
-                  </div>
-                  <p class="text-[11px] text-slate-600">${req.gender === 'female' ? 'Female' : 'Male'} • ${escapeHtml(req.block)}</p>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="handleJoinRequest('${r.id}', '${req.uid}', true)" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Approve</button>
-                  <button onclick="handleJoinRequest('${r.id}', '${req.uid}', false)" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        ` : '';
-
-        return `
-          <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3.5">
-            <div class="space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${r.postType === 'looking' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">
-                    ${r.postType === 'looking' ? 'Looking for Cab' : 'Offering Seats'}
-                  </span>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${genderBadgeCls}">${escapeHtml(r.genderPref || 'Any')}</span>
-                  ${r.occasion ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">${escapeHtml(r.occasion)}</span>` : ''}
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${isAdminUser() ? `<button onclick="deleteRide('${r.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                  ${!isHost ? `<button onclick="openReportModal('ride', '${r.id}', '${escapeHtml(r.hostName)}', '${r.hostUid || ''}')" title="Report listing" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
-                </div>
-              </div>
-
-              <div>
-                <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${routeText}</h3>
-                <p class="text-xs font-medium text-slate-500 mt-1 tabular-nums">${formatDateShort(r.date)} • ${formatTime12(r.time)}</p>
-                <div class="mt-2">${timeWindowBadgeHtml}</div>
-              </div>
-
-              <!-- Seat & Fare Breakdown -->
-              <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-3 space-y-2">
-                <div class="flex items-center justify-between text-xs tabular-nums">
-                  <span class="font-semibold text-slate-700">${filledSeats} of ${totalSeats} seats filled</span>
-                  <span class="font-bold text-emerald-700">₹${perHead} / seat <span class="text-[11px] font-normal text-slate-400">(Save ₹${savingsVsSolo})</span></span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                  <div class="h-full rounded-full bg-blue-600 transition-all" style="width:${fillPct}%"></div>
-                </div>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                  <span>Luggage: ${escapeHtml(r.luggage || 'Standard')}</span>
-                  ${r.carrier ? `<span class="font-semibold text-blue-700">Carrier: ${escapeHtml(r.carrier)}</span>` : ''}
-                </div>
-              </div>
-
-              ${r.note ? `<p class="text-xs text-slate-600 bg-slate-50/70 rounded-lg px-3 py-2 border border-slate-100">${escapeHtml(r.note)}</p>` : ''}
-
-              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                <span><strong class="text-slate-800">${escapeHtml(r.hostName)}</strong> • ${escapeHtml(r.hostBlock || 'VITC')}</span>
-                <span class="font-mono text-[11px] text-slate-500">${escapeHtml(r.hostReg || '')}</span>
-              </div>
-            </div>
-
-            <div>
-              ${actionHtml}
-              ${pendingSectionHtml}
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function autoFillFareByHub() {
-      const hub = document.getElementById('rideHub')?.value;
-      const fareInput = document.getElementById('rideFare');
-      if (hub && fareInput && HUB_DEFAULT_FARES[hub]) {
-        fareInput.value = HUB_DEFAULT_FARES[hub];
-      }
+      showToast('Filters reset.');
     }
 
     function populateGenderPrefSelect(selectId) {
       const sel = document.getElementById(selectId);
       if (!sel) return;
-      const opts = ['Any'];
-      if (state.userGender === 'female') opts.push('Girls Only');
-      else if (state.userGender === 'male') opts.push('Boys Only');
-      sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      const options = ['Any'];
+      if (state.userGender === 'female') options.push('Girls Only');
+      else if (state.userGender === 'male') options.push('Boys Only');
+      else options.push('Girls Only', 'Boys Only');
+      sel.innerHTML = options.map(o => `<option value="${o}">${o}</option>`).join('');
+    }
+
+    function autoFillFareByHub() {
+      const hub = document.getElementById('rideHub')?.value;
+      const fareEl = document.getElementById('rideFare');
+      if (hub && fareEl && HUB_DEFAULT_FARES[hub]) {
+        fareEl.value = HUB_DEFAULT_FARES[hub];
+      }
     }
 
     function openPostModal() {
@@ -2520,6 +2520,7 @@
       populateGenderPrefSelect('rideGenderPref');
       const dEl = document.getElementById('rideDate');
       if (dEl && !dEl.value) dEl.value = getTodayDateString();
+      autoFillFareByHub();
       document.getElementById('postModal').classList.remove('hidden');
     }
 
@@ -2535,7 +2536,7 @@
       const rideTime = document.getElementById('rideTime').value;
       const scheduledMs = getScheduledTimestampMs(rideDate, rideTime);
       if (!scheduledMs || scheduledMs <= Date.now()) {
-        showToast('Please choose a future date and time for your ride.');
+        showToast('Please select a future date and departure time.');
         return;
       }
 
@@ -2547,12 +2548,11 @@
         date: rideDate,
         time: rideTime,
         totalSeats: Number(document.getElementById('rideTotalSeats').value) || 4,
-        filledSeats: 1,
         fare: Number(document.getElementById('rideFare').value) || 1000,
-        genderPref: document.getElementById('rideGenderPref').value,
+        genderPref: document.getElementById('rideGenderPref').value || 'Any',
         occasion: document.getElementById('rideOccasion').value,
         joinMode: document.getElementById('rideJoinMode').value,
-        claimCutoffHours: Number(document.getElementById('rideCutoffHours')?.value) || 2,
+        claimCutoffHours: Number(document.getElementById('rideCutoffHours').value) || 2,
         luggage: document.getElementById('rideLuggage').value,
         carrier: document.getElementById('rideCarrier').value.trim().toUpperCase(),
         note: document.getElementById('rideNote').value.trim(),
@@ -2563,8 +2563,9 @@
         hostGender: state.userGender,
         hostBlock: state.userBlock,
         hostPhone: state.userPhone,
-        joinedUids: [state.userUid],
-        pendingRequests: [],
+        riders: [],
+        requests: [],
+        declinedNotices: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
@@ -2573,101 +2574,375 @@
         document.getElementById('postRideForm').reset();
         closePostModal();
         setDirection(newRide.direction);
-        showToast('Ride published.');
+        showToast('Ride published to VITC CabPool!');
         triggerConfetti();
       } catch (err) {
-        console.error('Publish ride error:', err);
-        showToast('Could not publish ride. Check Firestore rules.');
+        console.error(err);
+        showToast('Could not publish ride.');
       }
     }
 
-    async function joinRide(rideId) {
+    function renderRides() {
+      const list = document.getElementById('ridesList');
+      const countLabel = document.getElementById('rideCountLabel');
+      const sideStat = document.getElementById('sidebarRideStat');
+      const sideSavings = document.getElementById('sidebarSavingsStat');
+      if (!list) return;
+
+      const dateVal = document.getElementById('dateFilter')?.value || '';
+      const q = (document.getElementById('carrierSearch')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('rideSortSelect')?.value || 'soonest';
+
+      const filtered = rides.filter(r => {
+        if (getRideTimeStatus(r).isExpired) return false;
+        if (r.direction !== state.direction) return false;
+        if (state.hub !== 'All' && r.hub !== state.hub) return false;
+        if (state.occasion !== 'All' && r.occasion !== state.occasion) return false;
+        if (state.genderFilter !== 'All' && r.genderPref !== state.genderFilter) return false;
+        if (dateVal && r.date !== dateVal) return false;
+        if (q) {
+          const blob = `${r.hub} ${r.pickup} ${r.carrier || ''} ${r.note || ''} ${r.hostName} ${r.hostBlock} ${r.occasion || ''}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'lowest_fare') {
+          const aPer = Math.ceil((Number(a.fare) || 0) / (Number(a.totalSeats) || 4));
+          const bPer = Math.ceil((Number(b.fare) || 0) / (Number(b.totalSeats) || 4));
+          return aPer - bPer;
+        }
+        if (sortBy === 'most_seats') {
+          const aOpen = (Number(a.totalSeats) || 4) - 1 - (a.riders?.length || 0);
+          const bOpen = (Number(b.totalSeats) || 4) - 1 - (b.riders?.length || 0);
+          return bOpen - aOpen;
+        }
+        return (getScheduledTimestampMs(a.date, a.time) || 0) - (getScheduledTimestampMs(b.date, b.time) || 0);
+      });
+
+      if (countLabel) countLabel.textContent = `Showing ${filtered.length} ride${filtered.length === 1 ? '' : 's'}`;
+      if (sideStat) sideStat.textContent = filtered.length;
+      if (sideSavings && filtered.length > 0) {
+        const avgSave = Math.round(
+          filtered.reduce((acc, r) => {
+            const fare = Number(r.fare) || 0;
+            const seats = Number(r.totalSeats) || 4;
+            return acc + Math.max(0, fare - Math.ceil(fare / seats));
+          }, 0) / filtered.length
+        );
+        sideSavings.textContent = `~₹${avgSave}`;
+      }
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" /></svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">No matching rides right now</h3>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Try resetting your filters or post your own cab so other VITC students can split the fare with you.</p>
+            <button onclick="openPostModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post a Ride</button>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const totalSeats = Number(r.totalSeats) || 4;
+        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
+        const requestsArr = Array.isArray(r.requests) ? r.requests : [];
+        const occupied = 1 + ridersArr.length;
+        const openSeats = Math.max(0, totalSeats - occupied);
+        const perSeat = Math.ceil((Number(r.fare) || 0) / totalSeats);
+
+        const isHost = state.isLoggedIn && r.hostUid === state.userUid;
+        const isJoined = state.isLoggedIn && ridersArr.some(x => x.uid === state.userUid);
+        const isRequested = state.isLoggedIn && requestsArr.some(x => x.uid === state.userUid);
+        const genderLocked = state.isLoggedIn && !isHost && (
+          (r.genderPref === 'Girls Only' && state.userGender !== 'female') ||
+          (r.genderPref === 'Boys Only' && state.userGender !== 'male')
+        );
+
+        const timeStatus = getRideTimeStatus(r);
+        const routeHeading = r.direction === 'leaving'
+          ? `VITC (${r.pickup}) → ${r.hub}`
+          : `${r.hub} → VITC (${r.pickup})`;
+
+        const genderBadgeClass = r.genderPref === 'Girls Only'
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : r.genderPref === 'Boys Only'
+            ? 'bg-sky-50 text-sky-700 border-sky-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+
+        // Boarded Co-Riders Roster (visible to host and joined riders)
+        let boardedHtml = '';
+        if (isHost || isJoined) {
+          const allBoarded = [
+            {
+              uid: r.hostUid,
+              name: r.hostName,
+              reg: r.hostReg,
+              block: r.hostBlock,
+              phone: r.hostPhone,
+              email: r.hostEmail,
+              isHostMember: true
+            },
+            ...ridersArr.map(m => ({ ...m, isHostMember: false }))
+          ];
+          boardedHtml = `
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[11px] font-bold text-emerald-900">Boarded on this Cab (${allBoarded.length}/${totalSeats})</p>
+                <span class="text-[10px] font-semibold text-emerald-700">Verified VITC Roster</span>
+              </div>
+              <div class="space-y-1.5">
+                ${allBoarded.map(member => {
+                  const isMe = member.uid === state.userUid;
+                  const waMsg = encodeURIComponent(`Hi ${member.name}, we are on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}). I'm ${state.userName} (${state.userReg}, ${state.userBlock}).`);
+                  let contactLink = '';
+                  if (!isMe) {
+                    if (member.phone) {
+                      contactLink = `<a href="https://wa.me/91${member.phone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors">WhatsApp</a>`;
+                    } else if (member.email) {
+                      contactLink = `<a href="mailto:${encodeURIComponent(member.email)}?subject=${encodeURIComponent('VITC CabPool: ' + routeHeading)}" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold transition-colors">Email</a>`;
+                    }
+                  }
+                  return `
+                    <div class="flex items-center justify-between gap-2 bg-white/90 border border-emerald-200/70 rounded-lg px-2.5 py-1.5">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[11px] font-semibold text-slate-900 truncate">${escapeHtml(member.name)}</span>
+                          ${member.isHostMember
+                            ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold uppercase">Host</span>`
+                            : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">Boarded</span>`
+                          }
+                          ${isMe ? `<span class="text-[10px] font-semibold text-slate-500">(You)</span>` : ''}
+                        </div>
+                        <p class="text-[10px] text-slate-500 truncate">${escapeHtml(member.reg || '')} • ${escapeHtml(member.block || '')}</p>
+                      </div>
+                      <div class="shrink-0">${contactLink}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        // Action Buttons
+        let actionHtml = '';
+        if (!state.isLoggedIn) {
+          actionHtml = `<button onclick="openAuthModal()" class="w-full py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">Sign In to Claim Seat</button>`;
+        } else if (isHost) {
+          actionHtml = `
+            <div class="space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="flex-1 py-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold text-center">Hosting • ${openSeats} seat${openSeats === 1 ? '' : 's'} left</span>
+                <button onclick="openRideSosModal('${r.id}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">SOS</button>
+                <button onclick="deleteRide('${r.id}', true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
+              </div>
+              ${requestsArr.length > 0 ? `
+                <div class="space-y-1.5 pt-1">
+                  <p class="text-[11px] font-semibold text-amber-800">Pending Join Requests (${requestsArr.length})</p>
+                  ${requestsArr.map(req => `
+                    <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)}) ${req.isLate ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-bold uppercase ml-1">Late</span>' : ''}</p>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="handleJoinRequest('${r.id}', '${req.uid}', 'approve')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Approve</button>
+                        <button onclick="handleJoinRequest('${r.id}', '${req.uid}', 'decline')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        } else if (isJoined) {
+          actionHtml = `
+            <div class="flex items-center gap-2">
+              <span class="flex-1 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold text-center">✓ Seat Confirmed</span>
+              <button onclick="openRideSosModal('${r.id}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Ride SOS</button>
+              <button onclick="leaveRide('${r.id}')" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Leave</button>
+            </div>
+          `;
+        } else if (isRequested) {
+          actionHtml = `
+            <div class="space-y-1.5">
+              <div class="w-full py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Join request sent — awaiting host approval</div>
+              ${timeStatus.isLateWindow ? `<button onclick="openLateJoinEmailModalById('${r.id}')" class="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Re-open Host Email</button>` : ''}
+            </div>
+          `;
+        } else if (openSeats <= 0) {
+          actionHtml = `<div class="w-full py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold text-center">Cab Full</div>`;
+        } else if (genderLocked) {
+          actionHtml = `<div class="w-full py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold text-center">Restricted to ${escapeHtml(r.genderPref)}</div>`;
+        } else if (timeStatus.isLateWindow) {
+          actionHtml = `
+            <button onclick="requestRideJoin('${r.id}', true)" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
+              Request Late Join (Email Host)
+            </button>
+          `;
+        } else if (r.joinMode === 'request') {
+          actionHtml = `<button onclick="requestRideJoin('${r.id}', false)" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Request Seat</button>`;
+        } else {
+          actionHtml = `<button onclick="claimRideSeat('${r.id}')" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Claim Seat (₹${perSeat})</button>`;
+        }
+
+        return `
+          <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase border ${r.postType === 'looking' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200'}">${r.postType === 'looking' ? 'Looking' : 'Offering'}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${genderBadgeClass}">${escapeHtml(r.genderPref || 'Any')}</span>
+                  ${r.occasion ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600">${escapeHtml(r.occasion)}</span>` : ''}
+                  ${timeStatus.isLateWindow ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Departing in ${timeStatus.minsLeft}m</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${isAdminUser() ? `<button onclick="deleteRide('${r.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
+                  ${!isHost ? `<button onclick="openReportModal('ride', '${r.id}', '${escapeHtml(r.hostName)}', '${r.hostUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
+                </div>
+              </div>
+
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(routeHeading)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${formatDateShort(r.date)} • ${formatTime12(r.time)}${r.carrier ? ` • ${escapeHtml(r.carrier)}` : ''}</p>
+                </div>
+                <div class="text-right shrink-0 tabular-nums">
+                  <p class="text-base font-bold text-slate-900 leading-none">₹${perSeat}</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">per seat • ${openSeats}/${totalSeats} open</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                <span>Host: <strong class="text-slate-800">${escapeHtml(r.hostName)}</strong> (${escapeHtml(r.hostReg)} • ${escapeHtml(r.hostBlock)})</span>
+                ${r.luggage ? `<span>• ${escapeHtml(r.luggage)}</span>` : ''}
+              </div>
+
+              ${r.note ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">${escapeHtml(r.note)}</p>` : ''}
+              ${boardedHtml}
+            </div>
+
+            <div>${actionHtml}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openLateJoinEmailModalById(rideId) {
+      const r = rides.find(x => x.id === rideId);
+      if (r) openLateJoinEmailModal(r);
+    }
+
+    async function claimRideSeat(rideId) {
       if (!state.isLoggedIn) return openAuthModal();
       const r = rides.find(x => x.id === rideId);
       if (!r) return;
+      const status = getRideTimeStatus(r);
+      if (status.isExpired) return showToast('This ride has already departed.');
+      if (status.isLateWindow) return requestRideJoin(rideId, true);
 
-      const timeStatus = getRideTimeStatus(r);
-      if (timeStatus.isExpired) {
-        showToast('This ride has already passed its scheduled departure time.');
-        cleanupExpiredTrips();
-        renderRides();
-        return;
-      }
+      const riderObj = {
+        uid: state.userUid,
+        name: state.userName,
+        reg: state.userReg,
+        block: state.userBlock,
+        gender: state.userGender,
+        phone: state.userPhone,
+        email: state.userEmail
+      };
 
-      const ref = firebaseDb.collection('rides').doc(rideId);
-      if (r.joinMode === 'instant' && !timeStatus.isLateWindow) {
-        try {
-          await ref.update({
-            filledSeats: firebase.firestore.FieldValue.increment(1),
-            joinedUids: firebase.firestore.FieldValue.arrayUnion(state.userUid)
-          });
-          showToast('Seat confirmed. You can now contact the host.');
-          triggerConfetti();
-        } catch (err) {
-          console.error(err);
-          showToast('Could not claim seat.');
-        }
-      } else {
-        const reqObj = {
-          uid: state.userUid,
-          name: state.userName,
-          reg: state.userReg,
-          block: state.userBlock,
-          gender: state.userGender,
-          phone: state.userPhone,
-          email: state.userEmail,
-          isLateRequest: timeStatus.isLateWindow
-        };
-        try {
-          await ref.update({
-            pendingRequests: firebase.firestore.FieldValue.arrayUnion(reqObj)
-          });
-          triggerConfetti();
-          if (timeStatus.isLateWindow) {
-            showToast('Late-join request saved! Email the host to approve on web 📧');
-            openLateJoinEmailModal(r);
-          } else {
-            showToast('Join request sent to host! ⏳');
-          }
-        } catch (err) {
-          console.error(err);
-          showToast('Could not send request.');
-        }
+      try {
+        await firebaseDb.collection('rides').doc(rideId).update({
+          riders: firebase.firestore.FieldValue.arrayUnion(riderObj)
+        });
+        showToast('Seat claimed! You can now see everyone boarded on this cab.');
+        triggerConfetti();
+      } catch (err) {
+        console.error(err);
+        showToast('Could not claim seat.');
       }
     }
 
-    async function handleJoinRequest(rideId, reqUid, approve) {
+    async function requestRideJoin(rideId, isLate) {
+      if (!state.isLoggedIn) return openAuthModal();
       const r = rides.find(x => x.id === rideId);
       if (!r) return;
-      if (approve && (r.filledSeats || 1) >= (r.totalSeats || 4)) {
-        showToast('This cab is already full.');
-        return;
-      }
-      const updatedPending = (r.pendingRequests || []).filter(p => p.uid !== reqUid);
-      const ref = firebaseDb.collection('rides').doc(rideId);
+      if (getRideTimeStatus(r).isExpired) return showToast('This ride has already departed.');
+
+      const reqObj = {
+        uid: state.userUid,
+        name: state.userName,
+        reg: state.userReg,
+        block: state.userBlock,
+        gender: state.userGender,
+        phone: state.userPhone,
+        email: state.userEmail,
+        isLate: Boolean(isLate),
+        requestedAt: Date.now()
+      };
+
       try {
-        if (approve) {
-          await ref.update({
-            pendingRequests: updatedPending,
-            filledSeats: firebase.firestore.FieldValue.increment(1),
-            joinedUids: firebase.firestore.FieldValue.arrayUnion(reqUid)
+        await firebaseDb.collection('rides').doc(rideId).update({
+          requests: firebase.firestore.FieldValue.arrayUnion(reqObj)
+        });
+        triggerConfetti();
+        if (isLate) {
+          openLateJoinEmailModal(r);
+        } else {
+          showToast('Seat request sent to host.');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Could not send request.');
+      }
+    }
+
+    async function handleJoinRequest(rideId, reqUid, decision) {
+      const r = rides.find(x => x.id === rideId);
+      if (!r) return;
+      const requestsArr = Array.isArray(r.requests) ? r.requests : [];
+      const target = requestsArr.find(x => x.uid === reqUid);
+      if (!target) return;
+
+      const remainingReqs = requestsArr.filter(x => x.uid !== reqUid);
+      const routeHeading = r.direction === 'leaving'
+        ? `VITC (${r.pickup}) → ${r.hub}`
+        : `${r.hub} → VITC (${r.pickup})`;
+
+      try {
+        if (decision === 'approve') {
+          const riderObj = {
+            uid: target.uid,
+            name: target.name,
+            reg: target.reg,
+            block: target.block,
+            gender: target.gender,
+            phone: target.phone || '',
+            email: target.email || ''
+          };
+          await firebaseDb.collection('rides').doc(rideId).update({
+            requests: remainingReqs,
+            riders: firebase.firestore.FieldValue.arrayUnion(riderObj)
           });
-          showToast('Rider approved! Seat confirmed ✅');
+          showToast(`${target.name} approved and added to the cab!`);
           triggerConfetti();
         } else {
-          const routeLabel = r.direction === 'leaving'
-            ? `CabPool: VITC (${r.pickup}) → ${r.hub}`
-            : `CabPool: ${r.hub} → VITC (${r.pickup})`;
           const declineNotice = {
             id: `ride_${rideId}_${reqUid}_${Date.now()}`,
             uid: reqUid,
             byName: state.userName,
             byReg: state.userReg,
-            context: `${routeLabel} (${formatDateShort(r.date)}, ${formatTime12(r.time)})`,
+            context: `CabPool: ${routeHeading} (${formatDateShort(r.date)} ${formatTime12(r.time)})`,
             at: Date.now()
           };
-          await ref.update({
-            pendingRequests: updatedPending,
+          await firebaseDb.collection('rides').doc(rideId).update({
+            requests: remainingReqs,
             declinedNotices: firebase.firestore.FieldValue.arrayUnion(declineNotice)
           });
           showToast('Request declined.');
@@ -2678,25 +2953,40 @@
       }
     }
 
+    function leaveRide(rideId) {
+      const r = rides.find(x => x.id === rideId);
+      if (!r) return;
+      openConfirmModal('Leave this cab and release your seat?', async () => {
+        try {
+          const updatedRiders = (r.riders || []).filter(x => x.uid !== state.userUid);
+          await firebaseDb.collection('rides').doc(rideId).update({ riders: updatedRiders });
+          showToast('You have left the ride.');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not leave ride.');
+        }
+      });
+    }
+
     function deleteRide(rideId, isSelf) {
-      openConfirmModal(isSelf ? 'Delete your cab ride listing?' : 'Admin: Permanently remove this cab ride?', async () => {
+      openConfirmModal(isSelf ? 'Delete your CabPool ride?' : 'Admin: Permanently remove this ride?', async () => {
         try {
           await firebaseDb.collection('rides').doc(rideId).delete();
           showToast('Ride removed.');
         } catch (err) {
           console.error(err);
-          showToast('Could not delete ride.');
+          showToast('Could not remove ride.');
         }
       });
     }
 
-    // -------------------- TRAIN & FLIGHT TRAVEL BUDDY --------------------
+    // -------------------- TRAIN & FLIGHT BUDDY --------------------
     function setBuddyDirection(dir) {
       state.buddyDirection = dir;
       const lBtn = document.getElementById('buddyDirLeavingBtn');
       const rBtn = document.getElementById('buddyDirReturningBtn');
       const activeCls = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-xs';
-      const idleCls = 'py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-500';
+      const idleCls = 'py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-500 hover:text-slate-700';
       if (lBtn) lBtn.className = dir === 'leaving' ? activeCls : idleCls;
       if (rBtn) rBtn.className = dir === 'returning' ? activeCls : idleCls;
       renderBuddies();
@@ -2705,12 +2995,10 @@
     function setBuddyGenderFilter(g) { state.buddyGenderFilter = g; renderFilterChips(); renderBuddies(); }
     function applyBuddyFilters() { renderBuddies(); }
 
-    function selectBuddyQuickCarrier(code) {
+    function quickSelectBuddyCarrier(carrier) {
       const inp = document.getElementById('buddyCarrierInput');
-      if (inp) {
-        inp.value = inp.value.trim().toUpperCase() === code ? '' : code;
-        renderBuddies();
-      }
+      if (inp) inp.value = carrier;
+      renderBuddies();
     }
 
     function renderBuddies() {
@@ -2719,50 +3007,52 @@
       const quickChips = document.getElementById('buddyQuickChips');
       if (!list) return;
 
-      const query = (document.getElementById('buddyCarrierInput')?.value || '').trim();
-      const normQuery = normalizeCarrier(query);
+      const qCarrier = normalizeCarrier(document.getElementById('buddyCarrierInput')?.value || '');
       const modeVal = document.getElementById('buddyModeFilter')?.value || 'all';
       const dateVal = document.getElementById('buddyDateFilter')?.value || '';
+      const now = Date.now();
 
       const activePool = buddies.filter(b => {
-        const tripMs = getScheduledTimestampMs(b.date, b.time);
-        return (!tripMs || tripMs > Date.now()) && b.direction === state.buddyDirection;
+        const ms = getScheduledTimestampMs(b.date, b.time);
+        return (!ms || ms > now) && b.direction === state.buddyDirection;
       });
 
       if (quickChips) {
-        const uniqueCarriers = [...new Set(activePool.map(b => b.carrierNumber).filter(Boolean))].slice(0, 8);
-        quickChips.innerHTML = uniqueCarriers.length
-          ? uniqueCarriers.map(c => `<button onclick="selectBuddyQuickCarrier('${escapeHtml(c)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">${escapeHtml(c)}</button>`).join('')
-          : '<span class="text-[11px] text-slate-400">No active carriers</span>';
+        const carriers = [...new Set(activePool.map(b => b.carrierNumber).filter(Boolean))].slice(0, 8);
+        quickChips.innerHTML = carriers.length > 0
+          ? carriers.map(c => `<button onclick="quickSelectBuddyCarrier('${escapeHtml(c)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">${escapeHtml(c)}</button>`).join('')
+          : `<span class="text-[11px] text-slate-400">No active carriers yet</span>`;
       }
 
       const filtered = activePool.filter(b => {
         if (state.buddyGenderFilter !== 'All' && b.genderPref !== state.buddyGenderFilter) return false;
         if (modeVal !== 'all' && b.mode !== modeVal) return false;
         if (dateVal && b.date !== dateVal) return false;
-        if (query) {
-          const normC = normalizeCarrier(b.carrierNumber);
-          const blob = `${b.carrierNumber} ${b.carrierName} ${b.route} ${b.hub}`.toLowerCase();
-          if (!normC.includes(normQuery) && !blob.includes(query.toLowerCase())) return false;
+        if (qCarrier) {
+          const hay = normalizeCarrier(`${b.carrierNumber} ${b.carrierName} ${b.route}`);
+          if (!hay.includes(qCarrier)) return false;
         }
         return true;
       });
 
-      const groups = {};
+      const groups = new Map();
       filtered.forEach(b => {
         const key = `${normalizeCarrier(b.carrierNumber)}_${b.date}`;
-        if (!groups[key]) groups[key] = { meta: b, travelers: [] };
-        groups[key].travelers.push(b);
+        if (!groups.has(key)) groups.set(key, { meta: b, travelers: [] });
+        groups.get(key).travelers.push(b);
       });
-      const groupList = Object.values(groups).sort((a, b) => (getScheduledTimestampMs(a.meta.date, a.meta.time) || 0) - (getScheduledTimestampMs(b.meta.date, b.meta.time) || 0));
+
+      const groupList = Array.from(groups.values()).sort((a, b) =>
+        (getScheduledTimestampMs(a.meta.date, a.meta.time) || 0) - (getScheduledTimestampMs(b.meta.date, b.meta.time) || 0)
+      );
 
       if (banner) {
         banner.innerHTML = `
           <div>
-            <p class="text-xs font-semibold text-blue-900">${filtered.length} student${filtered.length === 1 ? '' : 's'} across ${groupList.length} carrier${groupList.length === 1 ? '' : 's'}</p>
+            <p class="text-xs sm:text-sm font-semibold text-blue-900">${filtered.length} student${filtered.length === 1 ? '' : 's'} across ${groupList.length} carrier${groupList.length === 1 ? '' : 's'}</p>
             <p class="text-[11px] text-blue-700">Travelers on the same Train/Flight number and date are grouped automatically.</p>
           </div>
-          <button onclick="openBuddyModal()" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold">Add Your Trip</button>
+          <button onclick="openBuddyModal()" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold shrink-0">Add Your Trip</button>
         `;
       }
 
@@ -2773,8 +3063,8 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
             </div>
             <h3 class="text-sm font-bold text-slate-900">No matching train or flight trips</h3>
-            <p class="text-xs text-slate-500 max-w-xs mx-auto">Post your carrier number so other VITC students on the same journey can coordinate.</p>
-            <button onclick="openBuddyModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post Trip</button>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Post your train or flight number to automatically match with VITC students traveling with you.</p>
+            <button onclick="openBuddyModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post Your Trip</button>
           </div>
         `;
         return;
@@ -2782,6 +3072,8 @@
 
       list.innerHTML = groupList.map(g => {
         const m = g.meta;
+        const alreadyOnThisCarrier = state.isLoggedIn && g.travelers.some(t => t.studentUid === state.userUid);
+        const carrierJoinLabel = m.mode === 'flight' ? "I'm on this Flight" : "I'm on this Train";
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -2792,44 +3084,49 @@
                 </div>
                 <p class="text-xs text-slate-500 mt-1 tabular-nums">${escapeHtml(m.route)} • ${escapeHtml(m.hub)} • ${formatDateShort(m.date)} at ${formatTime12(m.time)}</p>
               </div>
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">${g.travelers.length} student${g.travelers.length === 1 ? '' : 's'}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">${g.travelers.length} student${g.travelers.length === 1 ? '' : 's'}</span>
+                ${alreadyOnThisCarrier
+                  ? `<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">✓ You're on this ${m.mode === 'flight' ? 'Flight' : 'Train'}</span>`
+                  : `<button onclick="openJoinSameCarrierModal('${m.id}')" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold whitespace-nowrap">+ ${carrierJoinLabel}</button>`
+                }
+              </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="divide-y divide-slate-100">
               ${g.travelers.map(t => {
                 const isSelf = state.isLoggedIn && t.studentUid === state.userUid;
                 const genderLocked = state.isLoggedIn && (
                   (t.genderPref === 'Girls Only' && state.userGender !== 'female') ||
                   (t.genderPref === 'Boys Only' && state.userGender !== 'male')
                 );
-                const waText = encodeURIComponent(`Hi ${t.studentName}, we are both on ${t.carrierNumber} (${t.carrierName}) on ${formatDateShort(t.date)}. I am ${state.userName} (${state.userReg}, ${state.userBlock}).`);
+                const seatInfo = [t.seatNumber, t.seatLocation].filter(Boolean).join(' • ');
+                const waText = encodeURIComponent(`Hi ${t.studentName}, I'm also on ${t.carrierNumber} (${t.carrierName}) on ${formatDateShort(t.date)}! I'm ${state.userName} (${state.userReg}, ${state.userBlock}) from VITC CabPool.`);
                 let contactBtn = '';
                 if (!state.isLoggedIn) {
-                  contactBtn = `<button onclick="openAuthModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold">Sign In</button>`;
+                  contactBtn = `<button onclick="openAuthModal()" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold">Sign In</button>`;
                 } else if (isSelf) {
-                  contactBtn = `<button onclick="deleteBuddy('${t.id}', true)" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Remove</button>`;
+                  contactBtn = `<button onclick="deleteBuddy('${t.id}', true)" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Delete</button>`;
                 } else if (genderLocked) {
-                  contactBtn = `<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-400 text-[10px] font-semibold">${escapeHtml(t.genderPref)}</span>`;
+                  contactBtn = `<span class="text-[11px] text-slate-400 font-medium">${escapeHtml(t.genderPref)}</span>`;
                 } else if (t.studentPhone) {
-                  contactBtn = `<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">WhatsApp</a>`;
+                  contactBtn = `<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`;
                 } else {
-                  contactBtn = `<a href="mailto:${encodeURIComponent(t.studentEmail || '')}?subject=${encodeURIComponent('Same Trip: ' + t.carrierNumber)}" class="px-2.5 py-1.5 rounded-lg btn-primary text-[11px] font-semibold">Email</a>`;
+                  contactBtn = `<a href="mailto:${encodeURIComponent(t.studentEmail || '')}?subject=${encodeURIComponent('VITC Travel Buddy: ' + t.carrierNumber)}" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">Email</a>`;
                 }
-
                 return `
-                  <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between gap-2">
+                  <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div class="min-w-0">
-                      <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(t.studentName)}</p>
-                      <p class="text-[11px] text-slate-500 truncate">${escapeHtml(t.studentReg)} • ${escapeHtml(t.studentBlock)}</p>
-                      <div class="flex flex-wrap gap-1 mt-1.5">
-                        <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-medium text-slate-600">${escapeHtml(t.genderPref || 'Any')}</span>
-                        ${t.seatNumber ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">Seat ${escapeHtml(t.seatNumber)}${t.seatLocation ? ' • ' + escapeHtml(t.seatLocation) : ''}</span>` : ''}
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <p class="text-xs font-semibold text-slate-900">${escapeHtml(t.studentName)}</p>
+                        <span class="text-[11px] text-slate-500">(${escapeHtml(t.studentReg)} • ${escapeHtml(t.studentBlock)})</span>
+                        ${seatInfo ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(seatInfo)}</span>` : ''}
                       </div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
+                    <div class="flex items-center gap-1.5 shrink-0">
                       ${contactBtn}
-                      ${isAdminUser() ? `<button onclick="deleteBuddy('${t.id}', false)" class="px-2 py-1.5 rounded-lg bg-rose-600 text-white text-[10px] font-semibold">Del</button>` : ''}
-                      ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeHtml(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-rose-700 text-[10px] font-medium">Report</button>` : ''}
+                      ${isAdminUser() ? `<button onclick="deleteBuddy('${t.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
+                      ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeHtml(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
                     </div>
                   </div>
                 `;
@@ -2849,6 +3146,27 @@
       const dEl = document.getElementById('buddyDate');
       if (dEl && !dEl.value) dEl.value = getTodayDateString();
       document.getElementById('buddyModal').classList.remove('hidden');
+    }
+
+    function openJoinSameCarrierModal(sampleBuddyId) {
+      if (!state.isLoggedIn) {
+        showToast('Sign in with @vitstudent.ac.in to join this carrier roster.');
+        return openAuthModal();
+      }
+      const sample = buddies.find(b => b.id === sampleBuddyId);
+      openBuddyModal();
+      if (!sample) return;
+      document.getElementById('buddyMode').value = sample.mode || 'train';
+      document.getElementById('buddyDirection').value = sample.direction || 'leaving';
+      document.getElementById('buddyCarrierNumber').value = sample.carrierNumber || '';
+      document.getElementById('buddyCarrierName').value = sample.carrierName || '';
+      document.getElementById('buddyRoute').value = sample.route || '';
+      document.getElementById('buddyHub').value = sample.hub || 'MGR Central';
+      document.getElementById('buddyDate').value = sample.date || getTodayDateString();
+      document.getElementById('buddyTime').value = sample.time || '';
+      document.getElementById('buddySeatNumber').value = '';
+      document.getElementById('buddySeatLocation').value = '';
+      showToast(`Pre-filled ${sample.carrierNumber} — add your seat (optional) & submit!`);
     }
 
     function closeBuddyModal() {
@@ -2876,7 +3194,7 @@
         hub: document.getElementById('buddyHub').value,
         date: tripDate,
         time: tripTime,
-        genderPref: document.getElementById('buddyGenderPref').value,
+        genderPref: document.getElementById('buddyGenderPref').value || 'Any',
         seatNumber: document.getElementById('buddySeatNumber').value.trim().toUpperCase(),
         seatLocation: document.getElementById('buddySeatLocation').value,
         studentUid: state.userUid,
@@ -2894,16 +3212,16 @@
         document.getElementById('buddyForm').reset();
         closeBuddyModal();
         setBuddyDirection(newBuddy.direction);
-        showToast('Trip added to carrier roster.');
+        showToast('Added to carrier roster!');
         triggerConfetti();
       } catch (err) {
         console.error(err);
-        showToast('Could not save trip.');
+        showToast('Could not post trip.');
       }
     }
 
     function deleteBuddy(buddyId, isSelf) {
-      openConfirmModal(isSelf ? 'Remove your trip listing?' : 'Admin: Permanently remove this trip?', async () => {
+      openConfirmModal(isSelf ? 'Remove your trip from the roster?' : 'Admin: Permanently remove this trip?', async () => {
         try {
           await firebaseDb.collection('buddies').doc(buddyId).delete();
           showToast('Trip removed.');
@@ -3123,29 +3441,32 @@
       }
     }
 
-    async function respondPartnerRequest(partnerId, reqUid, status) {
+    async function respondPartnerRequest(partnerId, reqUid, decision) {
       const p = partners.find(x => x.id === partnerId);
       if (!p) return;
-      const updated = (p.meetupRequests || []).map(r => r.uid === reqUid ? { ...r, status } : r).filter(r => r.status !== 'declined');
+      const reqs = Array.isArray(p.meetupRequests) ? p.meetupRequests : [];
+
       try {
-        if (status === 'declined') {
+        if (decision === 'accepted') {
+          const updated = reqs.map(r => r.uid === reqUid ? { ...r, status: 'accepted' } : r);
+          await firebaseDb.collection('partners').doc(partnerId).update({ meetupRequests: updated });
+          showToast('Meetup accepted! Chat unlocked.');
+          triggerConfetti();
+        } else {
+          const updated = reqs.filter(r => r.uid !== reqUid);
           const declineNotice = {
             id: `partner_${partnerId}_${reqUid}_${Date.now()}`,
             uid: reqUid,
             byName: state.userName,
             byReg: state.userReg,
-            context: `Campus Crew: ${p.activity} @ ${p.spot}`,
+            context: `Campus Crew: ${p.activity} at ${p.spot}`,
             at: Date.now()
           };
           await firebaseDb.collection('partners').doc(partnerId).update({
             meetupRequests: updated,
             declinedNotices: firebase.firestore.FieldValue.arrayUnion(declineNotice)
           });
-          showToast('Request declined.');
-        } else {
-          await firebaseDb.collection('partners').doc(partnerId).update({ meetupRequests: updated });
-          showToast('Meetup accepted! Chat unlocked 💬');
-          triggerConfetti();
+          showToast('Meetup request declined.');
         }
       } catch (err) {
         console.error(err);
@@ -3266,25 +3587,27 @@
     }
 
     function renderPartnerChatMessages() {
-      if (!activeChatContext) return;
-      const p = partners.find(x => x.id === activeChatContext.partnerId);
       const box = document.getElementById('partnerChatMessages');
-      if (!p || !box) return;
+      if (!box || !activeChatContext) return;
+      const p = partners.find(x => x.id === activeChatContext.partnerId);
+      const allMsgs = Array.isArray(p?.chatMessages) ? p.chatMessages : [];
+      const threadMsgs = allMsgs
+        .filter(m => m.threadUid === activeChatContext.requesterUid)
+        .sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
 
-      const msgs = (p.chatMessages || []).filter(m => m.threadUid === activeChatContext.requesterUid);
-      if (msgs.length === 0) {
-        box.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">You matched. Send a message below to coordinate your meetup.</div>`;
+      if (threadMsgs.length === 0) {
+        box.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">You're matched! Send a message to coordinate your meetup spot.</div>`;
         return;
       }
 
-      box.innerHTML = msgs.map(m => {
-        const mine = m.senderUid === state.userUid;
+      box.innerHTML = threadMsgs.map(m => {
+        const isMe = m.senderUid === state.userUid;
         return `
-          <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[80%] rounded-xl px-3.5 py-2 text-xs ${mine ? 'bg-blue-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'}">
-              <p class="leading-relaxed">${escapeHtml(m.text)}</p>
-              <p class="text-[10px] mt-1 ${mine ? 'text-blue-100' : 'text-slate-400'}">${escapeHtml(m.senderName.split(' ')[0])} • ${escapeHtml(m.timeLabel || '')}</p>
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <div class="max-w-[82%] px-3 py-2 rounded-xl text-xs ${isMe ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-800'}">
+              <p class="leading-relaxed break-words">${escapeHtml(m.text)}</p>
             </div>
+            <span class="text-[10px] text-slate-400 mt-0.5 px-1">${escapeHtml(m.timeLabel || '')}</span>
           </div>
         `;
       }).join('');
