@@ -2951,7 +2951,7 @@
             : 'bg-slate-100 text-slate-600 border-slate-200';
 
         // Boarded Co-Riders Roster:
-        // Everyone can see names/usernames/blocks, while WhatsApp & Email unlock ONLY if boarded on this cab (or Admin)
+        // Everyone can see names/usernames/blocks, while WhatsApp & Email unlock STRICTLY if boarded on this cab
         const allBoarded = [
           {
             uid: r.hostUid,
@@ -2964,17 +2964,15 @@
           },
           ...ridersArr.map(m => ({ ...m, isHostMember: false }))
         ];
-        const canContactCab = isHost || isJoined || isEffectiveAdminView();
+        const canContactCab = isHost || isJoined;
         const boardedHtml = `
           <div class="rounded-xl ${canContactCab ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'} border p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[11px] font-bold ${canContactCab ? 'text-emerald-900' : 'text-slate-800'}">Boarded on this Cab (${allBoarded.length}/${totalSeats})</p>
               <span class="text-[10px] font-semibold ${canContactCab ? 'text-emerald-700' : 'text-slate-500'}">${
-                isEffectiveAdminView() && !isHost && !isJoined
-                  ? 'Admin View'
-                  : canContactCab
-                    ? 'Contact Unlocked'
-                    : 'Join cab to WhatsApp / Email'
+                canContactCab
+                  ? 'Contact Unlocked'
+                  : 'Board cab to WhatsApp / Email'
               }</span>
             </div>
             <div class="space-y-1.5">
@@ -3060,7 +3058,6 @@
           actionHtml = `
             <div class="space-y-1.5">
               <div class="w-full py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Join request sent — awaiting host approval</div>
-              ${timeStatus.isLateWindow ? `<button onclick="openLateJoinEmailModalById('${r.id}')" class="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Re-open Host Email</button>` : ''}
             </div>
           `;
         } else if (openSeats <= 0) {
@@ -3070,7 +3067,7 @@
         } else if (timeStatus.isLateWindow) {
           actionHtml = `
             <button onclick="requestRideJoin('${r.id}', true)" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
-              Request Late Join (Email Host)
+              Request Late Join (Host Approval)
             </button>
           `;
         } else if (r.joinMode === 'request') {
@@ -3180,9 +3177,9 @@
         });
         triggerConfetti();
         if (isLate) {
-          openLateJoinEmailModal(r);
+          showToast('Late-join request sent! Contact unlocks once the host approves you.');
         } else {
-          showToast('Seat request sent to host.');
+          showToast('Seat request sent! Contact unlocks once the host approves you.');
         }
       } catch (err) {
         console.error(err);
@@ -3369,9 +3366,10 @@
       list.innerHTML = groupList.map(g => {
         const m = g.meta;
         const alreadyOnThisCarrier = state.isLoggedIn && myCarrierKeys.has(g.key);
-        const canSeePrivateAndContact = alreadyOnThisCarrier || isEffectiveAdminView();
+        const canContactCarrier = alreadyOnThisCarrier;
+        const canSeePrivate = alreadyOnThisCarrier || isEffectiveAdminView();
         const carrierJoinLabel = m.mode === 'flight' ? "I'm on this Flight" : "I'm on this Train";
-        const visibleTravelers = canSeePrivateAndContact
+        const visibleTravelers = canSeePrivate
           ? g.travelers
           : g.travelers.filter(t => (t.visibility || 'public') !== 'private' || (state.isLoggedIn && t.studentUid === state.userUid));
         const hiddenPrivateCount = g.travelers.length - visibleTravelers.length;
@@ -3418,8 +3416,8 @@
                   `;
                 } else if (genderLocked) {
                   contactBtn = `<span class="text-[11px] text-slate-400 font-medium">${escapeHtml(t.genderPref)}</span>`;
-                } else if (!canSeePrivateAndContact) {
-                  contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Join ${m.mode === 'flight' ? 'flight' : 'train'} to WhatsApp / Email</span>`;
+                } else if (!canContactCarrier) {
+                  contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Board ${m.mode === 'flight' ? 'flight' : 'train'} to WhatsApp / Email</span>`;
                 } else {
                   const actionBtns = [];
                   if (t.studentPhone) {
