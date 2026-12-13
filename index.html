@@ -1094,9 +1094,9 @@
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Luggage Space</label>
             <select id="rideLuggage" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="1 Check-in + Backpack">1 Check-in + Backpack</option>
-              <option value="Light / Backpack Only">Light / Backpack Only</option>
-              <option value="Heavy / 2+ Suitcases">Heavy / 2+ Suitcases</option>
+              <option value="1 Large + 1 Cabin">1 Large + 1 Cabin</option>
+              <option value="Cabin Bags Only">Cabin Bags Only</option>
+              <option value="Extra Trunk (SUV)">Extra Trunk (SUV)</option>
             </select>
           </div>
           <div>
@@ -1106,8 +1106,8 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Note (Optional)</label>
-          <textarea id="rideNote" rows="2" placeholder="e.g. Leaving right after FAT exam, AC Sedan booked." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pickup / Co-Rider Note (Optional)</label>
+          <textarea id="rideNote" rows="2" placeholder="e.g. Meeting at Main Gate 10 mins early." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
 
         <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
@@ -1209,13 +1209,20 @@
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <label for="buddyVisibility" class="block text-[11px] font-semibold text-slate-600">Profile Visibility on This Train / Flight *</label>
-          <select id="buddyVisibility" class="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="public" selected>Public — Show my name to all VITC website users</option>
-            <option value="private">Private — Show my details ONLY to students boarded on this train/flight</option>
-          </select>
-          <p class="text-[10px] text-slate-500 leading-relaxed">Private travelers are still included in the total student count, while keeping their identity hidden from anyone not on this exact carrier.</p>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <label class="block text-[11px] font-semibold text-slate-600">Profile Visibility on This Train / Flight *</label>
+          <input type="hidden" id="buddyVisibility" value="public" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="buddyVisPublicBtn" onclick="selectBuddyVisibility('public')" class="py-2 px-2.5 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700 text-xs font-semibold text-left transition-colors">
+              <span class="block">Public</span>
+              <span class="block text-[10px] font-normal opacity-80 mt-0.5">Visible to all VITC users</span>
+            </button>
+            <button type="button" id="buddyVisPrivateBtn" onclick="selectBuddyVisibility('private')" class="py-2 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold text-left transition-colors">
+              <span class="block">Private</span>
+              <span class="block text-[10px] font-normal opacity-80 mt-0.5">Only co-travelers on this trip</span>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-500 leading-relaxed">Private travelers are still counted in the total number of students boarding, while keeping their name &amp; details hidden from anyone not on this exact train/flight.</p>
         </div>
 
         <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
@@ -1495,7 +1502,7 @@
   <script>
     // -------------------- FIREBASE CONFIG (vitcc-cabpool) --------------------
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDS3XibiIDBYJF4hmj4tcVOqCymE1C2dxs",
+      apiKey: "__FIREBASE_API_KEY__",
       authDomain: "vitcc-cabpool.firebaseapp.com",
       projectId: "vitcc-cabpool",
       storageBucket: "vitcc-cabpool.firebasestorage.app",
@@ -1579,12 +1586,29 @@
       userBlock: '',
       userPhone: '',
       genderLocked: false,
-      pendingAuthGender: ''
+      pendingAuthGender: '',
+      adminStudentPreview: false
     };
 
     // -------------------- CORE HELPERS --------------------
     function isAdminUser() {
       return state.isLoggedIn && ADMIN_EMAILS.includes((state.userEmail || '').toLowerCase());
+    }
+
+    // Effective admin view for feed visibility/contact checks (allows Admin to preview Student View)
+    function isEffectiveAdminView() {
+      return isAdminUser() && !state.adminStudentPreview;
+    }
+
+    function toggleAdminStudentPreview() {
+      if (!isAdminUser()) return;
+      state.adminStudentPreview = !state.adminStudentPreview;
+      updateAuthUI();
+      renderRides();
+      renderBuddies();
+      showToast(state.adminStudentPreview
+        ? 'Student Preview ON — seeing privacy & contact locks as a normal student.'
+        : 'Admin View ON — full visibility restored.');
     }
 
     function escapeHtml(str) {
@@ -2407,9 +2431,13 @@
       if (state.isLoggedIn) {
         btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border bg-emerald-50 text-emerald-700 border-emerald-200';
         btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span class="max-w-[96px] truncate">${escapeHtml(state.userName.split(' ')[0])}</span>`;
+        const adminPreviewToggle = isAdminUser()
+          ? `<button onclick="toggleAdminStudentPreview()" class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors ${state.adminStudentPreview ? 'bg-blue-600 text-white border-blue-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">${state.adminStudentPreview ? 'Viewing as Student (Exit)' : 'Preview as Student'}</button>`
+          : '';
         banner.innerHTML = `
-          <span class="text-slate-600 truncate">Signed in as <strong class="text-slate-900">${escapeHtml(state.userName)}</strong> <span class="text-slate-400">•</span> ${escapeHtml(state.userReg)} <span class="text-slate-400">•</span> ${escapeHtml(state.userBlock)}</span>
-          <div class="flex items-center gap-3 shrink-0 ml-2">
+          <span class="text-slate-600 truncate">Signed in as <strong class="text-slate-900">${escapeHtml(state.userName)}</strong> <span class="text-slate-400">•</span> @${escapeHtml(state.userReg)} <span class="text-slate-400">•</span> ${escapeHtml(state.userBlock)}</span>
+          <div class="flex items-center gap-2.5 shrink-0 ml-2">
+            ${adminPreviewToggle}
             <button onclick="openOnboardingGuide(0)" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">Guide</button>
             <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline">Account</button>
           </div>
@@ -2884,61 +2912,73 @@
           : r.genderPref === 'Boys Only'
             ? 'bg-sky-50 text-sky-700 border-sky-200'
             : 'bg-slate-100 text-slate-600 border-slate-200';
-        // Boarded Co-Riders Roster (visible to host, joined riders, and Admin)
-        let boardedHtml = '';
-        if (isHost || isJoined || isAdminUser()) {
-          const allBoarded = [
-            {
-              uid: r.hostUid,
-              name: r.hostName,
-              reg: r.hostReg,
-              block: r.hostBlock,
-              phone: r.hostPhone,
-              email: r.hostEmail,
-              isHostMember: true
-            },
-            ...ridersArr.map(m => ({ ...m, isHostMember: false }))
-          ];
-          const canContactCab = isHost || isJoined || isAdminUser();
-          boardedHtml = `
-            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-[11px] font-bold text-emerald-900">Boarded on this Cab (${allBoarded.length}/${totalSeats})</p>
-                <span class="text-[10px] font-semibold text-emerald-700">${isAdminUser() && !isHost && !isJoined ? 'Admin View' : 'Verified VITC Roster'}</span>
-              </div>
-              <div class="space-y-1.5">
-                ${allBoarded.map(member => {
-                  const isMe = member.uid === state.userUid;
-                  const waMsg = encodeURIComponent(`Hi ${member.name}, we are on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}). I'm ${state.userName} (${state.userReg}, ${state.userBlock}).`);
-                  let contactLink = '';
-                  if (!isMe && canContactCab) {
-                    if (member.phone) {
-                      contactLink = `<a href="https://wa.me/91${member.phone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors">WhatsApp</a>`;
-                    } else if (member.email) {
-                      contactLink = `<a href="mailto:${encodeURIComponent(member.email)}?subject=${encodeURIComponent('VITC CabPool: ' + routeHeading)}" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold transition-colors">Email</a>`;
-                    }
-                  }
-                  return `
-                    <div class="flex items-center justify-between gap-2 bg-white/90 border border-emerald-200/70 rounded-lg px-2.5 py-1.5">
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="text-[11px] font-semibold text-slate-900 truncate">${escapeHtml(member.name)}</span>
-                          ${member.isHostMember
-                            ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold uppercase">Host</span>`
-                            : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">Boarded</span>`
-                          }
-                          ${isMe ? `<span class="text-[10px] font-semibold text-slate-500">(You)</span>` : ''}
-                        </div>
-                        <p class="text-[10px] text-slate-500 truncate">${escapeHtml(member.reg || '')} • ${escapeHtml(member.block || '')}</p>
-                      </div>
-                      <div class="shrink-0">${contactLink}</div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+
+        // Boarded Co-Riders Roster:
+        // Everyone can see names/usernames/blocks, while WhatsApp & Email unlock ONLY if boarded on this cab (or Admin)
+        const allBoarded = [
+          {
+            uid: r.hostUid,
+            name: r.hostName,
+            reg: r.hostReg,
+            block: r.hostBlock,
+            phone: r.hostPhone,
+            email: r.hostEmail,
+            isHostMember: true
+          },
+          ...ridersArr.map(m => ({ ...m, isHostMember: false }))
+        ];
+        const canContactCab = isHost || isJoined || isEffectiveAdminView();
+        const boardedHtml = `
+          <div class="rounded-xl ${canContactCab ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'} border p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] font-bold ${canContactCab ? 'text-emerald-900' : 'text-slate-800'}">Boarded on this Cab (${allBoarded.length}/${totalSeats})</p>
+              <span class="text-[10px] font-semibold ${canContactCab ? 'text-emerald-700' : 'text-slate-500'}">${
+                isEffectiveAdminView() && !isHost && !isJoined
+                  ? 'Admin View'
+                  : canContactCab
+                    ? 'Contact Unlocked'
+                    : 'Join cab to WhatsApp / Email'
+              }</span>
             </div>
-          `;
-        }
+            <div class="space-y-1.5">
+              ${allBoarded.map(member => {
+                const isMe = state.isLoggedIn && member.uid === state.userUid;
+                const waMsg = encodeURIComponent(`Hi ${member.name}, we are on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}). I'm ${state.userName} (@${state.userReg}, ${state.userBlock}).`);
+                let contactLink = '';
+                if (!isMe) {
+                  if (canContactCab) {
+                    const btns = [];
+                    if (member.phone) {
+                      btns.push(`<a href="https://wa.me/91${member.phone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors">WhatsApp</a>`);
+                    }
+                    if (member.email) {
+                      btns.push(`<a href="mailto:${encodeURIComponent(member.email)}?subject=${encodeURIComponent('VITC CabPool: ' + routeHeading)}" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold transition-colors">Email</a>`);
+                    }
+                    contactLink = `<div class="flex items-center gap-1">${btns.join('')}</div>`;
+                  } else {
+                    contactLink = `<span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-600 text-[10px] font-medium">Locked</span>`;
+                  }
+                }
+                return `
+                  <div class="flex items-center justify-between gap-2 bg-white/90 border ${canContactCab ? 'border-emerald-200/70' : 'border-slate-200/80'} rounded-lg px-2.5 py-1.5">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11px] font-semibold text-slate-900 truncate">${escapeHtml(member.name)}</span>
+                        ${member.isHostMember
+                          ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold uppercase">Host</span>`
+                          : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">Boarded</span>`
+                        }
+                        ${isMe ? `<span class="text-[10px] font-semibold text-slate-500">(You)</span>` : ''}
+                      </div>
+                      <p class="text-[10px] text-slate-500 truncate">@${escapeHtml(member.reg || '')} • ${escapeHtml(member.block || '')}</p>
+                    </div>
+                    <div class="shrink-0">${contactLink}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
 
         // Action Buttons
         let actionHtml = '';
@@ -3248,9 +3288,18 @@
       const groups = new Map();
       filtered.forEach(b => {
         const key = `${normalizeCarrier(b.carrierNumber)}_${b.date}`;
-        if (!groups.has(key)) groups.set(key, { meta: b, travelers: [] });
+        if (!groups.has(key)) groups.set(key, { key, meta: b, travelers: [] });
         groups.get(key).travelers.push(b);
       });
+
+      // Track every carrier+date the signed-in user is actually boarded on (regardless of filters)
+      const myCarrierKeys = new Set(
+        state.isLoggedIn
+          ? activePool
+              .filter(b => b.studentUid === state.userUid)
+              .map(b => `${normalizeCarrier(b.carrierNumber)}_${b.date}`)
+          : []
+      );
 
       const groupList = Array.from(groups.values()).sort((a, b) =>
         (getScheduledTimestampMs(a.meta.date, a.meta.time) || 0) - (getScheduledTimestampMs(b.meta.date, b.meta.time) || 0)
@@ -3282,8 +3331,8 @@
 
       list.innerHTML = groupList.map(g => {
         const m = g.meta;
-        const alreadyOnThisCarrier = state.isLoggedIn && g.travelers.some(t => t.studentUid === state.userUid);
-        const canSeePrivateAndContact = alreadyOnThisCarrier || isAdminUser();
+        const alreadyOnThisCarrier = state.isLoggedIn && myCarrierKeys.has(g.key);
+        const canSeePrivateAndContact = alreadyOnThisCarrier || isEffectiveAdminView();
         const carrierJoinLabel = m.mode === 'flight' ? "I'm on this Flight" : "I'm on this Train";
         const visibleTravelers = canSeePrivateAndContact
           ? g.travelers
@@ -3302,6 +3351,7 @@
               </div>
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">${g.travelers.length} student${g.travelers.length === 1 ? '' : 's'} boarding</span>
+                ${isEffectiveAdminView() && !alreadyOnThisCarrier ? `<span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Admin View</span>` : ''}
                 ${alreadyOnThisCarrier
                   ? `<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">✓ You're on this ${m.mode === 'flight' ? 'Flight' : 'Train'}</span>`
                   : `<button onclick="openJoinSameCarrierModal('${m.id}')" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold whitespace-nowrap">+ ${carrierJoinLabel}</button>`
@@ -3321,26 +3371,36 @@
                   (t.genderPref === 'Boys Only' && state.userGender !== 'male')
                 );
                 const seatInfo = [t.seatNumber, t.seatLocation].filter(Boolean).join(' • ');
-                const waText = encodeURIComponent(`Hi ${t.studentName}, I'm also on ${t.carrierNumber} (${t.carrierName}) on ${formatDateShort(t.date)}! I'm ${state.userName} (${state.userReg}, ${state.userBlock}) from VITC CabPool.`);
+                const waText = encodeURIComponent(`Hi ${t.studentName}, I'm also on ${t.carrierNumber} (${t.carrierName}) on ${formatDateShort(t.date)}! I'm ${state.userName} (@${state.userReg}, ${state.userBlock}) from VITC CabPool.`);
                 let contactBtn = '';
                 if (!state.isLoggedIn) {
                   contactBtn = `<button onclick="openAuthModal()" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold">Sign In</button>`;
                 } else if (isSelf) {
-                  contactBtn = `<button onclick="deleteBuddy('${t.id}', true)" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Delete</button>`;
+                  contactBtn = `
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="toggleBuddyVisibility('${t.id}')" title="Switch Public / Private visibility" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors">${isPrivateTrip ? 'Make Public' : 'Make Private'}</button>
+                      <button onclick="deleteBuddy('${t.id}', true)" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Delete</button>
+                    </div>
+                  `;
                 } else if (genderLocked) {
                   contactBtn = `<span class="text-[11px] text-slate-400 font-medium">${escapeHtml(t.genderPref)}</span>`;
                 } else if (!canSeePrivateAndContact) {
                   contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Join ${m.mode === 'flight' ? 'flight' : 'train'} to contact</span>`;
-                } else if (t.studentPhone) {
-                  if (isAdminUser() || (myContactReq && myContactReq.status === 'accepted')) {
-                    contactBtn = `<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`;
-                  } else if (myContactReq && myContactReq.status === 'pending') {
-                    contactBtn = `<span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">WhatsApp Requested</span>`;
-                  } else {
-                    contactBtn = `<button onclick="requestBuddyWhatsApp('${t.id}')" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">Request WhatsApp</button>`;
-                  }
                 } else {
-                  contactBtn = `<a href="mailto:${encodeURIComponent(t.studentEmail || '')}?subject=${encodeURIComponent('VITC Travel Buddy: ' + t.carrierNumber)}" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">Email</a>`;
+                  const actionBtns = [];
+                  if (t.studentPhone) {
+                    if (isEffectiveAdminView() || (myContactReq && myContactReq.status === 'accepted')) {
+                      actionBtns.push(`<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`);
+                    } else if (myContactReq && myContactReq.status === 'pending') {
+                      actionBtns.push(`<span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">WhatsApp Requested</span>`);
+                    } else {
+                      actionBtns.push(`<button onclick="requestBuddyWhatsApp('${t.id}')" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">Request WhatsApp</button>`);
+                    }
+                  }
+                  if (t.studentEmail) {
+                    actionBtns.push(`<a href="mailto:${encodeURIComponent(t.studentEmail)}?subject=${encodeURIComponent('VITC Travel Buddy: ' + t.carrierNumber)}" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">Email</a>`);
+                  }
+                  contactBtn = `<div class="flex items-center gap-1.5 flex-wrap">${actionBtns.join('')}</div>`;
                 }
                 return `
                   <div class="py-2.5 space-y-2">
@@ -3348,8 +3408,8 @@
                       <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                           <p class="text-xs font-semibold text-slate-900">${escapeHtml(t.studentName)}</p>
-                          <span class="text-[11px] text-slate-500">(${escapeHtml(t.studentReg)} • ${escapeHtml(t.studentBlock)})</span>
-                          ${isPrivateTrip ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Private</span>` : ''}
+                          <span class="text-[11px] text-slate-500">(@${escapeHtml(t.studentReg)} • ${escapeHtml(t.studentBlock)})</span>
+                          ${isPrivateTrip ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Private</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">Public</span>`}
                           ${seatInfo ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(seatInfo)}</span>` : ''}
                         </div>
                       </div>
@@ -3361,12 +3421,12 @@
                     </div>
                     ${isSelf && pendingContactReqs.length > 0 ? `
                       <div class="space-y-1.5 pt-1">
-                        <p class="text-[11px] font-semibold text-amber-800">WhatsApp Message Requests (${pendingContactReqs.length})</p>
+                        <p class="text-[11px] font-semibold text-amber-800">Pending WhatsApp Contact Requests (${pendingContactReqs.length})</p>
                         ${pendingContactReqs.map(req => `
                           <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                             <div class="min-w-0">
-                              <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)}) wants to message you on WhatsApp</p>
-                              <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+                              <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} <span class="text-slate-500 font-normal">(@${escapeHtml(req.reg || '')} • ${escapeHtml(req.block || '')})</span></p>
+                              <p class="text-[10px] text-amber-800">Wants to message you on WhatsApp for ${escapeHtml(t.carrierNumber)}</p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                               <button onclick="respondBuddyWhatsAppRequest('${t.id}', '${req.uid}', 'accepted')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Accept</button>
@@ -3380,14 +3440,44 @@
                 `;
               }).join('')}
               ${hiddenPrivateCount > 0 ? `
-                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                  <span>+${hiddenPrivateCount} private VITC student${hiddenPrivateCount === 1 ? '' : 's'} also boarding this ${m.mode === 'flight' ? 'flight' : 'train'} (visible only to co-travelers on this carrier).</span>
+                <div class="pt-2.5">
+                  <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                    <span><strong class="text-slate-800">+${hiddenPrivateCount} private VITC student${hiddenPrivateCount === 1 ? '' : 's'}</strong> also boarding this ${m.mode === 'flight' ? 'flight' : 'train'}</span>
+                    <span class="text-[10px] font-semibold text-slate-500 shrink-0">Join ${m.mode === 'flight' ? 'flight' : 'train'} to view</span>
+                  </div>
                 </div>
               ` : ''}
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function selectBuddyVisibility(vis) {
+      const val = vis === 'private' ? 'private' : 'public';
+      const input = document.getElementById('buddyVisibility');
+      if (input) input.value = val;
+      const pubBtn = document.getElementById('buddyVisPublicBtn');
+      const privBtn = document.getElementById('buddyVisPrivateBtn');
+      const activeCls = 'py-2 px-2.5 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700 text-xs font-semibold text-left transition-colors';
+      const idleCls = 'py-2 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold text-left transition-colors';
+      if (pubBtn) pubBtn.className = val === 'public' ? activeCls : idleCls;
+      if (privBtn) privBtn.className = val === 'private' ? activeCls : idleCls;
+    }
+
+    async function toggleBuddyVisibility(buddyId) {
+      const target = buddies.find(b => b.id === buddyId);
+      if (!target || target.studentUid !== state.userUid) return;
+      const nextVis = target.visibility === 'private' ? 'public' : 'private';
+      try {
+        await firebaseDb.collection('buddies').doc(buddyId).update({ visibility: nextVis });
+        showToast(nextVis === 'private'
+          ? 'Trip set to Private (visible only to students on this carrier).'
+          : 'Trip set to Public (visible to all VITC students).');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not update visibility.');
+      }
     }
 
     function openBuddyModal() {
@@ -3398,6 +3488,7 @@
       populateGenderPrefSelect('buddyGenderPref');
       const dEl = document.getElementById('buddyDate');
       if (dEl && !dEl.value) dEl.value = getTodayDateString();
+      selectBuddyVisibility('public');
       document.getElementById('buddyModal').classList.remove('hidden');
     }
 
@@ -3419,9 +3510,8 @@
       document.getElementById('buddyTime').value = sample.time || '';
       document.getElementById('buddySeatNumber').value = '';
       document.getElementById('buddySeatLocation').value = '';
-      const visEl = document.getElementById('buddyVisibility');
-      if (visEl) visEl.value = 'public';
-      showToast(`Pre-filled ${sample.carrierNumber} — add your seat (optional) & submit!`);
+      selectBuddyVisibility('public');
+      showToast(`Pre-filled ${sample.carrierNumber} — choose Public/Private & submit!`);
     }
 
     function closeBuddyModal() {
