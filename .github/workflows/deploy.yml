@@ -1,3 +1,5 @@
+Copy only the code box below and paste it into .github/workflows/deploy.yml in GitHub:
+
 name: Deploy VITC CabPool to GitHub Pages
 
 on:
@@ -15,10 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,5 +43,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: "_site"
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for GitHub artifact index
+        run: sleep 10
       - id: deployment
         uses: actions/deploy-pages@v4
