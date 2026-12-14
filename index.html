@@ -2402,9 +2402,14 @@
           showToast('Firebase SDK could not load. Check your internet connection.');
           return;
         }
-        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('__FIREBASE_API_KEY__')) {
-          console.warn('Firebase API key placeholder not replaced. Deploy via GitHub Actions with FIREBASE_API_KEY secret.');
-          showToast('Firebase API key missing. Set Pages Source to GitHub Actions & check FIREBASE_API_KEY secret.');
+        if (!FIREBASE_CONFIG.apiKey) {
+          console.warn('FIREBASE_API_KEY GitHub Secret is empty.');
+          showToast('GitHub Secret FIREBASE_API_KEY is empty. Add your AIza... key in Repo Settings → Secrets → Actions and re-run deploy.');
+          return;
+        }
+        if (FIREBASE_CONFIG.apiKey.includes('__FIREBASE_API_KEY__')) {
+          console.warn('Firebase API key placeholder not replaced. Deploy via GitHub Actions.');
+          showToast('Key placeholder not replaced: switch GitHub Settings → Pages → Source to "GitHub Actions" (note: hidden keys only inject on live GitHub Pages, not local Preview).');
           return;
         }
 
