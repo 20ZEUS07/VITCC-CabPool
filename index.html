@@ -3633,7 +3633,10 @@
 
     async function toggleBuddyVisibility(buddyId) {
       const target = buddies.find(b => b.id === buddyId);
-      if (!target || target.studentUid !== state.userUid) return;
+      if (!target) return;
+      const isOwner = target.studentUid === state.userUid ||
+        (target.studentEmail && state.userEmail && target.studentEmail.toLowerCase() === state.userEmail.toLowerCase());
+      if (!isOwner && !isAdminUser()) return;
       const nextVis = target.visibility === 'private' ? 'public' : 'private';
       try {
         await firebaseDb.collection('buddies').doc(buddyId).update({ visibility: nextVis });
@@ -3641,8 +3644,12 @@
           ? 'Trip set to Private (visible only to students on this carrier).'
           : 'Trip set to Public (visible to all VITC students).');
       } catch (err) {
-        console.error(err);
-        showToast('Could not update visibility.');
+        console.error('Toggle visibility error:', err);
+        if (err && err.code === 'permission-denied') {
+          showToast('Permission denied: Publish the updated firestore_rules.txt in Firebase Console → Firestore → Rules.');
+        } else {
+          showToast('Could not update visibility.');
+        }
       }
     }
 
