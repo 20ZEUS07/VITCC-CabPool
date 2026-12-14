@@ -1512,7 +1512,7 @@
   <script>
     // -------------------- FIREBASE CONFIG (vitcc-cabpool) --------------------
     const FIREBASE_CONFIG = {
-      apiKey: "__FIREBASE_API_KEY__",
+      apiKey: "AIzaSyDS3XibiIDBYJF4hmj4tcVOqCymE1C2dxs",
       authDomain: "vitcc-cabpool.firebaseapp.com",
       projectId: "vitcc-cabpool",
       storageBucket: "vitcc-cabpool.firebasestorage.app",
@@ -2314,8 +2314,8 @@
           showToast('Firebase SDK could not load. Check your internet connection.');
           return;
         }
-        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
-          console.warn('Firebase API key placeholder was not replaced. Ensure FIREBASE_API_KEY secret is set in GitHub Actions.');
+        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('PASTE_YOUR_') || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
+          console.warn('Firebase API key not set. Paste your AIza... key into FIREBASE_CONFIG.apiKey.');
         }
 
         firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
@@ -2594,8 +2594,8 @@
 
     async function signInWithVitGoogle() {
       if (!firebaseAuth) return showToast('Firebase not ready yet. Please refresh the page.');
-      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
-        return showToast('Firebase API key missing. Check FIREBASE_API_KEY in GitHub Secrets.');
+      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('PASTE_YOUR_') || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
+        return showToast('Paste your Firebase Web API key (AIza...C2dxs) into FIREBASE_CONFIG.apiKey.');
       }
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ hd: 'vitstudent.ac.in', prompt: 'select_account' });
