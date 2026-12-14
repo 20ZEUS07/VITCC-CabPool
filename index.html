@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -194,6 +195,14 @@
         <p id="broadcastText" class="truncate"></p>
       </div>
       <button onclick="dismissBroadcast()" class="px-2 py-0.5 rounded bg-slate-950/10 hover:bg-slate-950/20 text-[11px] font-bold shrink-0">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Offline / Quota Status Banner -->
+  <div id="networkStatusBanner" class="hidden bg-rose-600 text-white px-4 py-2 text-xs font-semibold">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <p id="networkStatusText" class="truncate">You are offline. Reconnect to sync live rides and trips.</p>
+      <button onclick="retryLiveSync()" class="px-2.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[11px] font-bold shrink-0">Retry</button>
     </div>
   </div>
 
@@ -1208,6 +1217,7 @@
     let activeChatUnsub = null;
     let activeChatMessages = [];
     let activeChatContext = null;
+    let quotaExceededAlerted = false;
     const rideContactsCache = {};
     const rideContactsUnsubs = new Map();
 
@@ -1251,6 +1261,24 @@
       return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     }
 
+    function copyTextFallback(text) {
+      if (!text) return false;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(() => {});
+        return true;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -1264,20 +1292,40 @@
       }, 3600);
     }
 
-    function copyTextFallback(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        return true;
-      } catch (e) {
-        return false;
-      } finally {
-        document.body.removeChild(ta);
+    function setNetworkStatusBanner(message) {
+      const banner = document.getElementById('networkStatusBanner');
+      const textEl = document.getElementById('networkStatusText');
+      if (!banner || !textEl) return;
+      if (!message) {
+        banner.classList.add('hidden');
+        return;
+      }
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function handleFirestoreListenerError(err, label) {
+      console.error(`${label} sync error:`, err);
+      if (err && err.code === 'resource-exhausted') {
+        setNetworkStatusBanner('Daily Firestore quota reached — live updates are temporarily paused until quota resets.');
+        if (!quotaExceededAlerted) {
+          quotaExceededAlerted = true;
+          showToast('Daily database limit reached. Please try again later.');
+        }
+      } else if (!navigator.onLine) {
+        setNetworkStatusBanner('You are offline. Changes will resume once your connection returns.');
+      }
+    }
+
+    function retryLiveSync() {
+      if (!navigator.onLine) {
+        return showToast('Still offline — check your network connection.');
+      }
+      setNetworkStatusBanner('');
+      if (state.isLoggedIn && firebaseDb) {
+        syncLiveDataListeners(false);
+        syncLiveDataListeners(true);
+        showToast('Re-syncing live data...');
       }
     }
 
@@ -1323,7 +1371,7 @@
     function isTripExpired(dateStr, timeStr) {
       const dt = getTripDateTime(dateStr, timeStr);
       if (!dt) return false;
-      return Date.now() - dt.getTime() > 2 * 60 * 60 * 1000; // 2 hours past departure
+      return Date.now() - dt.getTime() > 2 * 60 * 60 * 1000;
     }
 
     function getRideTimeStatus(dateStr, timeStr) {
@@ -1500,42 +1548,52 @@
         return;
       }
 
+      const todayStr = getTodayDateString();
+
       if (!ridesUnsub) {
-        ridesUnsub = firebaseDb.collection('rides').orderBy('createdAt', 'desc').limit(100).onSnapshot(
-          snap => {
-            rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            cleanupExpiredTrips();
-            checkDeclinedNotices();
-            renderRides();
-            updateHeroStats();
-            if (activeAdminTab === 'posts') renderAdminPosts();
-          },
-          err => {
-            console.error('Rides sync error:', err);
-            if (err && err.code === 'resource-exhausted') {
-              showToast('Daily database limit reached. Please try again later.');
-            }
-          }
-        );
+        ridesUnsub = firebaseDb
+          .collection('rides')
+          .where('date', '>=', todayStr)
+          .orderBy('date', 'asc')
+          .limit(100)
+          .onSnapshot(
+            snap => {
+              setNetworkStatusBanner('');
+              rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              cleanupExpiredTrips();
+              checkDeclinedNotices();
+              renderRides();
+              updateHeroStats();
+              if (activeAdminTab === 'posts') renderAdminPosts();
+            },
+            err => handleFirestoreListenerError(err, 'Rides')
+          );
       }
 
       if (!buddiesUnsub) {
-        buddiesUnsub = firebaseDb.collection('buddies').orderBy('createdAt', 'desc').limit(100).onSnapshot(
-          snap => {
-            buddies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            cleanupExpiredTrips();
-            checkDeclinedNotices();
-            renderBuddies();
-            updateHeroStats();
-            if (activeAdminTab === 'posts') renderAdminPosts();
-          },
-          err => console.error('Buddies sync error:', err)
-        );
+        buddiesUnsub = firebaseDb
+          .collection('buddies')
+          .where('date', '>=', todayStr)
+          .orderBy('date', 'asc')
+          .limit(100)
+          .onSnapshot(
+            snap => {
+              setNetworkStatusBanner('');
+              buddies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              cleanupExpiredTrips();
+              checkDeclinedNotices();
+              renderBuddies();
+              updateHeroStats();
+              if (activeAdminTab === 'posts') renderAdminPosts();
+            },
+            err => handleFirestoreListenerError(err, 'Buddies')
+          );
       }
 
       if (!partnersUnsub) {
         partnersUnsub = firebaseDb.collection('partners').orderBy('createdAt', 'desc').limit(100).onSnapshot(
           snap => {
+            setNetworkStatusBanner('');
             partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             checkDeclinedNotices();
             renderPartners();
@@ -1543,7 +1601,7 @@
             if (activeChatContext) renderPartnerChatMessages();
             if (activeAdminTab === 'posts') renderAdminPosts();
           },
-          err => console.error('Partners sync error:', err)
+          err => handleFirestoreListenerError(err, 'Partners')
         );
       }
     }
@@ -2467,7 +2525,6 @@
 
       const activeDirBuddies = buddies.filter(b => !isTripExpired(b.date, b.time) && b.direction === state.buddyDirection);
 
-      // Update active carrier chips
       if (chipsBox) {
         const uniqueCarriers = [...new Set(activeDirBuddies.map(b => (b.carrierNumber || '').toUpperCase()).filter(Boolean))].slice(0, 12);
         chipsBox.innerHTML = uniqueCarriers.length
@@ -2486,7 +2543,6 @@
         return true;
       });
 
-      // Group by carrierNumber + date
       const groupsMap = new Map();
       filtered.forEach(b => {
         const key = `${(b.carrierNumber || '').replace(/\s+/g, '').toUpperCase()}_${b.date}`;
@@ -3473,7 +3529,6 @@
     function bootstrapApp() {
       applySavedTheme();
 
-      // Restore persisted directions
       const savedRideDir = localStorage.getItem(RIDE_DIR_KEY);
       if (savedRideDir === 'returning' || savedRideDir === 'leaving') {
         state.rideDirection = savedRideDir;
@@ -3487,7 +3542,6 @@
         document.getElementById('buddyDirReturning')?.classList.toggle('active', savedBuddyDir === 'returning');
       }
 
-      // Restore active tab from URL hash or localStorage so refreshes stay on the same tab
       const hashTab = window.location.hash.replace('#', '');
       const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
       const initialTab = VALID_TABS.includes(hashTab) ? hashTab : (VALID_TABS.includes(savedTab) ? savedTab : 'rides');
@@ -3501,6 +3555,21 @@
       });
 
       updateUpiSplit();
+
+      if (!navigator.onLine) {
+        setNetworkStatusBanner('You are offline. Reconnect to sync live rides and trips.');
+      }
+      window.addEventListener('offline', () => {
+        setNetworkStatusBanner('You are offline. Reconnect to sync live rides and trips.');
+      });
+      window.addEventListener('online', () => {
+        setNetworkStatusBanner('');
+        if (state.isLoggedIn && firebaseDb) {
+          syncLiveDataListeners(false);
+          syncLiveDataListeners(true);
+        }
+      });
+
       initFirebase();
     }
 
