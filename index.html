@@ -1944,7 +1944,7 @@
 
       // Switch to the relevant tab so the user sees the live view for that button
       if (step.tab && state.activeTab !== step.tab) {
-        switchTab(step.tab);
+        switchTab(step.tab, false);
       }
 
       const badgeEl = document.getElementById('onboardingStepBadge');
@@ -2323,22 +2323,53 @@
     }
 
     // -------------------- NAVIGATION & HERO --------------------
-    function switchTab(tab) {
-      state.activeTab = tab;
-      ['rides', 'buddy', 'partner', 'transit', 'upi'].forEach(t => {
+    const VALID_TABS = ['rides', 'buddy', 'partner', 'transit', 'upi'];
+    const ACTIVE_TAB_STORAGE_KEY = 'vitc_cabpool_active_tab';
+
+    // Determine which tab to restore on page load/refresh (URL hash first, then saved browser storage)
+    function getInitialTab() {
+      try {
+        const hashTab = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+        if (VALID_TABS.includes(hashTab)) return hashTab;
+      } catch (e) {}
+      try {
+        const savedTab = (sessionStorage.getItem(ACTIVE_TAB_STORAGE_KEY) || localStorage.getItem(ACTIVE_TAB_STORAGE_KEY) || '').trim().toLowerCase();
+        if (VALID_TABS.includes(savedTab)) return savedTab;
+      } catch (e) {}
+      return 'rides';
+    }
+
+    function switchTab(tab, persist = true) {
+      const safeTab = VALID_TABS.includes(tab) ? tab : 'rides';
+      state.activeTab = safeTab;
+
+      if (persist) {
+        try {
+          sessionStorage.setItem(ACTIVE_TAB_STORAGE_KEY, safeTab);
+          localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, safeTab);
+        } catch (e) {}
+        try {
+          const targetHash = `#${safeTab}`;
+          if (window.location.hash !== targetHash) {
+            window.history.replaceState(null, '', targetHash);
+          }
+        } catch (e) {}
+      }
+
+      VALID_TABS.forEach(t => {
         const view = document.getElementById(`view-${t}`);
-        if (view) view.classList.toggle('hidden', t !== tab);
+        if (view) view.classList.toggle('hidden', t !== safeTab);
 
         const deskBtn = document.getElementById(`desk-nav-${t}`);
         if (deskBtn) {
-          deskBtn.className = t === tab
+          deskBtn.className = t === safeTab
             ? 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm'
             : 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900';
         }
 
         const mobBtn = document.getElementById(`mob-nav-${t}`);
         if (mobBtn) {
-          mobBtn.className = t === tab
+          mobBtn.className = t === safeTab
             ? 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-blue-600 font-semibold transition-colors'
             : 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium transition-colors';
         }
@@ -2351,7 +2382,7 @@
         transit: 'Emergency SOS',
         upi: 'Post a Ride'
       };
-      const label = labelMap[tab] || 'Post a Ride';
+      const label = labelMap[safeTab] || 'Post a Ride';
       const deskLabel = document.getElementById('desktopPostBtnLabel');
       const fabLabel = document.getElementById('fabPostBtnLabel');
       if (deskLabel) deskLabel.textContent = label;
@@ -2846,6 +2877,7 @@
 
     function setDirection(dir) {
       state.direction = dir;
+      try { sessionStorage.setItem('vitc_cabpool_ride_dir', dir); } catch (e) {}
       const lBtn = document.getElementById('dirLeavingBtn');
       const rBtn = document.getElementById('dirReturningBtn');
       const activeCls = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
@@ -3411,6 +3443,7 @@
     // -------------------- TRAIN & FLIGHT BUDDY --------------------
     function setBuddyDirection(dir) {
       state.buddyDirection = dir;
+      try { sessionStorage.setItem('vitc_cabpool_buddy_dir', dir); } catch (e) {}
       const lBtn = document.getElementById('buddyDirLeavingBtn');
       const rBtn = document.getElementById('buddyDirReturningBtn');
       const activeCls = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
@@ -4697,7 +4730,26 @@
       appBootstrapped = true;
       applySavedTheme();
       updateAuthUI();
-      switchTab('rides');
+
+      // Restore saved Leaving/Returning direction toggles on refresh
+      try {
+        const savedDir = sessionStorage.getItem('vitc_cabpool_ride_dir');
+        if (savedDir === 'leaving' || savedDir === 'returning') setDirection(savedDir);
+        const savedBuddyDir = sessionStorage.getItem('vitc_cabpool_buddy_dir');
+        if (savedBuddyDir === 'leaving' || savedBuddyDir === 'returning') setBuddyDirection(savedBuddyDir);
+      } catch (e) {}
+
+      // Stay on the exact tab where the user refreshed (URL hash or saved tab)
+      switchTab(getInitialTab(), true);
+
+      // Keep UI synced if the user navigates via URL hash or browser Back/Forward
+      window.addEventListener('hashchange', () => {
+        const hashTab = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+        if (VALID_TABS.includes(hashTab) && state.activeTab !== hashTab) {
+          switchTab(hashTab, false);
+        }
+      });
+
       renderAllViews();
       updateUpiSplit();
       initFirebase();
