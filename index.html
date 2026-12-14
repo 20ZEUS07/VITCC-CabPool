@@ -1218,7 +1218,7 @@
       }
     }
 
-    function checkAndSetCooldown(key) {
+    function checkAndSetCooldown(key, recordImmediately = true) {
       const ms = ACTION_COOLDOWNS_MS[key] || 3000;
       const map = getCooldownMap();
       const now = Date.now();
@@ -1228,11 +1228,21 @@
         showToast(`Please wait ${waitSec}s before doing that again.`, "warn");
         return false;
       }
-      map[key] = now;
+      if (recordImmediately) {
+        map[key] = now;
+        try {
+          sessionStorage.setItem(COOLDOWN_STORAGE_KEY, JSON.stringify(map));
+        } catch (_) {}
+      }
+      return true;
+    }
+
+    function commitCooldown(key) {
+      const map = getCooldownMap();
+      map[key] = Date.now();
       try {
         sessionStorage.setItem(COOLDOWN_STORAGE_KEY, JSON.stringify(map));
       } catch (_) {}
-      return true;
     }
 
     async function runWithLock(lockKey, fn) {
@@ -1741,26 +1751,31 @@
 
       const todayStr = getTodayDateString();
 
+      // Avoid composite index failures on range+orderBy by filtering todayStr+ in memory with .limit(150)
       unsubscribeRides = firebaseDb
         .collection("rides")
-        .where("date", ">=", todayStr)
-        .limit(100)
+        .limit(150)
         .onSnapshot(
           (snap) => {
-            ridesData = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            ridesData = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .filter((r) => !r.date || String(r.date) >= todayStr);
             renderRides();
+            if (isAdminViewActive) renderAdminPosts();
           },
           (err) => handleSnapshotError(err, "Rides")
         );
 
       unsubscribeBuddies = firebaseDb
         .collection("buddies")
-        .where("date", ">=", todayStr)
-        .limit(100)
+        .limit(150)
         .onSnapshot(
           (snap) => {
-            buddiesData = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            buddiesData = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .filter((b) => !b.date || String(b.date) >= todayStr);
             renderBuddies();
+            if (isAdminViewActive) renderAdminPosts();
           },
           (err) => handleSnapshotError(err, "Buddies")
         );
@@ -1772,6 +1787,7 @@
           (snap) => {
             partnersData = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
             renderPartners();
+            if (isAdminViewActive) renderAdminPosts();
           },
           (err) => handleSnapshotError(err, "Partners")
         );
@@ -2047,7 +2063,11 @@
           }
         } catch (err) {
           console.error("Failed to save profile:", err);
-          showToast(err?.message || "Could not save profile.", "error");
+          if (err?.code === "permission-denied") {
+            showToast("Profile rejected by security rules. Check your username, block, and phone format.", "error");
+          } else {
+            showToast(err?.message || "Could not save profile.", "error");
+          }
         } finally {
           if (btn) {
             btn.disabled = false;
@@ -2138,7 +2158,7 @@
     async function submitRidePost(e) {
       e.preventDefault();
       if (!requireVerifiedProfile("post a ride")) return;
-      if (!checkAndSetCooldown("postRide")) return;
+      if (!checkAndSetCooldown("postRide", false)) return;
 
       const myActiveCount = ridesData.filter((r) => r.hostUid === currentUser.uid).length;
       if (myActiveCount >= MAX_ACTIVE_RIDES_PER_USER && !isRealAdminUser) {
@@ -2219,6 +2239,7 @@
             updatedAt: Date.now()
           });
 
+          commitCooldown("postRide");
           closePostModal();
           document.getElementById("postRideForm").reset();
           showToast("Ride posted live!", "success");
@@ -2523,7 +2544,7 @@
 
     async function joinOrRequestRide(rideId) {
       if (!requireVerifiedProfile("claim a seat")) return;
-      if (!checkAndSetCooldown("joinRide")) return;
+      if (!checkAndSetCooldown("joinRide", false)) return;
 
       const ride = ridesData.find((r) => r.id === rideId);
       if (!ride) return;
@@ -2601,6 +2622,7 @@
           } else {
             showToast("Seat request sent to host.", "success");
           }
+          commitCooldown("joinRide");
         } catch (err) {
           console.error("Join ride error:", err);
           showToast(err?.message || "Could not claim seat.", "error");
@@ -2716,7 +2738,7 @@
     async function submitBuddyPost(e) {
       e.preventDefault();
       if (!requireVerifiedProfile("post a trip")) return;
-      if (!checkAndSetCooldown("postBuddy")) return;
+      if (!checkAndSetCooldown("postBuddy", false)) return;
 
       const myCount = buddiesData.filter((b) => b.studentUid === currentUser.uid).length;
       if (myCount >= MAX_ACTIVE_BUDDIES_PER_USER && !isRealAdminUser) {
@@ -2743,6 +2765,11 @@
       }
 
       await runWithLock("createBuddy", async () => {
+        const btn = document.getElementById("submitBuddyBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Publishing...";
+        }
         try {
           await firebaseDb.collection("buddies").add({
             studentUid: currentUser.uid,
@@ -2765,12 +2792,18 @@
             visibility,
             createdAt: Date.now()
           });
+          commitCooldown("postBuddy");
           closeBuddyModal();
           document.getElementById("postBuddyForm").reset();
           showToast("Trip posted!", "success");
         } catch (err) {
           console.error("Failed to post buddy trip:", err);
           showToast(err?.message || "Could not post trip.", "error");
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Publish Trip";
+          }
         }
       });
     }
@@ -2892,7 +2925,7 @@
     async function submitPartnerPost(e) {
       e.preventDefault();
       if (!requireVerifiedProfile("post a crew request")) return;
-      if (!checkAndSetCooldown("postPartner")) return;
+      if (!checkAndSetCooldown("postPartner", false)) return;
 
       const myCount = partnersData.filter((p) => p.studentUid === currentUser.uid).length;
       if (myCount >= MAX_ACTIVE_PARTNERS_PER_USER && !isRealAdminUser) {
@@ -2912,6 +2945,11 @@
       }
 
       await runWithLock("createPartner", async () => {
+        const btn = document.getElementById("submitPartnerBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Posting...";
+        }
         try {
           await firebaseDb.collection("partners").add({
             studentUid: currentUser.uid,
@@ -2928,12 +2966,18 @@
             meetupRequests: [],
             createdAt: Date.now()
           });
+          commitCooldown("postPartner");
           closePartnerModal();
           document.getElementById("postPartnerForm").reset();
           showToast("Campus Crew post published!", "success");
         } catch (err) {
           console.error("Failed to post crew request:", err);
           showToast(err?.message || "Could not post crew request.", "error");
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Post Crew";
+          }
         }
       });
     }
@@ -3116,19 +3160,21 @@
         unsubscribePartnerChat();
       }
 
+      // Query subcollection without requiring a composite index; sort by sentAt in memory
       unsubscribePartnerChat = firebaseDb
         .collection("partners")
         .doc(partnerId)
         .collection("threads")
         .doc(threadUid)
         .collection("messages")
-        .orderBy("sentAt", "asc")
         .limit(100)
         .onSnapshot(
           (snap) => {
             const box = document.getElementById("partnerChatMessages");
             if (!box) return;
-            const msgs = snap.docs.map((d) => d.data());
+            const msgs = snap.docs
+              .map((d) => d.data())
+              .sort((a, b) => (Number(a.sentAt) || 0) - (Number(b.sentAt) || 0));
             if (!msgs.length) {
               box.innerHTML = `<div class="text-xs text-[var(--text-muted)] text-center py-6">No messages yet. Say hi!</div>`;
               return;
@@ -3266,7 +3312,7 @@
       e.preventDefault();
       if (!requireVerifiedProfile("submit a safety report")) return;
       if (!reportTarget) return;
-      if (!checkAndSetCooldown("report")) return;
+      if (!checkAndSetCooldown("report", false)) return;
 
       const reason = document.getElementById("reportReasonSelect").value;
       const details = document.getElementById("reportDetailsInput").value.trim().slice(0, 1000);
@@ -3285,6 +3331,7 @@
           status: "open",
           createdAt: Date.now()
         });
+        commitCooldown("report");
         closeReportModal();
         showToast("Report submitted to VITC CabPool admins.", "success");
       } catch (err) {
@@ -3393,8 +3440,20 @@
 
     async function adminDeletePost(col, docId) {
       if (!isRealAdminUser) return;
-      await firebaseDb.collection(col).doc(docId).delete();
-      showToast("Post deleted by admin.", "info");
+      try {
+        await firebaseDb.collection(col).doc(docId).delete();
+        if (col === "rides") ridesData = ridesData.filter((x) => x.id !== docId);
+        if (col === "buddies") buddiesData = buddiesData.filter((x) => x.id !== docId);
+        if (col === "partners") partnersData = partnersData.filter((x) => x.id !== docId);
+        renderRides();
+        renderBuddies();
+        renderPartners();
+        renderAdminPosts();
+        showToast("Post deleted by admin.", "info");
+      } catch (err) {
+        console.error("Admin delete error:", err);
+        showToast(err?.message || "Could not delete post.", "error");
+      }
     }
 
     function renderAdminUsers() {
