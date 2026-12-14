@@ -1952,7 +1952,7 @@
 
     async function signInWithVitGoogle() {
       if (IS_PLACEHOLDER_KEY) {
-        showToast("Firebase API key is injected on your deployed GitHub Pages site.", "warn");
+        closeAuthModal();
         return;
       }
       if (!firebaseAuth) return;
