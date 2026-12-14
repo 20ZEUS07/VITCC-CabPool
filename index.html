@@ -2240,6 +2240,7 @@
             <div>
               <h3 class="text-sm font-bold text-slate-900">${escapeHtml(routeTitle)}</h3>
               <p class="text-xs text-slate-500 mt-0.5">${formatDateShort(r.date)} • ${formatTime12(r.time)} • Pickup: <strong>${escapeHtml(r.pickup)}</strong></p>
+              <p class="text-xs text-slate-600 mt-1">Hosted by <strong class="text-slate-900">${escapeHtml(r.hostName || 'VITC Student')}</strong>${r.hostReg ? ` <span class="text-slate-500 text-[11px]">(@${escapeHtml(r.hostReg)}${r.hostBlock ? ` • ${escapeHtml(r.hostBlock)}` : ''})</span>` : ''}</p>
             </div>
 
             <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-xs">
