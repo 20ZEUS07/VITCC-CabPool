@@ -168,6 +168,19 @@
       pointer-events: auto;
     }
 
+    /* Interactive Step-by-Step Button Guide Callout */
+    .guide-spotlight-target {
+      position: relative !important;
+      z-index: 65 !important;
+      outline: 3px solid #2563eb !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.22) !important;
+      border-radius: 12px !important;
+    }
+    #guideDropdownCallout {
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
     /* Custom scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
@@ -1119,7 +1132,7 @@
     </div>
   </div>
 
-  <!-- 11. Onboarding Guide Modal -->
+  <!-- 11. Onboarding Guide Modal (Fallback / Overview) -->
   <div id="tourModal" class="hidden fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="surface-card bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -1139,6 +1152,28 @@
           <button id="tourPrevBtn" onclick="prevTourStep()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Back</button>
           <button id="tourNextBtn" onclick="nextTourStep()" class="btn-primary px-4 py-1.5 rounded-lg text-xs font-bold">Next</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step-by-Step Button Dropdown Callout -->
+  <div id="guideDropdownCallout" class="hidden fixed z-[70] w-[92vw] max-w-xs rounded-2xl bg-white border border-blue-200 shadow-2xl p-4 space-y-3 text-xs">
+    <div class="flex items-center justify-between gap-2">
+      <span id="guideCalloutStepBadge" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">Button 1 of 10</span>
+      <button type="button" onclick="closeOnboardingTour()" class="text-slate-400 hover:text-slate-600 font-bold text-sm leading-none">✕</button>
+    </div>
+    <div class="space-y-1">
+      <h4 id="guideCalloutTitle" class="text-sm font-bold text-slate-900"></h4>
+      <p id="guideCalloutBody" class="text-slate-600 leading-relaxed"></p>
+    </div>
+    <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+      <div id="guideCalloutProgress" class="h-full bg-blue-600 transition-all duration-200" style="width: 10%"></div>
+    </div>
+    <div class="flex items-center justify-between gap-2 pt-0.5">
+      <button type="button" onclick="closeOnboardingTour()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-800">Exit</button>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="guideCalloutPrevBtn" onclick="prevTourStep()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Prev</button>
+        <button type="button" id="guideCalloutNextBtn" onclick="nextTourStep()" class="btn-primary px-3 py-1 rounded-lg text-[11px] font-bold">Next Button</button>
       </div>
     </div>
   </div>
@@ -1227,6 +1262,7 @@
     let pendingConfirmCallback = null;
     let pendingReportTarget = null;
     let authInitialCheckDone = false;
+    let previousAuthLoggedIn = false;
     let toastTimer = null;
     let tourStepIndex = 0;
 
@@ -1656,9 +1692,11 @@
 
         firebaseAuth.onAuthStateChanged(async user => {
           const isFirstAuthCheck = !authInitialCheckDone;
+          const wasAlreadyLoggedIn = previousAuthLoggedIn;
           authInitialCheckDone = true;
 
           if (!user) {
+            previousAuthLoggedIn = false;
             resetUserState();
             syncLiveDataListeners(false);
             updateAuthUI();
@@ -1672,6 +1710,7 @@
 
           const email = (user.email || '').toLowerCase();
           if (!email.endsWith('@vitstudent.ac.in')) {
+            previousAuthLoggedIn = false;
             await firebaseAuth.signOut();
             showToast('Only @vitstudent.ac.in Google accounts are allowed.');
             return;
@@ -1682,12 +1721,14 @@
           state.userEmail = email;
           state.userName = user.displayName || email.split('@')[0];
 
+          let profileComplete = false;
           try {
             const userDoc = await firebaseDb.collection('users').doc(user.uid).get();
             if (userDoc.exists) {
               const data = userDoc.data();
               if (data.banned) {
                 state.isBanned = true;
+                previousAuthLoggedIn = false;
                 await firebaseAuth.signOut();
                 showToast('Your account has been restricted by VITC CabPool Admin.');
                 return;
@@ -1697,6 +1738,7 @@
               state.userBlock = data.block || '';
               state.userGender = data.gender || '';
               state.userPhone = data.phone || '';
+              profileComplete = Boolean(state.userReg && state.userBlock && state.userGender);
             } else {
               openAuthModal('profile');
             }
@@ -1710,6 +1752,13 @@
           cleanupExpiredTrips();
           checkDeclinedNotices();
           renderAllViews();
+
+          const isFreshSignIn = !wasAlreadyLoggedIn;
+          previousAuthLoggedIn = true;
+          if (isFreshSignIn && profileComplete) {
+            closeAuthModal();
+            setTimeout(() => startOnboardingTour(), 350);
+          }
         });
 
         firebaseDb.collection('settings').doc('announcement').onSnapshot(
@@ -1847,14 +1896,6 @@
         localStorage.setItem(FIRST_VISIT_SIGNIN_KEY, '1');
         closeAuthModal();
         showToast('Signed in successfully!');
-        const userDoc = await firebaseDb.collection('users').doc(result.user.uid).get().catch(() => null);
-        if (userDoc && userDoc.exists) {
-          const d = userDoc.data();
-          if (d.reg && d.block && d.gender && !localStorage.getItem(POST_SIGNIN_GUIDE_KEY)) {
-            localStorage.setItem(POST_SIGNIN_GUIDE_KEY, '1');
-            setTimeout(() => startOnboardingTour(), 400);
-          }
-        }
       } catch (err) {
         console.error('Sign-in error:', err);
         if (err.code !== 'auth/popup-closed-by-user') {
@@ -1912,10 +1953,7 @@
         closeAuthModal();
         renderAllViews();
         showToast('Student profile saved!');
-        if (!localStorage.getItem(POST_SIGNIN_GUIDE_KEY)) {
-          localStorage.setItem(POST_SIGNIN_GUIDE_KEY, '1');
-          setTimeout(() => startOnboardingTour(), 400);
-        }
+        setTimeout(() => startOnboardingTour(), 350);
       } catch (err) {
         console.error(err);
         showToast('Could not update request.');
@@ -3489,47 +3527,174 @@
       updateHeroStats();
     }
 
+    // Step-by-step button guide: highlights each button and drops a callout menu right below it
     const TOUR_STEPS = [
       {
-        title: '1. Top Bar: Tabs, Dark Mode & Quick Post',
-        body: 'Switch between CabPool, Train & Flight, Campus Crew, Safety & Fares, and UPI Split. Use the sun/moon icon for Dark Mode, "+ Post Ride / + Post Trip" to create a listing fast, and "SOS" for emergency help.'
+        selector: '#headerPrimaryPostBtn',
+        tab: null,
+        title: '+ Post Ride / Quick Post',
+        body: 'Opens the form to publish a new CabPool ride (or switches to posting a Train/Flight trip or Campus Crew slot depending on your active tab).'
       },
       {
-        title: '2. Sign In, Account & Student Preview',
-        body: 'Your Account button lets you sign in with @vitstudent.ac.in Google, edit your Reg. No., Hostel Block, or WhatsApp number, and sign out. Admins also get the Admin console and "Preview as Student" toggle.'
+        selector: '#themeToggleBtn',
+        tab: null,
+        title: 'Dark / Light Mode Toggle',
+        body: 'Switches the entire interface between Light mode and Dark mode and saves your preference automatically.'
       },
       {
-        title: '3. CabPool Filters, Seats & Boarded Contacts',
-        body: 'Filter by Leaving VITC / Returning, Co-Rider Preference (Any, Girls Only, Boys Only), Destination Hub, Date, or search text. Click "Claim Seat" or "Request Seat"—WhatsApp & Email unlock only for students boarded on that cab.'
+        selector: 'button[onclick="openGeneralSosModal()"]',
+        tab: null,
+        title: 'Emergency SOS Button',
+        body: 'Quick-dials 112 / 100 and prepares an emergency message with your profile and active trip details to share via WhatsApp or clipboard.'
       },
       {
-        title: '4. Train & Flight Roster + Make Private',
-        body: 'Post your Train or Flight number to auto-group with VITC students on the same carrier and date. Click "Make Private" / "Make Public" on your own entry anytime to control visibility, or click "+ Join Same Train / Flight" to board.'
+        selector: '#authHeaderBtn',
+        tab: null,
+        title: 'Account & Sign In Button',
+        body: 'Signs you in with your @vitstudent.ac.in Google account, lets you update your Reg. No., Hostel Block, and WhatsApp number, or signs you out.'
       },
       {
-        title: '5. Campus Crew Chat, Report & UPI Split',
-        body: 'Post free hours in Campus Crew and send/accept meetup requests to unlock 1-on-1 chat. Use "Report" on any post to flag safety issues to Admin, and use "UPI Split" to divide cab fares and tolls fairly.'
+        selector: 'button[data-tab="rides"]',
+        tab: 'rides',
+        title: 'CabPool Tab',
+        body: 'Shows active cab shares leaving or returning to VIT Chennai, per-seat fare splits, open seats, and boarded-only rider contacts.'
+      },
+      {
+        selector: '#rideDirLeaving',
+        tab: 'rides',
+        title: 'Leaving VITC / Returning Toggle',
+        body: 'Filters the CabPool board between cabs departing from VIT Chennai and cabs returning back to campus.'
+      },
+      {
+        selector: 'button[data-tab="buddy"]',
+        tab: 'buddy',
+        title: 'Train & Flight Tab',
+        body: 'Groups VITC students by Train or Flight number and date so you can see who is on your trip, toggle Make Private/Public on your post, or join the same carrier.'
+      },
+      {
+        selector: 'button[data-tab="partner"]',
+        tab: 'partner',
+        title: 'Campus Crew Tab',
+        body: 'Lets you post free hours for study, sports, or hangouts and send/accept meetup requests to unlock 1-on-1 chat.'
+      },
+      {
+        selector: 'button[data-tab="transit"]',
+        tab: 'transit',
+        title: 'Safety & Fares Tab',
+        body: 'Displays typical Chennai cab fares, per-seat estimates, emergency helpline numbers, and campus travel safety tips.'
+      },
+      {
+        selector: 'button[data-tab="upi"]',
+        tab: 'upi',
+        title: 'UPI Split Calculator Tab',
+        body: 'Calculates each student’s exact share including tolls or parking, generates a direct UPI payment link, and lets you copy or WhatsApp the split.'
       }
     ];
 
+    let activeGuideBackdrop = null;
+    let currentSpotlightEl = null;
+
+    function findVisibleGuideTarget(selector) {
+      if (!selector) return null;
+      const nodes = Array.from(document.querySelectorAll(selector));
+      for (const el of nodes) {
+        if (el.offsetParent !== null) return el;
+      }
+      return nodes[0] || null;
+    }
+
+    function clearGuideSpotlight() {
+      if (currentSpotlightEl) {
+        currentSpotlightEl.classList.remove('guide-spotlight-target');
+        currentSpotlightEl = null;
+      }
+      if (activeGuideBackdrop) {
+        activeGuideBackdrop.remove();
+        activeGuideBackdrop = null;
+      }
+      document.getElementById('guideDropdownCallout')?.classList.add('hidden');
+    }
+
+    function positionGuideCallout(targetEl) {
+      const callout = document.getElementById('guideDropdownCallout');
+      if (!callout) return;
+      callout.classList.remove('hidden');
+
+      const pad = 10;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const calloutRect = callout.getBoundingClientRect();
+      const cw = calloutRect.width || Math.min(320, vw * 0.92);
+      const ch = calloutRect.height || 190;
+
+      if (!targetEl) {
+        callout.style.left = `${Math.max(pad, (vw - cw) / 2)}px`;
+        callout.style.top = `${Math.max(pad, (vh - ch) / 2)}px`;
+        return;
+      }
+
+      const rect = targetEl.getBoundingClientRect();
+      let top = rect.bottom + 10;
+      if (top + ch > vh - pad) {
+        top = Math.max(pad, rect.top - ch - 10);
+      }
+      let left = rect.left + rect.width / 2 - cw / 2;
+      left = Math.max(pad, Math.min(vw - cw - pad, left));
+
+      callout.style.top = `${Math.round(top)}px`;
+      callout.style.left = `${Math.round(left)}px`;
+    }
+
     function startOnboardingTour() {
+      clearGuideSpotlight();
+      document.getElementById('tourModal')?.classList.add('hidden');
+
+      const backdrop = document.createElement('div');
+      backdrop.className = 'fixed inset-0 z-[60] bg-slate-950/45 backdrop-blur-[1px]';
+      backdrop.addEventListener('click', closeOnboardingTour);
+      document.body.appendChild(backdrop);
+      activeGuideBackdrop = backdrop;
+
       tourStepIndex = 0;
       renderTourStep();
-      document.getElementById('tourModal').classList.remove('hidden');
     }
 
     function closeOnboardingTour() {
-      document.getElementById('tourModal').classList.add('hidden');
+      clearGuideSpotlight();
+      document.getElementById('tourModal')?.classList.add('hidden');
     }
 
     function renderTourStep() {
       const step = TOUR_STEPS[tourStepIndex];
-      document.getElementById('tourStepBadge').textContent = `Step ${tourStepIndex + 1} of ${TOUR_STEPS.length}`;
-      document.getElementById('tourTitle').textContent = step.title;
-      document.getElementById('tourBody').textContent = step.body;
-      document.getElementById('tourProgressBar').style.width = `${((tourStepIndex + 1) / TOUR_STEPS.length) * 100}%`;
-      document.getElementById('tourPrevBtn').classList.toggle('hidden', tourStepIndex === 0);
-      document.getElementById('tourNextBtn').textContent = tourStepIndex === TOUR_STEPS.length - 1 ? 'Done' : 'Next';
+      if (!step) return closeOnboardingTour();
+
+      if (step.tab && state.activeTab !== step.tab) {
+        switchTab(step.tab, false);
+      }
+
+      if (currentSpotlightEl) {
+        currentSpotlightEl.classList.remove('guide-spotlight-target');
+        currentSpotlightEl = null;
+      }
+
+      const targetEl = findVisibleGuideTarget(step.selector);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        targetEl.classList.add('guide-spotlight-target');
+        currentSpotlightEl = targetEl;
+      }
+
+      document.getElementById('guideCalloutStepBadge').textContent = `Button ${tourStepIndex + 1} of ${TOUR_STEPS.length}`;
+      document.getElementById('guideCalloutTitle').textContent = step.title;
+      document.getElementById('guideCalloutBody').textContent = step.body;
+      document.getElementById('guideCalloutProgress').style.width = `${((tourStepIndex + 1) / TOUR_STEPS.length) * 100}%`;
+      document.getElementById('guideCalloutPrevBtn').classList.toggle('hidden', tourStepIndex === 0);
+      document.getElementById('guideCalloutNextBtn').textContent = tourStepIndex === TOUR_STEPS.length - 1 ? 'Finish' : 'Next Button';
+
+      requestAnimationFrame(() => {
+        positionGuideCallout(currentSpotlightEl);
+        setTimeout(() => positionGuideCallout(currentSpotlightEl), 220);
+      });
     }
 
     function prevTourStep() {
@@ -3547,6 +3712,12 @@
         closeOnboardingTour();
       }
     }
+
+    window.addEventListener('resize', () => {
+      if (currentSpotlightEl && !document.getElementById('guideDropdownCallout')?.classList.contains('hidden')) {
+        positionGuideCallout(currentSpotlightEl);
+      }
+    });
 
     // -------------------- BOOTSTRAP --------------------
     function bootstrapApp() {
