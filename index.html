@@ -2097,6 +2097,23 @@
       return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     }
 
+    function sanitizeIndianPhone(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (digits.length === 10 && /^[6-9]/.test(digits)) return digits;
+      if (digits.length === 12 && digits.startsWith('91') && /^[6-9]/.test(digits.slice(2))) return digits.slice(2);
+      return '';
+    }
+
+    function buildStudentEmailUrl(email, subject, body) {
+      const to = String(email || '').trim();
+      if (!to) return '';
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      if (isMobile) {
+        return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
+      }
+      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
+    }
+
     function getScheduledTimestampMs(dateStr, timeStr) {
       if (!dateStr) return null;
       const dParts = dateStr.split('-').map(Number);
@@ -2910,23 +2927,14 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" /></svg>
             </div>
             <h3 class="text-sm font-bold text-slate-900">No matching rides right now</h3>
-            <p class="text-xs text-slate-500 max-w-xs mx-auto">Try resetting your filters or post your own cab so other VITC students can split the fare with you.</p>
-            <button onclick="openPostModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post a Ride</button>
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = filtered.map(r => {
-        const totalSeats = Number(r.totalSeats) || 4;
-        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
-        const requestsArr = Array.isArray(r.requests) ? r.requests : [];
-        const occupied = 1 + ridersArr.length;
-        const openSeats = Math.max(0, totalSeats - occupied);
-        const perSeat = Math.ceil((Number(r.fare) || 0) / totalSeats);
-
-        const isHost = state.isLoggedIn && r.hostUid === state.userUid;
-        const isJoined = state.isLoggedIn && ridersArr.some(x => x.uid === state.userUid);
+        const isHost = state.isLoggedIn && (
+          r.hostUid === state.userUid ||
+          (r.hostEmail && state.userEmail && r.hostEmail.toLowerCase() === state.userEmail.toLowerCase())
+        );
+        const isJoined = state.isLoggedIn && ridersArr.some(x =>
+          x.uid === state.userUid ||
+          (x.email && state.userEmail && x.email.toLowerCase() === state.userEmail.toLowerCase())
+        );
         const isRequested = state.isLoggedIn && requestsArr.some(x => x.uid === state.userUid);
         const genderLocked = state.isLoggedIn && !isHost && (
           (r.genderPref === 'Girls Only' && state.userGender !== 'female') ||
@@ -2945,7 +2953,7 @@
             : 'bg-slate-100 text-slate-600 border-slate-200';
 
         // Boarded Co-Riders Roster:
-        // Everyone can see names/usernames/blocks, while WhatsApp & Email unlock STRICTLY if boarded on this cab
+        // WhatsApp & Email unlock STRICTLY when signed in AND boarded on this exact cab
         const allBoarded = [
           {
             uid: r.hostUid,
@@ -2958,34 +2966,43 @@
           },
           ...ridersArr.map(m => ({ ...m, isHostMember: false }))
         ];
-        const canContactCab = isHost || isJoined;
+        const canContactCab = state.isLoggedIn && (isHost || isJoined);
         const boardedHtml = `
           <div class="rounded-xl ${canContactCab ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'} border p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[11px] font-bold ${canContactCab ? 'text-emerald-900' : 'text-slate-800'}">Boarded on this Cab (${allBoarded.length}/${totalSeats})</p>
               <span class="text-[10px] font-semibold ${canContactCab ? 'text-emerald-700' : 'text-slate-500'}">${
                 canContactCab
-                  ? 'Contact Unlocked'
-                  : 'Board cab to WhatsApp / Email'
+                  ? '✓ Email & WhatsApp Unlocked'
+                  : '🔒 Board cab to WhatsApp / Email'
               }</span>
             </div>
             <div class="space-y-1.5">
               ${allBoarded.map(member => {
-                const isMe = state.isLoggedIn && member.uid === state.userUid;
+                const isMe = state.isLoggedIn && (
+                  member.uid === state.userUid ||
+                  (member.email && state.userEmail && member.email.toLowerCase() === state.userEmail.toLowerCase())
+                );
+                const cleanPhone = sanitizeIndianPhone(member.phone);
                 const waMsg = encodeURIComponent(`Hi ${member.name}, we are on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}). I'm ${state.userName} (@${state.userReg}, ${state.userBlock}).`);
+                const emailSubject = `VITC CabPool: ${routeHeading} (${formatDateShort(r.date)})`;
+                const emailBody = `Hi ${member.name},\n\nWe are boarded on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}).\n\n- ${state.userName} (@${state.userReg}, ${state.userBlock})`;
+                const emailUrl = buildStudentEmailUrl(member.email, emailSubject, emailBody);
                 let contactLink = '';
                 if (!isMe) {
                   if (canContactCab) {
                     const btns = [];
-                    if (member.phone) {
-                      btns.push(`<a href="https://wa.me/91${member.phone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors">WhatsApp</a>`);
+                    if (cleanPhone) {
+                      btns.push(`<a href="https://wa.me/91${cleanPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors">WhatsApp</a>`);
                     }
-                    if (member.email) {
-                      btns.push(`<a href="mailto:${encodeURIComponent(member.email)}?subject=${encodeURIComponent('VITC CabPool: ' + routeHeading)}" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold transition-colors">Email</a>`);
+                    if (emailUrl) {
+                      btns.push(`<a href="${emailUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold transition-colors">Email</a>`);
                     }
-                    contactLink = `<div class="flex items-center gap-1">${btns.join('')}</div>`;
+                    contactLink = btns.length > 0
+                      ? `<div class="flex items-center gap-1">${btns.join('')}</div>`
+                      : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-medium">No contact</span>`;
                   } else {
-                    contactLink = `<span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-600 text-[10px] font-medium">Locked</span>`;
+                    contactLink = `<span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-600 text-[10px] font-medium">🔒 Locked</span>`;
                   }
                 }
                 return `
@@ -3315,17 +3332,20 @@
 
       const groups = new Map();
       filtered.forEach(b => {
-        const key = `${normalizeCarrier(b.carrierNumber)}_${b.date}`;
+        const key = `${b.mode || 'train'}_${normalizeCarrier(b.carrierNumber)}_${b.date}`;
         if (!groups.has(key)) groups.set(key, { key, meta: b, travelers: [] });
         groups.get(key).travelers.push(b);
       });
 
-      // Track every carrier+date the signed-in user is actually boarded on (regardless of filters)
+      // Track every mode+carrier+date the signed-in user is actually boarded on
       const myCarrierKeys = new Set(
         state.isLoggedIn
           ? activePool
-              .filter(b => b.studentUid === state.userUid)
-              .map(b => `${normalizeCarrier(b.carrierNumber)}_${b.date}`)
+              .filter(b =>
+                b.studentUid === state.userUid ||
+                (b.studentEmail && state.userEmail && b.studentEmail.toLowerCase() === state.userEmail.toLowerCase())
+              )
+              .map(b => `${b.mode || 'train'}_${normalizeCarrier(b.carrierNumber)}_${b.date}`)
           : []
       );
 
@@ -3360,6 +3380,7 @@
       list.innerHTML = groupList.map(g => {
         const m = g.meta;
         const alreadyOnThisCarrier = state.isLoggedIn && myCarrierKeys.has(g.key);
+        // WhatsApp & Email unlock STRICTLY when boarded on this exact train or flight
         const canContactCarrier = alreadyOnThisCarrier;
         const canSeePrivate = alreadyOnThisCarrier || isEffectiveAdminView();
         const carrierJoinLabel = m.mode === 'flight' ? "I'm on this Flight" : "I'm on this Train";
@@ -3382,7 +3403,7 @@
                 <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">${g.travelers.length} student${g.travelers.length === 1 ? '' : 's'} boarding</span>
                 ${isEffectiveAdminView() && !alreadyOnThisCarrier ? `<span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Admin View</span>` : ''}
                 ${alreadyOnThisCarrier
-                  ? `<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">✓ You're on this ${m.mode === 'flight' ? 'Flight' : 'Train'}</span>`
+                  ? `<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">✓ Boarded — Contact Unlocked</span>`
                   : `<button onclick="openJoinSameCarrierModal('${m.id}')" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold whitespace-nowrap">+ ${carrierJoinLabel}</button>`
                 }
               </div>
@@ -3390,14 +3411,21 @@
 
             <div class="divide-y divide-slate-100">
               ${visibleTravelers.map(t => {
-                const isSelf = state.isLoggedIn && t.studentUid === state.userUid;
+                const isSelf = state.isLoggedIn && (
+                  t.studentUid === state.userUid ||
+                  (t.studentEmail && state.userEmail && t.studentEmail.toLowerCase() === state.userEmail.toLowerCase())
+                );
                 const isPrivateTrip = t.visibility === 'private';
                 const genderLocked = state.isLoggedIn && (
                   (t.genderPref === 'Girls Only' && state.userGender !== 'female') ||
                   (t.genderPref === 'Boys Only' && state.userGender !== 'male')
                 );
                 const seatInfo = [t.seatNumber, t.seatLocation].filter(Boolean).join(' • ');
+                const cleanPhone = sanitizeIndianPhone(t.studentPhone);
                 const waText = encodeURIComponent(`Hi ${t.studentName}, I'm also on ${t.carrierNumber} (${t.carrierName}) on ${formatDateShort(t.date)}! I'm ${state.userName} (@${state.userReg}, ${state.userBlock}) from VITC CabPool.`);
+                const emailSubject = `VITC Travel Buddy: ${t.carrierNumber} (${formatDateShort(t.date)})`;
+                const emailBody = `Hi ${t.studentName},\n\nI'm also boarded on ${t.carrierNumber} (${t.carrierName}) on ${formatDateShort(t.date)}.\n\n- ${state.userName} (@${state.userReg}, ${state.userBlock})`;
+                const emailUrl = buildStudentEmailUrl(t.studentEmail, emailSubject, emailBody);
                 let contactBtn = '';
                 if (!state.isLoggedIn) {
                   contactBtn = `<button onclick="openAuthModal()" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold">Sign In</button>`;
@@ -3411,16 +3439,18 @@
                 } else if (genderLocked) {
                   contactBtn = `<span class="text-[11px] text-slate-400 font-medium">${escapeHtml(t.genderPref)}</span>`;
                 } else if (!canContactCarrier) {
-                  contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">Board ${m.mode === 'flight' ? 'flight' : 'train'} to WhatsApp / Email</span>`;
+                  contactBtn = `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">🔒 Board ${m.mode === 'flight' ? 'flight' : 'train'} to WhatsApp / Email</span>`;
                 } else {
                   const actionBtns = [];
-                  if (t.studentPhone) {
-                    actionBtns.push(`<a href="https://wa.me/91${t.studentPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`);
+                  if (cleanPhone) {
+                    actionBtns.push(`<a href="https://wa.me/91${cleanPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">WhatsApp</a>`);
                   }
-                  if (t.studentEmail) {
-                    actionBtns.push(`<a href="mailto:${encodeURIComponent(t.studentEmail)}?subject=${encodeURIComponent('VITC Travel Buddy: ' + t.carrierNumber)}" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">Email</a>`);
+                  if (emailUrl) {
+                    actionBtns.push(`<a href="${emailUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">Email</a>`);
                   }
-                  contactBtn = `<div class="flex items-center gap-1.5 flex-wrap">${actionBtns.join('')}</div>`;
+                  contactBtn = actionBtns.length > 0
+                    ? `<div class="flex items-center gap-1.5 flex-wrap">${actionBtns.join('')}</div>`
+                    : `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">No contact</span>`;
                 }
                 return `
                   <div class="py-2.5 space-y-2">
@@ -3581,65 +3611,6 @@
           showToast('Could not remove trip.');
         }
       });
-    }
-
-    async function requestBuddyWhatsApp(buddyId) {
-      if (!state.isLoggedIn) return openAuthModal();
-      const target = buddies.find(b => b.id === buddyId);
-      if (!target) return;
-      const existing = (target.contactRequests || []).find(r => r.uid === state.userUid);
-      if (existing) {
-        return showToast(existing.status === 'accepted' ? 'WhatsApp already unlocked!' : 'Request already sent.');
-      }
-      const req = {
-        uid: state.userUid,
-        name: state.userName,
-        reg: state.userReg,
-        block: state.userBlock,
-        status: 'pending',
-        requestedAt: Date.now()
-      };
-      try {
-        await firebaseDb.collection('buddies').doc(buddyId).update({
-          contactRequests: firebase.firestore.FieldValue.arrayUnion(req)
-        });
-        showToast(`WhatsApp request sent to ${target.studentName.split(' ')[0]}.`);
-      } catch (err) {
-        console.error(err);
-        showToast('Could not send WhatsApp request. Ensure latest Firestore rules are published.');
-      }
-    }
-
-    async function respondBuddyWhatsAppRequest(buddyId, reqUid, decision) {
-      const target = buddies.find(b => b.id === buddyId);
-      if (!target) return;
-      const reqs = Array.isArray(target.contactRequests) ? target.contactRequests : [];
-      try {
-        if (decision === 'accepted') {
-          const updated = reqs.map(r => r.uid === reqUid ? { ...r, status: 'accepted' } : r);
-          await firebaseDb.collection('buddies').doc(buddyId).update({ contactRequests: updated });
-          showToast('WhatsApp request accepted!');
-          triggerConfetti();
-        } else {
-          const updated = reqs.filter(r => r.uid !== reqUid);
-          const declineNotice = {
-            id: `buddy_${buddyId}_${reqUid}_${Date.now()}`,
-            uid: reqUid,
-            byName: state.userName,
-            byReg: state.userReg,
-            context: `WhatsApp Request • ${target.carrierNumber} (${target.carrierName})`,
-            at: Date.now()
-          };
-          await firebaseDb.collection('buddies').doc(buddyId).update({
-            contactRequests: updated,
-            declinedNotices: firebase.firestore.FieldValue.arrayUnion(declineNotice)
-          });
-          showToast('WhatsApp request declined.');
-        }
-      } catch (err) {
-        console.error(err);
-        showToast('Could not update WhatsApp request.');
-      }
     }
 
     // -------------------- CAMPUS CREW & IN-APP MEETUP CHAT --------------------
