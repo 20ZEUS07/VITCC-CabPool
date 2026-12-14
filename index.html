@@ -2314,9 +2314,6 @@
           showToast('Firebase SDK could not load. Check your internet connection.');
           return;
         }
-        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('PASTE_YOUR_') || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
-          console.warn('Firebase API key not set. Paste your AIza... key into FIREBASE_CONFIG.apiKey.');
-        }
 
         firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
         firebaseAuth = firebase.auth();
@@ -2594,9 +2591,6 @@
 
     async function signInWithVitGoogle() {
       if (!firebaseAuth) return showToast('Firebase not ready yet. Please refresh the page.');
-      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('PASTE_YOUR_') || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
-        return showToast('Paste your Firebase Web API key (AIza...C2dxs) into FIREBASE_CONFIG.apiKey.');
-      }
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ hd: 'vitstudent.ac.in', prompt: 'select_account' });
       try {
