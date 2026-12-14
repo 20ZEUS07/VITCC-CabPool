@@ -1512,7 +1512,7 @@
   <script>
     // -------------------- FIREBASE & ADMIN CONFIG --------------------
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDS3XibiIDBYJF4hmj4tcVOqCymE1C2dxs",
+      apiKey: "__FIREBASE_API_KEY__",
       authDomain: "vitcc-cabpool.firebaseapp.com",
       projectId: "vitcc-cabpool",
       storageBucket: "vitcc-cabpool.firebasestorage.app"
@@ -2400,6 +2400,11 @@
         if (typeof firebase === 'undefined') {
           console.error('Firebase SDK failed to load.');
           showToast('Firebase SDK could not load. Check your internet connection.');
+          return;
+        }
+        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('__FIREBASE_API_KEY__')) {
+          console.warn('Firebase API key placeholder not replaced. Deploy via GitHub Actions with FIREBASE_API_KEY secret.');
+          showToast('Firebase API key missing. Set Pages Source to GitHub Actions & check FIREBASE_API_KEY secret.');
           return;
         }
 
