@@ -1179,6 +1179,7 @@
     const BUDDY_DIR_KEY = 'vitc_cabpool_buddy_dir';
     const FIRST_VISIT_SIGNIN_KEY = 'vitc_cabpool_first_visit_signin';
     const COOLDOWN_STORAGE_KEY = 'vitc_cabpool_cooldowns';
+    const POST_SIGNIN_GUIDE_KEY = 'vitc_cabpool_post_signin_guide_shown';
 
     // -------------------- APP STATE --------------------
     const state = {
@@ -1846,6 +1847,14 @@
         localStorage.setItem(FIRST_VISIT_SIGNIN_KEY, '1');
         closeAuthModal();
         showToast('Signed in successfully!');
+        const userDoc = await firebaseDb.collection('users').doc(result.user.uid).get().catch(() => null);
+        if (userDoc && userDoc.exists) {
+          const d = userDoc.data();
+          if (d.reg && d.block && d.gender && !localStorage.getItem(POST_SIGNIN_GUIDE_KEY)) {
+            localStorage.setItem(POST_SIGNIN_GUIDE_KEY, '1');
+            setTimeout(() => startOnboardingTour(), 400);
+          }
+        }
       } catch (err) {
         console.error('Sign-in error:', err);
         if (err.code !== 'auth/popup-closed-by-user') {
@@ -1903,28 +1912,29 @@
         closeAuthModal();
         renderAllViews();
         showToast('Student profile saved!');
+        if (!localStorage.getItem(POST_SIGNIN_GUIDE_KEY)) {
+          localStorage.setItem(POST_SIGNIN_GUIDE_KEY, '1');
+          setTimeout(() => startOnboardingTour(), 400);
+        }
       } catch (err) {
         console.error(err);
-        showToast('Could not save profile: ' + (err.code || err.message));
+        showToast('Could not update request.');
       }
-    }
-
-    async function signOutUser() {
-      if (!firebaseAuth) return;
-      await firebaseAuth.signOut();
-      closeAuthModal();
-      showToast('Signed out.');
     }
 
     function requireVerifiedProfile() {
       if (!state.isLoggedIn) {
+        showToast('Please sign in with your @vitstudent.ac.in Google account first.');
         openAuthModal();
-        showToast('Sign in with your @vitstudent.ac.in account first.');
+        return false;
+      }
+      if (state.isBanned) {
+        showToast('Your account is restricted by Admin.');
         return false;
       }
       if (!state.userReg || !state.userBlock || !state.userGender) {
+        showToast('Please complete your Reg. No., Hostel Block, and Gender in your profile first.');
         openAuthModal('profile');
-        showToast('Complete your student profile first.');
         return false;
       }
       return true;
@@ -1951,14 +1961,15 @@
       document.getElementById('rideFilterHub').value = '';
       document.getElementById('rideFilterDate').value = '';
       document.getElementById('rideFilterSearch').value = '';
+      document.getElementById('rideSortBy').value = 'soonest';
       setRideGenderFilter('All');
     }
 
     function openPostModal() {
       if (!requireVerifiedProfile()) return;
       if (!checkActivePostLimit('ride')) return;
-      document.getElementById('ridePostDate').value = getTodayDateString();
       document.getElementById('ridePostDir').value = state.rideDirection;
+      document.getElementById('ridePostDate').value = getTodayDateString();
       document.getElementById('postRideModal').classList.remove('hidden');
     }
 
@@ -1970,14 +1981,18 @@
       e.preventDefault();
       if (!requireVerifiedProfile()) return;
       if (!checkActivePostLimit('ride')) return;
-      if (!checkActionCooldown('postRide', 'posting another ride')) return;
+      if (!checkActionCooldown('postRide', 'posting another cab ride')) return;
 
       const totalSeats = parseInt(document.getElementById('ridePostSeats').value, 10);
       const fare = Number(document.getElementById('ridePostFare').value);
-      if (isNaN(totalSeats) || totalSeats < 2 || totalSeats > 8) return showToast('Total seats must be between 2 and 8.');
-      if (isNaN(fare) || fare < 1 || fare > 50000) return showToast('Enter a valid estimated fare.');
+      if (isNaN(totalSeats) || totalSeats < 2 || totalSeats > 8) {
+        return showToast('Total seats must be between 2 and 8.');
+      }
+      if (isNaN(fare) || fare < 1 || fare > 50000) {
+        return showToast('Enter a valid fare between ₹1 and ₹50,000.');
+      }
 
-      const newRide = {
+      const payload = {
         direction: document.getElementById('ridePostDir').value,
         postType: document.getElementById('ridePostType').value,
         hub: document.getElementById('ridePostHub').value,
@@ -1991,14 +2006,22 @@
         carrier: document.getElementById('ridePostCarrier').value.trim().toUpperCase(),
         note: document.getElementById('ridePostNote').value.trim(),
         hostUid: state.userUid,
-        hostName: state.userName,
         hostEmail: state.userEmail,
+        hostName: state.userName,
         hostReg: state.userReg,
-        hostGender: state.userGender,
         hostBlock: state.userBlock,
-        hostPhone: '',
+        hostGender: state.userGender,
+        hostPhone: state.userPhone || '',
+        riders: [{
+          uid: state.userUid,
+          name: state.userName,
+          reg: state.userReg,
+          block: state.userBlock,
+          phone: state.userPhone || '',
+          email: state.userEmail,
+          isHost: true
+        }],
         boardedUids: [state.userUid],
-        riders: [],
         requests: [],
         declinedNotices: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -2006,14 +2029,18 @@
 
       inFlightActions.add('postRide');
       try {
-        const docRef = await firebaseDb.collection('rides').add(newRide);
-        await docRef.collection('contacts').doc(state.userUid).set({
-          uid: state.userUid,
-          name: state.userName,
-          email: state.userEmail,
-          phone: state.userPhone || '',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        const docRef = await firebaseDb.collection('rides').add(payload);
+        await firebaseDb
+          .collection('rides')
+          .doc(docRef.id)
+          .collection('contacts')
+          .doc(state.userUid)
+          .set({
+            uid: state.userUid,
+            name: state.userName,
+            email: state.userEmail,
+            phone: state.userPhone || ''
+          });
         markActionCompleted('postRide');
         closePostModal();
         showToast('CabPool ride published!');
@@ -2026,37 +2053,40 @@
     }
 
     function renderRides() {
-      const list = document.getElementById('ridesList');
+      const container = document.getElementById('ridesList');
       const countLabel = document.getElementById('ridesCountLabel');
-      if (!list) return;
+      if (!container) return;
 
       const hubFilter = document.getElementById('rideFilterHub')?.value || '';
       const dateFilter = document.getElementById('rideFilterDate')?.value || '';
       const search = (document.getElementById('rideFilterSearch')?.value || '').trim().toLowerCase();
       const sortBy = document.getElementById('rideSortBy')?.value || 'soonest';
 
-      let filtered = rides.filter(r => {
-        if (isTripExpired(r.date, r.time)) return false;
-        if (r.direction !== state.rideDirection) return false;
-        if (state.rideGenderFilter !== 'All' && (r.genderPref || 'Any') !== state.rideGenderFilter) return false;
-        if (hubFilter && r.hub !== hubFilter) return false;
-        if (dateFilter && r.date !== dateFilter) return false;
-        if (search) {
-          const hay = `${r.hub} ${r.pickup} ${r.hostName} ${r.carrier || ''} ${r.note || ''}`.toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
-        return true;
-      });
-
-      filtered.sort((a, b) => {
-        if (sortBy === 'cheapest') {
-          return (a.fare / (a.totalSeats || 4)) - (b.fare / (b.totalSeats || 4));
-        }
-        if (sortBy === 'newest') {
-          return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
-        }
-        return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
-      });
+      const filtered = rides
+        .filter(r => {
+          const tStatus = getRideTimeStatus(r.date, r.time);
+          if (tStatus.isExpired) return false;
+          if ((r.direction || 'leaving') !== state.rideDirection) return false;
+          if (state.rideGenderFilter !== 'All' && (r.genderPref || 'Any') !== state.rideGenderFilter) return false;
+          if (hubFilter && r.hub !== hubFilter) return false;
+          if (dateFilter && r.date !== dateFilter) return false;
+          if (search) {
+            const hay = `${r.hub} ${r.pickup} ${r.hostName} ${r.hostReg} ${r.carrier || ''} ${r.note || ''}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          if (sortBy === 'cheapest') {
+            const perA = Number(a.fare || 0) / Math.max(1, Number(a.totalSeats || 4));
+            const perB = Number(b.fare || 0) / Math.max(1, Number(b.totalSeats || 4));
+            return perA - perB;
+          }
+          if (sortBy === 'newest') {
+            return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+          }
+          return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+        });
 
       if (countLabel) {
         countLabel.textContent = `Showing ${filtered.length} active ride${filtered.length === 1 ? '' : 's'}`;
@@ -2064,306 +2094,282 @@
 
       if (filtered.length === 0) {
         if (!state.isLoggedIn) {
-          list.innerHTML = `
+          container.innerHTML = `
             <div class="md:col-span-2 surface-card bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
               <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
               </div>
               <h3 class="text-sm font-bold text-slate-900">Verified VIT Chennai Students Only</h3>
-              <p class="text-xs text-slate-500 max-w-xs mx-auto">Sign in with your <strong>@vitstudent.ac.in</strong> Google account to browse live CabPool rides and split fares safely.</p>
+              <p class="text-xs text-slate-500 max-w-xs mx-auto">Sign in with your <strong>@vitstudent.ac.in</strong> Google account to browse active cabs and split fares.</p>
               <button onclick="openAuthModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Sign In with VIT Google</button>
             </div>
           `;
           return;
         }
-        list.innerHTML = `
+        container.innerHTML = `
           <div class="md:col-span-2 surface-card bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
             <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" /></svg>
             </div>
-            <h3 class="text-sm font-bold text-slate-900">No matching rides right now</h3>
-            <p class="text-xs text-slate-500 max-w-xs mx-auto">Try adjusting your filters or post your own ride so other VITC students can split the cab fare with you.</p>
-            <button onclick="openPostModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Post a Ride</button>
+            <h3 class="text-sm font-bold text-slate-900">No matching CabPool rides right now</h3>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Try clearing filters or post your own cab to split seats with fellow VITC students.</p>
+            <button onclick="openPostModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">+ Post a CabPool Ride</button>
           </div>
         `;
         return;
       }
 
-      list.innerHTML = filtered.map(r => {
-        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
-        const requestsArr = Array.isArray(r.requests) ? r.requests : [];
-        const totalSeats = Number(r.totalSeats) || 4;
-        const allBoarded = [
-          { uid: r.hostUid, name: r.hostName, reg: r.hostReg, block: r.hostBlock, phone: r.hostPhone || '', email: r.hostEmail || '', isHost: true },
-          ...ridersArr
-        ];
-        const openSeats = Math.max(0, totalSeats - allBoarded.length);
-        const perSeat = Math.ceil((Number(r.fare) || 0) / Math.max(1, totalSeats));
-        const isHost = state.isLoggedIn && r.hostUid === state.userUid;
-        const isJoined = state.isLoggedIn && ridersArr.some(x => x.uid === state.userUid);
-        const isRequested = state.isLoggedIn && requestsArr.some(x => x.uid === state.userUid);
-        const timeStatus = getRideTimeStatus(r.date, r.time);
-        const genderLocked = state.isLoggedIn && (
-          (r.genderPref === 'Girls Only' && state.userGender !== 'female') ||
-          (r.genderPref === 'Boys Only' && state.userGender !== 'male')
-        );
-        const genderBadgeClass = r.genderPref === 'Girls Only'
-          ? 'bg-pink-50 text-pink-700 border-pink-200'
-          : r.genderPref === 'Boys Only'
-            ? 'bg-sky-50 text-sky-700 border-sky-200'
-            : 'bg-slate-100 text-slate-600 border-slate-200';
-        const routeHeading = r.direction === 'returning' ? `${r.hub} → VIT Chennai` : `VIT Chennai → ${r.hub}`;
+      container.innerHTML = filtered.map(renderRideCard).join('');
+    }
 
-        const canContactCab = state.isLoggedIn && (isHost || isJoined);
-        if (canContactCab) {
-          ensureRideContactsListener(r.id);
-        }
-        const privateContacts = rideContactsCache[r.id] || {};
-        const safeRideId = escapeJsArg(r.id);
+    function renderRideCard(r) {
+      const safeRideId = escapeJsArg(r.id);
+      const isHost = state.isLoggedIn && (r.hostUid === state.userUid || (r.hostEmail || '').toLowerCase() === (state.userEmail || '').toLowerCase());
+      const riders = Array.isArray(r.riders) ? r.riders : [];
+      const requests = Array.isArray(r.requests) ? r.requests : [];
+      const boardedUids = Array.isArray(r.boardedUids) ? r.boardedUids : [];
+      const isBoarded = state.isLoggedIn && (isHost || boardedUids.includes(state.userUid) || riders.some(x => x.uid === state.userUid));
+      const myPendingReq = state.isLoggedIn ? requests.find(req => req.uid === state.userUid && req.status === 'pending') : null;
 
-        const boardedHtml = `
-          <div class="rounded-xl ${canContactCab ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'} border p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-[11px] font-bold ${canContactCab ? 'text-emerald-900' : 'text-slate-800'}">Boarded on this Cab (${allBoarded.length}/${totalSeats})</p>
-              <span class="text-[10px] font-semibold ${canContactCab ? 'text-emerald-700' : 'text-slate-500'}">${
-                canContactCab ? '✓ Email & WhatsApp Unlocked' : '🔒 Board cab to WhatsApp / Email'
-              }</span>
+      if (state.isLoggedIn && isBoarded) {
+        ensureRideContactsListener(r.id);
+      }
+
+      const seatsTaken = riders.length;
+      const totalSeats = Math.max(2, Number(r.totalSeats || 4));
+      const seatsLeft = Math.max(0, totalSeats - seatsTaken);
+      const estSplit = Math.ceil(Number(r.fare || 0) / Math.max(1, seatsTaken));
+      const fullSplit = Math.ceil(Number(r.fare || 0) / totalSeats);
+      const tStatus = getRideTimeStatus(r.date, r.time);
+
+      const genderLocked = state.isLoggedIn && !isHost && !isBoarded && (
+        (r.genderPref === 'Girls Only' && state.userGender !== 'female') ||
+        (r.genderPref === 'Boys Only' && state.userGender !== 'male')
+      );
+
+      const routeTitle = r.direction === 'returning'
+        ? `${r.hub} → VIT Chennai`
+        : `VIT Chennai → ${r.hub}`;
+
+      const contactMap = rideContactsCache[r.id] || {};
+
+      let ctaHtml = '';
+      if (!state.isLoggedIn) {
+        ctaHtml = `<button onclick="openAuthModal()" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Sign In to Join</button>`;
+      } else if (isHost) {
+        ctaHtml = `
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <button onclick="openRideSosModal('${safeRideId}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">SOS</button>
+              <button onclick="deleteRide('${safeRideId}', true)" class="flex-1 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Delete Ride</button>
             </div>
-            <div class="space-y-1.5">
-              ${allBoarded.map(member => {
-                const isMe = state.isLoggedIn && (member.uid === state.userUid);
-                const priv = privateContacts[member.uid] || {};
-                const cleanPhone = sanitizeIndianPhone(priv.phone || member.phone);
-                const memberEmail = priv.email || member.email || '';
-                const waMsg = encodeURIComponent(`Hi ${member.name}, we are on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}). I'm ${state.userName} (@${state.userReg}, ${state.userBlock}).`);
-                const emailSubject = `VITC CabPool: ${routeHeading} (${formatDateShort(r.date)})`;
-                const emailBody = `Hi ${member.name},\n\nWe are boarded on the same VITC CabPool (${routeHeading} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}).\n\n- ${state.userName} (@${state.userReg}, ${state.userBlock})`;
-                const emailUrl = buildStudentEmailUrl(memberEmail, emailSubject, emailBody);
+            ${requests.filter(req => req.status === 'pending').map(req => `
+              <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)})</p>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="respondRideRequest('${safeRideId}', '${escapeJsArg(req.uid)}', 'accepted')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Approve</button>
+                  <button onclick="respondRideRequest('${safeRideId}', '${escapeJsArg(req.uid)}', 'declined')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Decline</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (isBoarded) {
+        ctaHtml = `
+          <div class="flex items-center gap-2">
+            <button onclick="openRideSosModal('${safeRideId}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">SOS</button>
+            <button onclick="leaveRide('${safeRideId}')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Leave Cab</button>
+          </div>
+        `;
+      } else if (myPendingReq) {
+        ctaHtml = `<div class="w-full py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Seat request pending host approval</div>`;
+      } else if (tStatus.isLateWindow) {
+        ctaHtml = `<div class="w-full py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold text-center">🔒 Boarding window locked (within 30m)</div>`;
+      } else if (seatsLeft <= 0) {
+        ctaHtml = `<div class="w-full py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold text-center">Cab Full (${totalSeats}/${totalSeats} seats)</div>`;
+      } else if (genderLocked) {
+        ctaHtml = `<div class="w-full py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold text-center">🔒 ${escapeHtml(r.genderPref)} only</div>`;
+      } else {
+        const joinLabel = r.joinMode === 'request' ? 'Request Seat' : 'Claim Seat';
+        ctaHtml = `<button onclick="joinOrRequestRide('${safeRideId}')" class="w-full py-2 rounded-xl btn-primary text-xs font-bold">${joinLabel}</button>`;
+      }
 
-                let contactBtns = '';
-                if (canContactCab && !isMe) {
-                  contactBtns = `
-                    <div class="flex items-center gap-1 shrink-0">
-                      ${cleanPhone ? `<a href="https://wa.me/91${cleanPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold">WhatsApp</a>` : ''}
-                      ${emailUrl ? `<a href="${emailUrl}" class="px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold">Email</a>` : ''}
-                    </div>
-                  `;
-                }
-                return `
-                  <div class="flex items-center justify-between gap-2 text-[11px]">
-                    <span class="text-slate-700 truncate">
-                      <strong>${escapeHtml(member.name)}</strong> ${member.isHost ? '<span class="text-[10px] text-blue-600 font-semibold">(Host)</span>' : ''}
-                      <span class="text-slate-500">(@${escapeHtml(member.reg || '')} • ${escapeHtml(member.block || '')})</span>
-                    </span>
-                    ${contactBtns}
-                  </div>
-                `;
-              }).join('')}
+      const riderRowsHtml = riders.map(rd => {
+        const cInfo = contactMap[rd.uid] || {};
+        const phoneVal = isBoarded ? sanitizeIndianPhone(cInfo.phone || rd.phone) : '';
+        const emailVal = isBoarded ? (cInfo.email || rd.email || '') : '';
+        const waText = encodeURIComponent(`Hi ${rd.name}, we're sharing the cab for ${routeTitle} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}!`);
+        const mailUrl = emailVal ? buildStudentEmailUrl(emailVal, `VITC CabPool: ${routeTitle}`, `Hi ${rd.name},\n\nWe're sharing the cab for ${routeTitle} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}.\n\n- ${state.userName} (@${state.userReg})`) : '';
+
+        return `
+          <div class="flex items-center justify-between gap-2 text-xs py-1.5 border-t border-slate-100">
+            <div class="min-w-0">
+              <span class="font-semibold text-slate-900">${escapeHtml(rd.name)}</span>
+              <span class="text-slate-500 text-[11px]">(@${escapeHtml(rd.reg || '')} • ${escapeHtml(rd.block || '')})</span>
+              ${rd.isHost ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">Host</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isBoarded
+                ? `<span class="text-[10px] text-slate-400 font-medium">🔒 Board to contact</span>`
+                : `${phoneVal ? `<a href="https://wa.me/91${phoneVal}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold">WhatsApp</a>` : ''}
+                   ${mailUrl ? `<a href="${mailUrl}" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-semibold">Email</a>` : ''}`
+              }
             </div>
           </div>
         `;
-
-        let actionHtml = '';
-        if (!state.isLoggedIn) {
-          actionHtml = `<button onclick="openAuthModal()" class="w-full py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">Sign In to Claim Seat</button>`;
-        } else if (isHost) {
-          actionHtml = `
-            <div class="space-y-2">
-              <div class="flex items-center gap-2">
-                <span class="flex-1 py-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold text-center">Hosting • ${openSeats} seat${openSeats === 1 ? '' : 's'} left</span>
-                <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">SOS</button>
-                <button onclick="deleteRide('${safeRideId}', true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
-              </div>
-              ${requestsArr.length > 0 ? `
-                <div class="space-y-1.5 pt-1">
-                  <p class="text-[11px] font-semibold text-amber-800">Pending Join Requests (${requestsArr.length})</p>
-                  ${requestsArr.map(req => `
-                    <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                      <div class="min-w-0">
-                        <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)}) ${req.isLate ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-bold uppercase ml-1">Late</span>' : ''}</p>
-                        <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
-                      </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="handleJoinRequest('${safeRideId}', '${escapeJsArg(req.uid)}', 'approve')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Approve</button>
-                        <button onclick="handleJoinRequest('${safeRideId}', '${escapeJsArg(req.uid)}', 'decline')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Decline</button>
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : ''}
-            </div>
-          `;
-        } else if (isJoined) {
-          actionHtml = `
-            <div class="flex items-center gap-2">
-              <span class="flex-1 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold text-center">✓ Seat Confirmed</span>
-              <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Ride SOS</button>
-              <button onclick="leaveRide('${safeRideId}')" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Leave</button>
-            </div>
-          `;
-        } else if (isRequested) {
-          actionHtml = `<div class="w-full py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Join request sent — awaiting host approval</div>`;
-        } else if (openSeats <= 0) {
-          actionHtml = `<div class="w-full py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold text-center">Cab Full</div>`;
-        } else if (genderLocked) {
-          actionHtml = `<div class="w-full py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold text-center">Restricted to ${escapeHtml(r.genderPref)}</div>`;
-        } else if (timeStatus.isLateWindow) {
-          actionHtml = `<button onclick="requestRideJoin('${safeRideId}', true)" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Request Late Join (Host Approval)</button>`;
-        } else if (r.joinMode === 'request') {
-          actionHtml = `<button onclick="requestRideJoin('${safeRideId}', false)" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Request Seat</button>`;
-        } else {
-          actionHtml = `<button onclick="claimRideSeat('${safeRideId}')" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Claim Seat (₹${perSeat})</button>`;
-        }
-
-        return `
-          <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
-            <div class="space-y-2.5">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase border ${r.postType === 'looking' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200'}">${r.postType === 'looking' ? 'Looking' : 'Offering'}</span>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${genderBadgeClass}">${escapeHtml(r.genderPref || 'Any')}</span>
-                  ${r.carrier ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700">${escapeHtml(r.carrier)}</span>` : ''}
-                  ${timeStatus.isLateWindow ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Departing in ${timeStatus.minsLeft}m</span>` : ''}
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${isAdminUser() ? `<button onclick="deleteRide('${safeRideId}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                  ${!isHost ? `<button onclick="openReportModal('ride', '${safeRideId}', '${escapeJsArg(r.hostName)}', '${escapeJsArg(r.hostUid || '')}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
-                </div>
-              </div>
-
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(routeHeading)}</h3>
-                  <p class="text-xs text-slate-500 mt-0.5">${formatDateShort(r.date)} at ${formatTime12(r.time)} • ${escapeHtml(r.pickup)}</p>
-                </div>
-                <div class="text-right shrink-0">
-                  <p class="text-sm font-extrabold text-blue-600 tabular-nums">₹${perSeat}<span class="text-[10px] font-medium text-slate-500">/seat</span></p>
-                  <p class="text-[10px] text-slate-400">Est. ₹${escapeHtml(r.fare)}</p>
-                </div>
-              </div>
-
-              ${r.note ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">${escapeHtml(r.note)}</p>` : ''}
-              ${boardedHtml}
-            </div>
-            ${actionHtml}
-          </article>
-        `;
       }).join('');
+
+      return `
+        <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3.5">
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">${escapeHtml(r.hub)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(r.genderPref || 'Any')}</span>
+                ${r.carrier ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">${escapeHtml(r.carrier)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isAdminUser() ? `<button onclick="deleteRide('${safeRideId}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
+                ${!isHost ? `<button onclick="openReportModal('ride', '${safeRideId}', '${escapeJsArg(r.hostName)}', '${escapeJsArg(r.hostUid || '')}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(routeTitle)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${formatDateShort(r.date)} • ${formatTime12(r.time)} • Pickup: <strong>${escapeHtml(r.pickup)}</strong></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-xs">
+              <div>
+                <p class="text-[10px] text-slate-500 font-semibold uppercase">Est. Split / Seat</p>
+                <p class="font-extrabold text-emerald-700 tabular-nums">₹${estSplit} <span class="text-[10px] font-normal text-slate-500">(₹${fullSplit} if ${totalSeats} full)</span></p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] text-slate-500 font-semibold uppercase">Seats Open</p>
+                <p class="font-extrabold text-slate-900 tabular-nums">${seatsLeft} of ${totalSeats} left</p>
+              </div>
+            </div>
+
+            ${r.note ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">${escapeHtml(r.note)}</p>` : ''}
+
+            <div class="pt-1">
+              <p class="text-[11px] font-semibold text-slate-600 mb-1">Co-Riders (${seatsTaken}/${totalSeats})</p>
+              ${riderRowsHtml}
+            </div>
+          </div>
+
+          ${ctaHtml}
+        </article>
+      `;
     }
 
-    async function claimRideSeat(rideId) {
+    async function joinOrRequestRide(rideId) {
       if (!requireVerifiedProfile()) return;
-      if (!checkActionCooldown('requestAction', 'claiming another seat')) return;
+      if (!checkActionCooldown('requestAction', 'sending another ride request')) return;
       const r = rides.find(x => x.id === rideId);
       if (!r) return;
 
-      const riderObj = {
-        uid: state.userUid,
-        name: state.userName,
-        reg: state.userReg,
-        block: state.userBlock,
-        gender: state.userGender,
-        phone: '',
-        email: ''
-      };
+      const riders = Array.isArray(r.riders) ? r.riders : [];
+      if (riders.some(x => x.uid === state.userUid)) {
+        return showToast('You are already on this ride.');
+      }
+      if (riders.length >= Number(r.totalSeats || 4)) {
+        return showToast('This cab is already full.');
+      }
 
       inFlightActions.add('requestAction');
       try {
-        await firebaseDb.collection('rides').doc(rideId).collection('contacts').doc(state.userUid).set({
-          uid: state.userUid,
-          name: state.userName,
-          email: state.userEmail,
-          phone: state.userPhone || '',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        await firebaseDb.collection('rides').doc(rideId).update({
-          riders: firebase.firestore.FieldValue.arrayUnion(riderObj),
-          boardedUids: firebase.firestore.FieldValue.arrayUnion(state.userUid)
-        });
-        markActionCompleted('requestAction');
-        showToast('Seat confirmed! Co-rider contacts unlocked.');
-      } catch (err) {
-        console.error(err);
-        showToast('Could not claim seat: ' + (err.code || err.message));
-      } finally {
-        inFlightActions.delete('requestAction');
-      }
-    }
-
-    async function requestRideJoin(rideId, isLate) {
-      if (!requireVerifiedProfile()) return;
-      if (!checkActionCooldown('requestAction', 'sending another join request')) return;
-
-      const reqObj = {
-        uid: state.userUid,
-        name: state.userName,
-        reg: state.userReg,
-        block: state.userBlock,
-        gender: state.userGender,
-        phone: '',
-        email: '',
-        isLate: Boolean(isLate),
-        requestedAt: Date.now()
-      };
-
-      inFlightActions.add('requestAction');
-      try {
-        await firebaseDb.collection('rides').doc(rideId).collection('contacts').doc(state.userUid).set({
-          uid: state.userUid,
-          name: state.userName,
-          email: state.userEmail,
-          phone: state.userPhone || '',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        await firebaseDb.collection('rides').doc(rideId).update({
-          requests: firebase.firestore.FieldValue.arrayUnion(reqObj)
-        });
-        markActionCompleted('requestAction');
-        showToast('Join request sent to host!');
-      } catch (err) {
-        console.error(err);
-        showToast('Could not send request: ' + (err.code || err.message));
-      } finally {
-        inFlightActions.delete('requestAction');
-      }
-    }
-
-    async function handleJoinRequest(rideId, reqUid, decision) {
-      const r = rides.find(x => x.id === rideId);
-      if (!r) return;
-      const requestsArr = Array.isArray(r.requests) ? r.requests : [];
-      const target = requestsArr.find(x => x.uid === reqUid);
-      if (!target) return;
-      const remainingReqs = requestsArr.filter(x => x.uid !== reqUid);
-
-      try {
-        if (decision === 'approve') {
-          const riderObj = {
-            uid: target.uid,
-            name: target.name,
-            reg: target.reg,
-            block: target.block,
-            gender: target.gender,
-            phone: '',
-            email: ''
+        if (r.joinMode === 'request') {
+          const reqObj = {
+            uid: state.userUid,
+            name: state.userName,
+            reg: state.userReg,
+            block: state.userBlock,
+            phone: state.userPhone || '',
+            email: state.userEmail,
+            status: 'pending',
+            requestedAt: Date.now()
           };
           await firebaseDb.collection('rides').doc(rideId).update({
-            requests: remainingReqs,
-            riders: firebase.firestore.FieldValue.arrayUnion(riderObj),
-            boardedUids: firebase.firestore.FieldValue.arrayUnion(target.uid)
+            requests: firebase.firestore.FieldValue.arrayUnion(reqObj)
           });
-          showToast(`${target.name} approved and added to the cab!`);
+          markActionCompleted('requestAction');
+          showToast('Seat request sent to host!');
         } else {
+          const riderObj = {
+            uid: state.userUid,
+            name: state.userName,
+            reg: state.userReg,
+            block: state.userBlock,
+            phone: state.userPhone || '',
+            email: state.userEmail,
+            isHost: false
+          };
           await firebaseDb.collection('rides').doc(rideId).update({
-            requests: remainingReqs,
-            declinedNotices: firebase.firestore.FieldValue.arrayUnion({
-              uid: target.uid,
-              message: `Your join request for ${r.hub} (${formatDateShort(r.date)}) was declined by the host.`,
-              at: Date.now()
-            })
+            riders: firebase.firestore.FieldValue.arrayUnion(riderObj),
+            boardedUids: firebase.firestore.FieldValue.arrayUnion(state.userUid)
           });
-          showToast('Request declined.');
+          await firebaseDb
+            .collection('rides')
+            .doc(rideId)
+            .collection('contacts')
+            .doc(state.userUid)
+            .set({
+              uid: state.userUid,
+              name: state.userName,
+              email: state.userEmail,
+              phone: state.userPhone || ''
+            });
+          markActionCompleted('requestAction');
+          showToast('Seat claimed! Rider contacts unlocked.');
         }
+      } catch (err) {
+        console.error(err);
+        showToast('Could not complete action.');
+      } finally {
+        inFlightActions.delete('requestAction');
+      }
+    }
+
+    async function respondRideRequest(rideId, reqUid, status) {
+      const r = rides.find(x => x.id === rideId);
+      if (!r) return;
+      const reqs = Array.isArray(r.requests) ? r.requests : [];
+      const targetReq = reqs.find(x => x.uid === reqUid);
+      const updatedReqs = reqs.map(x => x.uid === reqUid ? { ...x, status } : x);
+
+      const updatePayload = { requests: updatedReqs };
+      if (status === 'accepted' && targetReq) {
+        const riders = Array.isArray(r.riders) ? r.riders : [];
+        if (riders.length >= Number(r.totalSeats || 4)) {
+          return showToast('No open seats left in this cab.');
+        }
+        if (!riders.some(x => x.uid === reqUid)) {
+          updatePayload.riders = firebase.firestore.FieldValue.arrayUnion({
+            uid: targetReq.uid,
+            name: targetReq.name,
+            reg: targetReq.reg,
+            block: targetReq.block,
+            phone: targetReq.phone || '',
+            email: targetReq.email || '',
+            isHost: false
+          });
+        }
+        updatePayload.boardedUids = firebase.firestore.FieldValue.arrayUnion(reqUid);
+      } else if (status === 'declined') {
+        updatePayload.declinedNotices = firebase.firestore.FieldValue.arrayUnion({
+          uid: reqUid,
+          message: `Your seat request for the cab to ${r.hub} (${formatDateShort(r.date)}) was declined.`,
+          at: Date.now()
+        });
+      }
+
+      try {
+        await firebaseDb.collection('rides').doc(rideId).update(updatePayload);
+        showToast(status === 'accepted' ? 'Rider approved & added to cab!' : 'Request declined.');
       } catch (err) {
         console.error(err);
         showToast('Could not update request.');
@@ -3483,10 +3489,26 @@
     }
 
     const TOUR_STEPS = [
-      { title: 'Verified VIT Chennai Only', body: 'Sign in with your @vitstudent.ac.in Google account. Every rider shows their verified Registration Number and Hostel Block.' },
-      { title: 'CabPool & Private Contacts', body: 'Claim a seat or request to join a cab. WhatsApp and Email unlock strictly for students boarded on the same cab.' },
-      { title: 'Train & Flight Roster', body: 'Post your Train or Flight number to auto-group with VITC students on the exact same carrier and toggle Public/Private anytime.' },
-      { title: 'Campus Crew & UPI Split', body: 'Find study or sports partners with mutual-approval private chat, and split cab fares fairly using the built-in UPI calculator.' }
+      {
+        title: '1. Top Bar: Tabs, Dark Mode & Quick Post',
+        body: 'Switch between CabPool, Train & Flight, Campus Crew, Safety & Fares, and UPI Split. Use the sun/moon icon for Dark Mode, "+ Post Ride / + Post Trip" to create a listing fast, and "SOS" for emergency help.'
+      },
+      {
+        title: '2. Sign In, Account & Student Preview',
+        body: 'Your Account button lets you sign in with @vitstudent.ac.in Google, edit your Reg. No., Hostel Block, or WhatsApp number, and sign out. Admins also get the Admin console and "Preview as Student" toggle.'
+      },
+      {
+        title: '3. CabPool Filters, Seats & Boarded Contacts',
+        body: 'Filter by Leaving VITC / Returning, Co-Rider Preference (Any, Girls Only, Boys Only), Destination Hub, Date, or search text. Click "Claim Seat" or "Request Seat"—WhatsApp & Email unlock only for students boarded on that cab.'
+      },
+      {
+        title: '4. Train & Flight Roster + Make Private',
+        body: 'Post your Train or Flight number to auto-group with VITC students on the same carrier and date. Click "Make Private" / "Make Public" on your own entry anytime to control visibility, or click "+ Join Same Train / Flight" to board.'
+      },
+      {
+        title: '5. Campus Crew Chat, Report & UPI Split',
+        body: 'Post free hours in Campus Crew and send/accept meetup requests to unlock 1-on-1 chat. Use "Report" on any post to flag safety issues to Admin, and use "UPI Split" to divide cab fares and tolls fairly.'
+      }
     ];
 
     function startOnboardingTour() {
