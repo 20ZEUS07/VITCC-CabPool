@@ -844,588 +844,92 @@
           Browse as Guest first
         </button>
       </div>
-    </div>
-  </div>
 
-  <!-- ==================== MODAL: ADMIN CONTROL PANEL ==================== -->
-  <div id="adminReportsModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl animate-modal">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Admin Control Panel</h3>
-          <p class="text-[11px] text-slate-500">Moderate reports, remove suspicious listings, manage bans &amp; publish notices</p>
-        </div>
-        <button onclick="closeAdminReportsModal()" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
-
-      <div class="px-4 sm:px-5 py-2.5 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white">
-        <button onclick="switchAdminTab('reports')" id="adminTabBtn-reports" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white whitespace-nowrap">Reports</button>
-        <button onclick="switchAdminTab('posts')" id="adminTabBtn-posts" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">Moderate Posts (<span id="adminPostsCount">0</span>)</button>
-        <button onclick="switchAdminTab('users')" id="adminTabBtn-users" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">Users (<span id="adminUsersCount">0</span>)</button>
-        <button onclick="switchAdminTab('broadcast')" id="adminTabBtn-broadcast" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">Broadcast</button>
-      </div>
-
-      <!-- TAB 1: REPORTS -->
-      <div id="adminPanel-reports" class="flex-1 flex flex-col min-h-0">
-        <div class="px-5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-white">
-          <div class="flex items-center gap-1.5">
-            <button onclick="setAdminReportFilter('open')" id="adminFilter-open" class="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white">Open</button>
-            <button onclick="setAdminReportFilter('resolved')" id="adminFilter-resolved" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600">Resolved</button>
-            <button onclick="setAdminReportFilter('all')" id="adminFilter-all" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600">All</button>
-          </div>
-          <span id="adminReportCountText" class="text-[11px] font-medium text-slate-500">0 reports</span>
-        </div>
-        <div id="adminReportsList" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70 min-h-[260px]"></div>
-      </div>
-
-      <!-- TAB 2: MODERATE POSTS -->
-      <div id="adminPanel-posts" class="hidden flex-1 flex flex-col min-h-0">
-        <div class="px-4 sm:px-5 py-2.5 border-b border-slate-100 bg-white flex flex-wrap items-center gap-2">
-          <input id="adminPostSearch" type="text" oninput="renderAdminPosts()" placeholder="Search ride, train/flight #, activity, or student name..." class="flex-1 min-w-[180px] text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button onclick="adminPurgeExpiredPosts()" class="px-3 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold whitespace-nowrap">Purge Past Dates</button>
-        </div>
-        <div id="adminPostsList" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70 min-h-[260px]"></div>
-      </div>
-
-      <!-- TAB 3: USERS & BANS -->
-      <div id="adminPanel-users" class="hidden flex-1 flex flex-col min-h-0">
-        <div class="px-5 py-2.5 border-b border-slate-100 bg-white">
-          <input id="adminUserSearch" type="text" oninput="renderAdminUsers()" placeholder="Search student by name, username, email, or block..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div id="adminUsersList" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5 bg-slate-50/70 min-h-[260px]"></div>
-      </div>
-
-      <!-- TAB 4: CAMPUS BROADCAST -->
-      <div id="adminPanel-broadcast" class="hidden flex-1 overflow-y-auto p-5 bg-slate-50/70 space-y-4">
-        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <div>
-            <h4 class="text-sm font-bold text-slate-900">Campus Announcement Banner</h4>
-            <p class="text-xs text-slate-500 mt-0.5">Displays a notice bar at the top of the page for all students.</p>
-          </div>
-          <textarea id="adminBroadcastInput" rows="3" placeholder="e.g. Winter break airport cabs are filling quickly — post your ride early." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          <div class="flex items-center gap-2">
-            <button onclick="saveCampusAnnouncement()" class="flex-1 py-2 rounded-lg btn-primary text-xs font-semibold">Publish Notice</button>
-            <button onclick="clearCampusAnnouncement()" class="px-4 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Clear</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: POST A CABPOOL RIDE ==================== -->
-  <div id="postModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Post a CabPool Ride</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Share your route and split the cab fare with VITC co-riders</p>
-        </div>
-        <button onclick="closePostModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
-
-      <form id="postRideForm" onsubmit="submitNewRide(event)" class="space-y-3.5">
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Post Type</label>
-            <select id="ridePostType" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="offering">Offering Seats</option>
-              <option value="looking">Looking for Cab</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Direction</label>
-            <select id="rideDirection" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="leaving">Leaving VITC</option>
-              <option value="returning">Returning to VITC</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Chennai Hub *</label>
-            <select id="rideHub" onchange="autoFillFareByHub()" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="Airport (MAA)">Airport (MAA)</option>
-              <option value="MGR Central">MGR Central</option>
-              <option value="Kilambakkam">Kilambakkam</option>
-              <option value="Egmore">Egmore</option>
-              <option value="Tambaram">Tambaram</option>
-              <option value="City / Malls (OMR)">City / Malls (OMR)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Campus Pickup/Drop *</label>
-            <select id="ridePickup" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="Main Gate">Main Gate</option>
-              <option value="North Square">North Square</option>
-              <option value="A Block (MH)">A Block (MH)</option>
-              <option value="B Block (LH)">B Block (LH)</option>
-              <option value="C Block (LH)">C Block (LH)</option>
-              <option value="D Block (MH)">D Block (MH)</option>
-              <option value="E Block (MH)">E Block (MH)</option>
-              <option value="F Block (MH)">F Block (MH)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Date *</label>
-            <input id="rideDate" type="date" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Departure Time *</label>
-            <input id="rideTime" type="time" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Total Seats</label>
-            <select id="rideTotalSeats" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2">
-              <option value="3">3 Seats</option>
-              <option value="4" selected>4 Seats</option>
-              <option value="6">6 (SUV)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Est. Fare (₹)</label>
-            <input id="rideFare" type="number" min="50" value="1050" required class="w-full text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Preference</label>
-            <select id="rideGenderPref" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Occasion</label>
-            <select id="rideOccasion" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="Weekend">Weekend</option>
-              <option value="Winter Break">Winter Break</option>
-              <option value="Diwali / Pongal">Diwali / Pongal</option>
-              <option value="Summer Break">Summer Break</option>
-              <option value="Outing / Mall">Outing / Mall</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Join Mode</label>
-            <select id="rideJoinMode" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="instant">Instant Claim</option>
-              <option value="request">Host Approval</option>
-            </select>
-          </div>
+      <!-- Step 2: Profile Setup / Edit -->
+      <form id="authProfileStep" onsubmit="saveUserProfile(event)" class="hidden space-y-3.5">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-800 flex items-center justify-between gap-2">
+          <span class="font-semibold truncate" id="authVerifiedEmail"></span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">Verified VIT</span>
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Direct Claim Cutoff Window *</label>
-          <select id="rideCutoffHours" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-            <option value="2" selected>Lock instant claim 2 hours before departure</option>
-            <option value="1">Lock instant claim 1 hour before departure</option>
-          </select>
-          <p class="text-[11px] text-slate-500 mt-1">Within this window, students must email you and wait for web approval. Expired rides delete automatically.</p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Luggage Space</label>
-            <select id="rideLuggage" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="1 Large + 1 Cabin">1 Large + 1 Cabin</option>
-              <option value="Cabin Bags Only">Cabin Bags Only</option>
-              <option value="Extra Trunk (SUV)">Extra Trunk (SUV)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Flight / Train # (Optional)</label>
-            <input id="rideCarrier" type="text" placeholder="e.g. 6E 2145 or 12622" class="w-full text-xs font-medium uppercase bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Official VIT Name (Read-only)</label>
+          <input id="profName" type="text" readonly class="w-full text-xs font-semibold bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 cursor-not-allowed" />
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pickup / Co-Rider Note (Optional)</label>
-          <textarea id="rideNote" rows="2" placeholder="e.g. Meeting at Main Gate 10 mins early." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Custom Username / Handle *</label>
+          <input id="profReg" type="text" required minlength="3" maxlength="18" placeholder="e.g. priyansh_26 or 26BRS1297" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
-        <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
-          Publish Ride
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: POST A TRAIN / FLIGHT TRIP ==================== -->
-  <div id="buddyModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
-      <div class="flex items-start justify-between gap-2">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Post Train or Flight Trip</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Match automatically with VITC students on the same carrier</p>
-        </div>
-        <button onclick="closeBuddyModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
-
-      <form id="buddyForm" onsubmit="submitNewBuddy(event)" class="space-y-3.5">
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Travel Mode</label>
-            <select id="buddyMode" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="train">Train</option>
-              <option value="flight">Flight</option>
-            </select>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[11px] font-semibold text-slate-500">Gender * <span class="font-normal text-slate-400">(Locked after signup)</span></label>
+            <span id="genderLockNotice" class="hidden text-[10px] font-semibold text-amber-700">Locked</span>
           </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Direction</label>
-            <select id="buddyDirection" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="leaving">Leaving Chennai</option>
-              <option value="returning">Returning to VITC</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Train / Flight # *</label>
-            <input id="buddyCarrierNumber" type="text" required placeholder="e.g. 12622 or 6E 2145" class="w-full text-xs font-semibold uppercase bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Train / Airline Name *</label>
-            <input id="buddyCarrierName" type="text" required placeholder="e.g. Tamil Nadu Exp / IndiGo" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Route / City *</label>
-            <input id="buddyRoute" type="text" required placeholder="e.g. Chennai to New Delhi" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Chennai Hub *</label>
-            <select id="buddyHub" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="MGR Central">MGR Central</option>
-              <option value="Airport (MAA)">Airport (MAA)</option>
-              <option value="Egmore">Egmore</option>
-              <option value="Tambaram">Tambaram</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Date *</label>
-            <input id="buddyDate" type="date" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Dep/Arr Time *</label>
-            <input id="buddyTime" type="time" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Preference</label>
-            <select id="buddyGenderPref" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Seat / Coach # (Optional)</label>
-            <input id="buddySeatNumber" type="text" placeholder="e.g. B3-24 or 14A" class="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Seat Location (Optional)</label>
-            <select id="buddySeatLocation" class="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg px-3 py-2">
-              <option value="">Not specified</option>
-              <option value="Window">Window</option>
-              <option value="Middle">Middle</option>
-              <option value="Aisle">Aisle</option>
-              <option value="Lower Berth">Lower Berth</option>
-              <option value="Middle Berth">Middle Berth</option>
-              <option value="Upper Berth">Upper Berth</option>
-              <option value="Side Lower">Side Lower</option>
-              <option value="Side Upper">Side Upper</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <label class="block text-[11px] font-semibold text-slate-600">Profile Visibility on This Train / Flight *</label>
-          <input type="hidden" id="buddyVisibility" value="public" />
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="buddyVisPublicBtn" onclick="selectBuddyVisibility('public')" class="py-2 px-2.5 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700 text-xs font-semibold text-left transition-colors">
-              <span class="block">Public</span>
-              <span class="block text-[10px] font-normal opacity-80 mt-0.5">Visible to all VITC users</span>
-            </button>
-            <button type="button" id="buddyVisPrivateBtn" onclick="selectBuddyVisibility('private')" class="py-2 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold text-left transition-colors">
-              <span class="block">Private</span>
-              <span class="block text-[10px] font-normal opacity-80 mt-0.5">Only co-travelers on this trip</span>
-            </button>
+            <button type="button" id="profGenderMale" onclick="selectAuthGender('male')" class="py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 transition-colors">Male</button>
+            <button type="button" id="profGenderFemale" onclick="selectAuthGender('female')" class="py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 transition-colors">Female</button>
           </div>
-          <p class="text-[10px] text-slate-500 leading-relaxed">Private travelers are still counted in the total number of students boarding, while keeping their name &amp; details hidden from anyone not on this exact train/flight.</p>
         </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Hostel Block / Day Scholar *</label>
+          <select id="profBlock" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[11px] font-semibold text-slate-500">WhatsApp Number (Optional 10-digit)</label>
+            <button type="button" onclick="toggleWhatsappInfo()" class="text-[10px] font-semibold text-blue-600 hover:underline">Privacy info</button>
+          </div>
+          <input id="profPhone" type="tel" maxlength="10" placeholder="e.g. 9876543210 (optional)" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div id="whatsappPrivacyInfo" class="hidden mt-1.5 rounded-lg bg-blue-50 border border-blue-200 p-2.5 text-[11px] text-blue-800 leading-relaxed">
+            Your WhatsApp number stays hidden from guests and strangers. It only unlocks for verified students boarded on the same Cab, Train/Flight, or accepted Campus Crew meetup.
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
+          <input id="profDeclare" type="checkbox" required class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+          <span>I confirm I am a VIT Chennai student and my gender &amp; hostel block details are accurate.</span>
+        </label>
 
         <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
-          Add to Carrier Roster
+          Save Verified Profile
         </button>
       </form>
-    </div>
-  </div>
 
-  <!-- ==================== MODAL: POST CAMPUS CREW AVAILABILITY ==================== -->
-  <div id="partnerModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Post Free Hours</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Listed under your verified Male or Female section</p>
+      <!-- Step 3: Account Summary -->
+      <div id="authSummaryStep" class="hidden space-y-4">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Name</span>
+            <span id="sumName" class="font-semibold text-slate-900 text-right"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">VIT Email</span>
+            <span id="sumEmail" class="font-medium text-slate-700 text-right truncate max-w-[210px]"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Username</span>
+            <span id="sumReg" class="font-semibold text-blue-700"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Gender</span>
+            <span id="sumGender" class="font-medium text-slate-800"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Block</span>
+            <span id="sumBlock" class="font-medium text-slate-800"></span>
+          </div>
         </div>
-        <button onclick="closePartnerModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
 
-      <form id="partnerForm" onsubmit="submitNewPartner(event)" class="space-y-3.5">
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Hours Available *</label>
-            <select id="partnerHours" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <option value="1">1 hour</option>
-              <option value="2" selected>2 hours</option>
-              <option value="3">3 hours</option>
-              <option value="4">4 hours</option>
-              <option value="5">5 hours</option>
-              <option value="6">6+ hours</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Start Time *</label>
-            <input id="partnerStartTime" type="time" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Activity *</label>
-          <input id="partnerActivity" type="text" required placeholder="e.g. Library Study, Badminton, Coffee, Marina Mall" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Meetup Spot *</label>
-          <input id="partnerSpot" type="text" required placeholder="e.g. North Square, AB1, Gazebo, Main Gate" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Note (Optional)</label>
-          <textarea id="partnerNote" rows="2" placeholder="e.g. Working on DSA prep or heading for coffee." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
-          Publish Availability
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: EMERGENCY SOS ==================== -->
-  <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-rose-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="text-base font-bold text-rose-700">Emergency SOS Alert</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">Opens WhatsApp with your pre-filled alert message</p>
-        </div>
-        <button onclick="closeSosModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Trusted Contact WhatsApp (Optional 10-digit)</label>
-          <input id="sosPhoneInput" type="tel" maxlength="10" placeholder="Leave blank to pick any contact in WhatsApp" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cab Number / Current Location (Optional)</label>
-          <input id="sosCabInfo" type="text" oninput="refreshSosPreview()" placeholder="e.g. TN 07 CX 4521 • Near Vandalur" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Message Preview</label>
-          <textarea id="sosMessagePreview" rows="4" class="w-full text-xs bg-rose-50/70 border border-rose-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
-        </div>
-        <button type="button" onclick="sendSosWhatsApp()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">
-          Send SOS via WhatsApp
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: REPORT USER / INCIDENT ==================== -->
-  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Report User or Listing</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">Submitted directly to the VITC CabPool Admin Inbox</p>
-        </div>
-        <button onclick="closeReportModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
-      <p id="reportTargetSummary" class="text-xs font-semibold text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200"></p>
-      <form onsubmit="submitReport(event)" class="space-y-3">
-        <div id="reportManualTargetWrap" class="hidden">
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Person's Name / Username / Ride Info *</label>
-          <input id="reportManualTarget" type="text" placeholder="e.g. Rahul (@rahul_26) or Airport Cab 6 PM" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Reason *</label>
-          <select id="reportReason" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-            <option value="Fake / Unusual Trip or Spam">Fake / Unusual Trip or Spam</option>
-            <option value="Misbehavior / Harassment">Misbehavior / Harassment</option>
-            <option value="No-Show / Cancelled Last Minute">No-Show / Cancelled Last Minute</option>
-            <option value="Refused to Pay Split Fare">Refused to Pay Split Fare</option>
-            <option value="Wrong / Spoofed Gender">Wrong / Spoofed Gender</option>
-            <option value="Fake Hostel Block">Fake Hostel Block</option>
-            <option value="Fake / Wrong Phone Number">Fake / Wrong Phone Number</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Details *</label>
-          <textarea id="reportDetails" required rows="3" placeholder="Briefly describe what happened..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">Submit Report</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: LATE-JOIN EMAIL NOTIFICATION TO HOST ==================== -->
-  <div id="lateJoinEmailModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-amber-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <span class="inline-flex items-center text-[10px] font-semibold uppercase tracking-wide bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">Late-Window Request Saved</span>
-          <h3 class="text-base font-bold text-slate-900 mt-1">Notify Cab Host via Email</h3>
-        </div>
-        <button onclick="closeLateJoinEmailModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
-
-      <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-1.5">
-        <p id="lateJoinSummaryText" class="font-semibold"></p>
-        <p class="text-[11px] leading-relaxed">Because this cab departs soon, instant claiming is locked. Send this email to the host—your seat is confirmed once they click <strong>Approve</strong> on the website.</p>
-      </div>
-
-      <div class="space-y-2.5">
-        <a id="lateJoinMailtoBtn" href="#" onclick="closeLateJoinEmailModal()" class="block w-full py-2.5 px-4 rounded-xl btn-primary text-xs font-semibold text-center">
-          Open Email to Host
-        </a>
-        <button type="button" onclick="copyLateJoinEmailDetails()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors">
-          Copy Host Email &amp; Message
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: MUTUAL MEETUP IN-APP CHAT ==================== -->
-  <div id="partnerChatModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-xl animate-modal">
-      <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-            <h3 id="chatPeerName" class="text-sm font-bold text-slate-900 truncate">Meetup Chat</h3>
-          </div>
-          <p id="chatContextMeta" class="text-[11px] text-slate-500 truncate mt-0.5"></p>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <a id="chatWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">
-            WhatsApp
-          </a>
-          <button onclick="reportActiveChatPeer()" title="Report user" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">Report</button>
-          <button onclick="closePartnerChatModal()" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
-        </div>
-      </div>
-
-      <div id="partnerChatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-slate-50/70 min-h-[240px] max-h-[45vh]"></div>
-
-      <div class="px-3.5 py-2 border-t border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <button type="button" onclick="sendQuickChatChip('Reaching the meetup spot now.')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-600 hover:text-white text-[11px] font-medium text-slate-700 whitespace-nowrap transition-colors">Reaching now</button>
-        <button type="button" onclick="sendQuickChatChip('Will be there in 5 minutes.')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-600 hover:text-white text-[11px] font-medium text-slate-700 whitespace-nowrap transition-colors">5 mins away</button>
-        <button type="button" onclick="sendQuickChatChip('Meet near North Square?')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-600 hover:text-white text-[11px] font-medium text-slate-700 whitespace-nowrap transition-colors">North Square?</button>
-        <button type="button" onclick="sendQuickChatChip('I am here, where are you?')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-600 hover:text-white text-[11px] font-medium text-slate-700 whitespace-nowrap transition-colors">I am here</button>
-      </div>
-
-      <form onsubmit="sendPartnerChatMessage(event)" class="p-3 border-t border-slate-200 bg-white flex items-center gap-2">
-        <input id="partnerChatInput" type="text" required autocomplete="off" placeholder="Write a message..." class="flex-1 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        <button type="submit" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold shrink-0">Send</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: DECLINED REQUEST NOTICE ==================== -->
-  <div id="declinedPopupModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-rose-200 w-full max-w-sm p-6 shadow-xl animate-modal text-center space-y-4">
-      <div class="w-11 h-11 mx-auto rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </div>
-      <div class="space-y-1.5">
-        <span class="inline-flex items-center text-[10px] font-semibold uppercase tracking-wide bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">Request Declined</span>
-        <h3 class="text-base font-bold text-slate-900">Oops, your request was declined</h3>
-        <p id="declinedPopupMessage" class="text-xs text-slate-600 leading-relaxed"></p>
-      </div>
-      <div id="declinedPopupContext" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] font-medium text-slate-700"></div>
-      <button type="button" onclick="dismissDeclinedPopup()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">
-        Dismiss &amp; Browse Others
-      </button>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: IN-APP CONFIRMATION ==================== -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 sm:p-6 shadow-xl animate-modal space-y-4">
-      <div class="space-y-1.5">
-        <h3 class="text-base font-bold text-slate-900">Confirm Action</h3>
-        <p id="confirmModalMessage" class="text-xs text-slate-600 leading-relaxed"></p>
-      </div>
-      <div class="flex items-center gap-2.5">
-        <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">Cancel</button>
-        <button type="button" onclick="executeConfirmModal()" class="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">Confirm</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== INTERACTIVE SPOTLIGHT TOUR (BUTTON-BY-BUTTON DROPDOWN) ==================== -->
-  <div id="onboardingTourRoot" class="hidden" role="dialog" aria-modal="true" aria-label="Interactive Website Guide">
-    <!-- Prevents stray clicks behind the tour -->
-    <div class="tour-click-shield"></div>
-
-    <!-- Spotlight Cutout Ring around the active button -->
-    <div id="tourSpotlightRing" class="tour-spotlight-ring"></div>
-
-    <!-- Dropdown Popover anchored directly to the highlighted button -->
-    <div id="tourPopover" class="tour-popover bg-white rounded-2xl border border-blue-200/90 shadow-2xl p-4 sm:p-5 space-y-3.5">
-      <div id="tourArrow" class="tour-arrow bg-white border-blue-200/90"></div>
-
-      <!-- Header: Step Pill + Skip -->
-      <div class="flex items-center justify-between gap-2">
-        <span id="onboardingStepBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
-          Step 1 of 8
-        </span>
-        <button type="button" onclick="closeOnboardingGuide(false)" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition-colors">
-          Skip Tour
-        </button>
-      </div>
-
-      <!-- Progress Bar -->
-      <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-        <div id="onboardingProgressBar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 12.5%;"></div>
-      </div>
-
-      <!-- Dynamic Step Content -->
-      <div id="onboardingStepContent" class="space-y-2.5"></div>
-
-      <!-- Footer: Dots + Navigation Buttons -->
-      <div class="pt-1 flex items-center justify-between gap-2">
-        <div id="onboardingDots" class="flex items-center gap-1.5"></div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="onboardingPrevBtn" onclick="prevOnboardingStep()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
-            Back
+          <button type="button" onclick="enterEditProfileMode()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors">
+            Edit Profile
           </button>
-          <button type="button" id="onboardingNextBtn" onclick="nextOnboardingStep()" class="px-3.5 py-1.5 rounded-lg btn-primary text-xs font-semibold">
-            Next Button →
+          <button type="button" onclick="signOutUser()" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">
+            Sign Out
           </button>
         </div>
       </div>
@@ -2421,6 +1925,36 @@
           try {
             localStorage.setItem(FIRST_VISIT_SIGNIN_KEY, '1');
           } catch (e) {}
+
+          const email = (user.email || '').toLowerCase();
+          if (!email.endsWith('@vitstudent.ac.in')) {
+            await firebaseAuth.signOut();
+            showToast('Only official @vitstudent.ac.in Google accounts are allowed.');
+            return;
+          }
+
+          try {
+            const snap = await firebaseDb.collection('users').doc(user.uid).get();
+            if (snap.exists && snap.data().gender && snap.data().block) {
+              const data = snap.data();
+              if (data.banned === true && !ADMIN_EMAILS.includes(email)) {
+                await firebaseAuth.signOut();
+                showToast('Your account has been suspended by VITC CabPool Admin.');
+                return;
+              }
+              state.isLoggedIn = true;
+              state.userUid = user.uid;
+              state.userEmail = email;
+              state.userName = user.displayName || data.name || 'VITC Student';
+              state.userReg = data.reg || data.username || '';
+              state.userGender = data.gender;
+              state.userBlock = data.block;
+              state.userPhone = data.phone || '';
+              state.genderLocked = true;
+              closeAuthModal();
+              if (justSignedIn) {
+                justSignedIn = false;
+                showToast(`Welcome back, ${state.userName.split(' ')[0]}!`);
                 triggerConfetti();
                 if (data.onboardingSeen === false) {
                   setTimeout(() => openOnboardingGuide(0), 450);
