@@ -1523,6 +1523,7 @@
     let firebaseApp = null;
     let firebaseAuth = null;
     let firebaseDb = null;
+    let firebaseInitError = '';
 
     // -------------------- ANTI-SPAM LIMITS (STEPS 1 & 2: POST CAPS + COOLDOWNS) --------------------
     const MAX_ACTIVE_RIDES_PER_USER = 3;
@@ -2397,19 +2398,26 @@
     // -------------------- FIREBASE INIT & LIVE SYNC --------------------
     function initFirebase() {
       try {
+        firebaseInitError = '';
         if (typeof firebase === 'undefined') {
-          console.error('Firebase SDK failed to load.');
-          showToast('Firebase SDK could not load. Check your internet connection.');
+          firebaseInitError = 'Firebase SDK could not load. Check your internet connection.';
+          console.error(firebaseInitError);
+          showToast(firebaseInitError);
           return;
         }
-        if (!FIREBASE_CONFIG.apiKey) {
-          console.warn('FIREBASE_API_KEY GitHub Secret is empty.');
-          showToast('GitHub Secret FIREBASE_API_KEY is empty. Add your AIza... key in Repo Settings → Secrets → Actions and re-run deploy.');
+        const trimmedKey = String(FIREBASE_CONFIG.apiKey || '').trim();
+        FIREBASE_CONFIG.apiKey = trimmedKey;
+        if (!trimmedKey) {
+          firebaseInitError = 'GitHub Secret FIREBASE_API_KEY is empty. Add your AIza... key in Repo Settings → Secrets → Actions and re-run deploy.';
+          console.warn(firebaseInitError);
+          showToast(firebaseInitError);
           return;
         }
-        if (FIREBASE_CONFIG.apiKey.includes('__FIREBASE_API_KEY__')) {
-          console.warn('Firebase API key placeholder not replaced. Deploy via GitHub Actions.');
-          showToast('Key placeholder not replaced: switch GitHub Settings → Pages → Source to "GitHub Actions" (note: hidden keys only inject on live GitHub Pages, not local Preview).');
+        const placeholderToken = '__' + 'FIREBASE_API_KEY' + '__';
+        if (trimmedKey.includes(placeholderToken)) {
+          firebaseInitError = 'API key placeholder was not replaced during deploy. Check .github/workflows/deploy.yml and GitHub Actions logs (note: local Preview cannot inject GitHub Secrets).';
+          console.warn(firebaseInitError);
+          showToast(firebaseInitError);
           return;
         }
 
@@ -2534,7 +2542,8 @@
         );
       } catch (err) {
         console.error('Firebase init failed:', err);
-        showToast('Could not connect to Firebase. Check your connection.');
+        firebaseInitError = `Firebase init failed: ${err.code || err.message || 'unknown error'}`;
+        showToast(firebaseInitError);
       }
     }
 
@@ -2688,7 +2697,7 @@
     }
 
     async function signInWithVitGoogle() {
-      if (!firebaseAuth) return showToast('Firebase not ready yet. Please refresh the page.');
+      if (!firebaseAuth) return showToast(firebaseInitError || 'Firebase not ready yet. Please refresh the page.');
       if (!checkActionCooldown('signIn', 'signing in again')) return;
       inFlightActions.add('signIn');
       const provider = new firebase.auth.GoogleAuthProvider();
