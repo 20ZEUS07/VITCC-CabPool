@@ -283,6 +283,16 @@
       height: 12px;
       transform: rotate(45deg);
     }
+
+    /* Highlight pulse for deep-linked CabPool ride cards (?ride=...) */
+    @keyframes deepLinkPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.55), 0 12px 30px -10px rgba(37, 99, 235, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25), 0 16px 36px -10px rgba(37, 99, 235, 0.45); }
+    }
+    .ride-deep-highlight {
+      border-color: #2563eb !important;
+      animation: deepLinkPulse 1.1s ease-in-out 3;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -293,21 +303,21 @@
       <div class="h-16 flex items-center justify-between gap-3">
 
         <!-- Brand Mark -->
-        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('rides')">
+        <div class="flex items-center gap-2.5 cursor-pointer min-w-0 shrink-0" onclick="switchTab('rides')">
           <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" />
             </svg>
           </div>
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-none">VITC CabPool</h1>
-              <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+              <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-none whitespace-nowrap">VITC CabPool</h1>
+              <span class="hidden xl:inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> VIT Chennai
               </span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-0.5 hidden sm:block">Verified student cab sharing &amp; travel coordination</p>
-            <p class="text-[10px] text-slate-500 mt-0.5 sm:hidden">VIT Chennai Rides</p>
+            <p class="text-[11px] text-slate-500 mt-0.5 hidden lg:block whitespace-nowrap">Verified student cab sharing &amp; travel coordination</p>
+            <p class="text-[10px] text-slate-500 mt-0.5 lg:hidden whitespace-nowrap">VIT Chennai Rides</p>
           </div>
         </div>
 
@@ -1684,6 +1694,7 @@
     let activePartnerChatMessages = [];
     let activeRideChatContext = null;
     let activeRideChatMessages = [];
+    let pendingDeepLinkRideId = '';
 
     // -------------------- ANTI-SPAM LIMITS (POST CAPS + COOLDOWNS) --------------------
     const MAX_ACTIVE_RIDES_PER_USER = 3;
@@ -2763,6 +2774,7 @@
             updateHeroStats();
             updateMyActivityUI();
             syncBoardedContactsForMyRides();
+            handlePendingRideDeepLink();
             if (activeAdminTab === 'posts') renderAdminPosts();
           },
           err => handleSnapshotError(err, 'Rides')
@@ -3696,7 +3708,7 @@
         }
 
         return `
-          <article class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+          <article id="ride-card-${escapeHtml(r.id)}" class="surface-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
             <div class="space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -3706,6 +3718,10 @@
                   ${timeStatus.isLateWindow ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Departing in ${timeStatus.minsLeft}m</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="shareRideToWhatsApp('${safeRideId}')" title="Share ride to WhatsApp" class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+                    <span>Share</span>
+                  </button>
                   ${isAdminUser() ? `<button onclick="deleteRide('${safeRideId}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
                   ${!isHost ? `<button onclick="openReportModal('ride', '${safeRideId}', '${escapeJsArg(r.hostName)}', '${safeHostUid}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
                 </div>
@@ -3914,6 +3930,78 @@
           showToast('Could not remove ride.');
         }
       });
+    }
+
+    // -------------------- 1-CLICK WHATSAPP SHARE & DIRECT RIDE DEEP LINKS --------------------
+    function buildRideDeepLink(rideId) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?ride=${encodeURIComponent(rideId)}`;
+    }
+
+    function shareRideToWhatsApp(rideId) {
+      const r = rides.find(x => x.id === rideId);
+      if (!r) return showToast('Ride not found.');
+      const totalSeats = Number(r.totalSeats) || 4;
+      const ridersArr = Array.isArray(r.riders) ? r.riders : [];
+      const openSeats = Math.max(0, totalSeats - 1 - ridersArr.length);
+      const perSeat = Math.ceil((Number(r.fare) || 0) / totalSeats);
+      const routeHeading = r.direction === 'leaving'
+        ? `VITC (${r.pickup}) → ${r.hub}`
+        : `${r.hub} → VITC (${r.pickup})`;
+      const deepLink = buildRideDeepLink(r.id);
+
+      const msg =
+        `🚕 *VITC CabPool Ride*\n` +
+        `📍 Route: ${routeHeading}\n` +
+        `📅 Date & Time: ${formatDateShort(r.date)} at ${formatTime12(r.time)}\n` +
+        `💺 Open Seats: ${openSeats}/${totalSeats} (~₹${perSeat}/seat)\n` +
+        `👥 Preference: ${r.genderPref || 'Any'}` +
+        (r.carrier ? `\n✈️/🚆 Carrier: ${r.carrier}` : '') +
+        `\n\nJoin directly on VITC CabPool:\n${deepLink}`;
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function handlePendingRideDeepLink() {
+      if (!pendingDeepLinkRideId || !state.isLoggedIn) return;
+      const targetId = pendingDeepLinkRideId;
+      const targetRide = rides.find(r => r.id === targetId);
+      if (!targetRide) return;
+
+      pendingDeepLinkRideId = '';
+      if (getRideTimeStatus(targetRide).isExpired) {
+        showToast('That shared cab ride has already departed.');
+        return;
+      }
+
+      // Clear filters and switch to the exact tab & direction so the ride card is guaranteed visible
+      state.hub = 'All';
+      state.occasion = 'All';
+      state.genderFilter = 'All';
+      const dateEl = document.getElementById('dateFilter');
+      const searchEl = document.getElementById('carrierSearch');
+      if (dateEl) dateEl.value = '';
+      if (searchEl) searchEl.value = '';
+
+      switchTab('rides', true);
+      renderFilterChips();
+      setDirection(targetRide.direction || 'leaving');
+
+      // Remove ?ride=... from URL bar cleanly after focusing
+      try {
+        const cleanUrl = `${window.location.pathname}#rides`;
+        window.history.replaceState(null, '', cleanUrl);
+      } catch (e) {}
+
+      setTimeout(() => {
+        const cardEl = document.getElementById(`ride-card-${targetId}`);
+        if (cardEl) {
+          cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          cardEl.classList.add('ride-deep-highlight');
+          setTimeout(() => cardEl.classList.remove('ride-deep-highlight'), 3600);
+          showToast('Jumped straight to the shared CabPool ride!');
+        }
+      }, 150);
     }
 
     // -------------------- PRIVATE IN-APP CAB GROUP CHAT (/rides/{rideId}/messages) --------------------
@@ -6152,8 +6240,16 @@
         if (savedBuddyDir === 'leaving' || savedBuddyDir === 'returning') setBuddyDirection(savedBuddyDir);
       } catch (e) {}
 
-      // Stay on the exact tab where the user refreshed (URL hash or saved tab)
-      switchTab(getInitialTab(), true);
+      // Detect direct ride deep link (?ride=abc123) from WhatsApp shares
+      try {
+        const urlRideId = new URLSearchParams(window.location.search).get('ride');
+        if (urlRideId) {
+          pendingDeepLinkRideId = urlRideId.trim();
+        }
+      } catch (e) {}
+
+      // Stay on the exact tab where the user refreshed (or jump straight to CabPool for a ?ride= link)
+      switchTab(pendingDeepLinkRideId ? 'rides' : getInitialTab(), true);
 
       // Keep UI synced if the user navigates via URL hash or browser Back/Forward
       window.addEventListener('hashchange', () => {
