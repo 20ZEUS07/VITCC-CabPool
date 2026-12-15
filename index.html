@@ -902,8 +902,27 @@
           <span>I confirm I am a VIT Chennai student and my gender &amp; hostel block details are accurate.</span>
         </label>
 
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+          <label class="flex items-start gap-2 text-[11px] text-slate-700 cursor-pointer">
+            <input id="profConsent" type="checkbox" required class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            <span>
+              I give permission to <strong>VITC CabPool</strong> to store my profile details and show my name, username, and hostel block on rides/trips I post or join, and to unlock my VIT email &amp; optional WhatsApp number only for verified co-riders boarded on the same trip or accepted meetup.
+            </span>
+          </label>
+          <div class="pl-5">
+            <button type="button" onclick="toggleDataConsentDetails()" class="text-[10px] font-semibold text-blue-600 hover:underline">
+              View Data &amp; Privacy Notice ▾
+            </button>
+            <div id="dataConsentDetails" class="hidden mt-2 pt-2 border-t border-slate-200 text-[10px] text-slate-600 space-y-1 leading-relaxed">
+              <p><strong>What we store:</strong> Official VIT name, @vitstudent.ac.in email, custom username, gender, hostel block, and optional WhatsApp number.</p>
+              <p><strong>Who can see it:</strong> Only signed-in @vitstudent.ac.in students can browse rides. Your email &amp; WhatsApp stay locked until you board the same cab/carrier or accept a Campus Crew meetup. Admins can review accounts for campus safety moderation.</p>
+              <p><strong>Your control:</strong> You can edit your profile, remove your optional WhatsApp number, or delete your active posts at any time.</p>
+            </div>
+          </div>
+        </div>
+
         <button type="submit" class="w-full py-2.5 rounded-xl btn-primary text-xs font-semibold">
-          Save Verified Profile
+          I Agree &amp; Save Verified Profile
         </button>
       </form>
 
@@ -929,6 +948,10 @@
           <div class="flex items-center justify-between gap-2">
             <span class="text-slate-500">Block</span>
             <span id="sumBlock" class="font-medium text-slate-800"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/80">
+            <span class="text-slate-500">Data Permission</span>
+            <span class="text-[11px] font-semibold text-emerald-700">✓ Consent Recorded</span>
           </div>
         </div>
 
@@ -2840,12 +2863,15 @@
       document.getElementById('authSummaryStep').classList.add('hidden');
       document.getElementById('authProfileStep').classList.remove('hidden');
       toggleWhatsappInfo(false);
+      toggleDataConsentDetails(false);
 
       document.getElementById('authVerifiedEmail').textContent = user.email;
       document.getElementById('profName').value = state.userName || user.displayName || 'VITC Student';
       document.getElementById('profReg').value = state.userReg || '';
       document.getElementById('profPhone').value = state.userPhone || '';
       document.getElementById('profDeclare').checked = state.isLoggedIn;
+      const consentBox = document.getElementById('profConsent');
+      if (consentBox) consentBox.checked = state.isLoggedIn;
 
       const lockNotice = document.getElementById('genderLockNotice');
       const maleBtn = document.getElementById('profGenderMale');
@@ -2874,6 +2900,16 @@
 
     function toggleWhatsappInfo(forceState) {
       const box = document.getElementById('whatsappPrivacyInfo');
+      if (!box) return;
+      if (typeof forceState === 'boolean') {
+        box.classList.toggle('hidden', !forceState);
+      } else {
+        box.classList.toggle('hidden');
+      }
+    }
+
+    function toggleDataConsentDetails(forceState) {
+      const box = document.getElementById('dataConsentDetails');
       if (!box) return;
       if (typeof forceState === 'boolean') {
         box.classList.toggle('hidden', !forceState);
@@ -2927,6 +2963,12 @@
       e.preventDefault();
       if (!firebaseAuth || !firebaseAuth.currentUser) return;
       const user = firebaseAuth.currentUser;
+      const declareEl = document.getElementById('profDeclare');
+      const consentEl = document.getElementById('profConsent');
+      if (!declareEl?.checked || !consentEl?.checked) {
+        showToast('Please check both confirmation and data permission boxes to continue.');
+        return;
+      }
       const gender = state.genderLocked ? state.userGender : state.pendingAuthGender;
       if (!gender) {
         showToast('Please select your gender first.');
@@ -2954,6 +2996,9 @@
         phone: phoneCheck.phone,
         gender,
         block,
+        consentAccepted: true,
+        consentVersion: '2026-v1',
+        consentAcceptedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       if (isNewUser) {
