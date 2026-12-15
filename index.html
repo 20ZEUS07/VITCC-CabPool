@@ -1315,6 +1315,39 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: PRIVATE CAB GROUP CHAT ==================== -->
+  <div id="rideChatModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[88vh] flex flex-col shadow-xl animate-modal overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold uppercase shrink-0">Cab Chat</span>
+            <h3 id="rideChatTitle" class="text-sm font-bold text-slate-900 truncate">Cab Group Chat</h3>
+          </div>
+          <p id="rideChatMeta" class="text-[11px] text-slate-500 truncate mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openSosFromRideChat()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">SOS</button>
+          <button type="button" onclick="closeRideChatModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <div id="rideChatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-slate-50 min-h-[240px] max-h-[50vh]"></div>
+
+      <div class="px-3 pt-2 pb-1 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" onclick="sendQuickRideChatChip('I am at Main Gate')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold whitespace-nowrap">I'm at Main Gate</button>
+        <button type="button" onclick="sendQuickRideChatChip('Cab booked! Sharing OTP & plate shortly')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold whitespace-nowrap">Cab booked!</button>
+        <button type="button" onclick="sendQuickRideChatChip('Running 5 mins late')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold whitespace-nowrap">Running 5 mins late</button>
+        <button type="button" onclick="sendQuickRideChatChip('Reached pickup point')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold whitespace-nowrap">Reached pickup</button>
+      </div>
+
+      <form onsubmit="sendRideChatMessage(event)" class="p-3 bg-white flex items-center gap-2">
+        <input id="rideChatInput" type="text" maxlength="300" placeholder="Share Uber/Ola OTP, cab plate, or pickup update..." class="flex-1 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl btn-primary text-xs font-semibold shrink-0">Send</button>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: EMERGENCY SOS ==================== -->
   <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-rose-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
@@ -1643,11 +1676,14 @@
     let buddiesMineUnsub = null;
     let partnersUnsub = null;
     let partnerChatUnsub = null;
+    let rideChatUnsub = null;
     let buddiesPublicList = [];
     let buddiesMineList = [];
     let rideContactsCache = {};
     let buddyContactsCache = {};
     let activePartnerChatMessages = [];
+    let activeRideChatContext = null;
+    let activeRideChatMessages = [];
 
     // -------------------- ANTI-SPAM LIMITS (POST CAPS + COOLDOWNS) --------------------
     const MAX_ACTIVE_RIDES_PER_USER = 3;
@@ -2618,6 +2654,7 @@
       if (buddiesMineUnsub) { buddiesMineUnsub(); buddiesMineUnsub = null; }
       if (partnersUnsub) { partnersUnsub(); partnersUnsub = null; }
       if (partnerChatUnsub) { partnerChatUnsub(); partnerChatUnsub = null; }
+      if (rideChatUnsub) { rideChatUnsub(); rideChatUnsub = null; }
       rides = [];
       buddies = [];
       buddiesPublicList = [];
@@ -2625,6 +2662,8 @@
       partners = [];
       rideContactsCache = {};
       buddyContactsCache = {};
+      activeRideChatContext = null;
+      activeRideChatMessages = [];
     }
 
     function mergeBuddiesLists() {
@@ -3598,8 +3637,9 @@
         } else if (isHost) {
           actionHtml = `
             <div class="space-y-2">
-              <div class="flex items-center gap-2">
-                <span class="flex-1 py-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold text-center">Hosting • ${openSeats} seat${openSeats === 1 ? '' : 's'} left</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="flex-1 py-2 px-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold text-center whitespace-nowrap">Hosting • ${openSeats} left</span>
+                <button onclick="openRideChatModal('${safeRideId}')" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Cab Chat</button>
                 <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">SOS</button>
                 <button onclick="deleteRide('${safeRideId}', true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
               </div>
@@ -3627,9 +3667,9 @@
           `;
         } else if (isJoined) {
           actionHtml = `
-            <div class="flex items-center gap-2">
-              <span class="flex-1 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold text-center">✓ Seat Confirmed</span>
-              <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Ride SOS</button>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="openRideChatModal('${safeRideId}')" class="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Open Cab Chat</button>
+              <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">SOS</button>
               <button onclick="leaveRide('${safeRideId}')" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Leave</button>
             </div>
           `;
@@ -3874,6 +3914,139 @@
           showToast('Could not remove ride.');
         }
       });
+    }
+
+    // -------------------- PRIVATE IN-APP CAB GROUP CHAT (/rides/{rideId}/messages) --------------------
+    function openRideChatModal(rideId) {
+      if (!state.isLoggedIn) {
+        showToast('Sign in with @vitstudent.ac.in to open cab chat.');
+        return openAuthModal();
+      }
+      const r = rides.find(x => x.id === rideId);
+      if (!r) return showToast('Ride not found or already expired.');
+
+      const ridersArr = Array.isArray(r.riders) ? r.riders : [];
+      const isBoarded = r.hostUid === state.userUid
+        || (Array.isArray(r.boardedUids) && r.boardedUids.includes(state.userUid))
+        || ridersArr.some(x => x.uid === state.userUid)
+        || isAdminUser();
+
+      if (!isBoarded) {
+        return showToast('Claim a seat on this cab to unlock the private group chat.');
+      }
+
+      const routeHeading = r.direction === 'leaving'
+        ? `VITC (${r.pickup}) → ${r.hub}`
+        : `${r.hub} → VITC (${r.pickup})`;
+
+      activeRideChatContext = { rideId, routeHeading };
+      activeRideChatMessages = [];
+
+      const titleEl = document.getElementById('rideChatTitle');
+      const metaEl = document.getElementById('rideChatMeta');
+      if (titleEl) titleEl.textContent = routeHeading;
+      if (metaEl) metaEl.textContent = `${formatDateShort(r.date)} • ${formatTime12(r.time)} • ${1 + ridersArr.length} boarded • Private Cab Group`;
+
+      document.getElementById('rideChatModal')?.classList.remove('hidden');
+      renderRideChatMessages();
+
+      if (rideChatUnsub) { rideChatUnsub(); rideChatUnsub = null; }
+      if (firebaseDb) {
+        rideChatUnsub = firebaseDb
+          .collection('rides')
+          .doc(rideId)
+          .collection('messages')
+          .limit(100)
+          .onSnapshot(
+            snap => {
+              activeRideChatMessages = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (Number(a.sentAt) || 0) - (Number(b.sentAt) || 0));
+              renderRideChatMessages();
+            },
+            err => handleSnapshotError(err, 'CabChat')
+          );
+      }
+    }
+
+    function closeRideChatModal() {
+      if (rideChatUnsub) { rideChatUnsub(); rideChatUnsub = null; }
+      activeRideChatContext = null;
+      activeRideChatMessages = [];
+      document.getElementById('rideChatModal')?.classList.add('hidden');
+    }
+
+    function openSosFromRideChat() {
+      const rideId = activeRideChatContext?.rideId;
+      closeRideChatModal();
+      if (rideId) openRideSosModal(rideId);
+      else openGeneralSosModal();
+    }
+
+    function renderRideChatMessages() {
+      if (!activeRideChatContext) return;
+      const box = document.getElementById('rideChatMessages');
+      if (!box) return;
+
+      const msgs = activeRideChatMessages;
+      if (msgs.length === 0) {
+        box.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Private group chat for boarded riders. Share your cab OTP, plate number, or gate pickup here — no WhatsApp number needed!</p>`;
+        return;
+      }
+
+      box.innerHTML = msgs.map(m => {
+        const isMe = m.senderUid === state.userUid;
+        const timeStr = m.sentAt ? new Date(m.sentAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${isMe ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm'}">
+              ${escapeHtml(m.text)}
+            </div>
+            <span class="text-[10px] text-slate-400 mt-0.5 px-1">${isMe ? 'You' : `${escapeHtml(m.senderName || 'Rider')}${m.senderBlock ? ` (${escapeHtml(m.senderBlock)})` : ''}`}${timeStr ? ` • ${timeStr}` : ''}</span>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendQuickRideChatChip(text) {
+      const input = document.getElementById('rideChatInput');
+      if (!input) return;
+      input.value = text;
+      sendRideChatMessage({ preventDefault: () => {} });
+    }
+
+    async function sendRideChatMessage(e) {
+      e.preventDefault();
+      if (!activeRideChatContext || !state.isLoggedIn) return;
+      if (!checkActionCooldown('chatMessage', 'sending another message')) return;
+      const input = document.getElementById('rideChatInput');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+
+      const msgObj = {
+        senderUid: state.userUid,
+        senderName: state.userName.split(' ')[0],
+        senderBlock: state.userBlock || '',
+        text,
+        sentAt: Date.now()
+      };
+
+      input.value = '';
+      inFlightActions.add('chatMessage');
+      try {
+        await firebaseDb
+          .collection('rides')
+          .doc(activeRideChatContext.rideId)
+          .collection('messages')
+          .add(msgObj);
+        markActionCompleted('chatMessage');
+      } catch (err) {
+        console.error('Cab chat send error:', err);
+        showToast('Could not send message. Make sure updated Firestore rules are published.');
+      } finally {
+        inFlightActions.delete('chatMessage');
+      }
     }
 
     // -------------------- TRAIN & FLIGHT BUDDY --------------------
@@ -5384,6 +5557,7 @@
                 <p class="text-[11px] text-slate-500 tabular-nums">${formatDateShort(ride.date)} • ${formatTime12(ride.time)} • ${ridersCount}/${totalSeats} seats • ₹${perSeat}/seat</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="closeMyActivityModal(); openRideChatModal('${safeId}')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Cab Chat</button>
                 <button type="button" onclick="jumpToTabFromMyActivity('rides')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">View</button>
                 <button type="button" onclick="closeMyActivityModal(); openRideSosModal('${safeId}')" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">SOS</button>
                 ${role === 'host'
