@@ -623,6 +623,155 @@
           </button>
         </div>
 
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <a href="tel:112" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
+            <p class="text-sm font-bold text-slate-900 tabular-nums">112</p>
+            <p class="text-[11px] text-slate-500">National Emergency</p>
+          </a>
+          <a href="tel:1091" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
+            <p class="text-sm font-bold text-rose-700 tabular-nums">1091</p>
+            <p class="text-[11px] text-slate-500">Women's Helpline</p>
+          </a>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-1.5">
+          <p class="font-semibold text-slate-900">How VITC CabPool Keeps Rides Verified</p>
+          <ul class="list-disc pl-4 space-y-1 text-[11px] leading-relaxed">
+            <li>Google Sign-In is strictly restricted to verified <strong>@vitstudent.ac.in</strong> accounts.</li>
+            <li>Official VIT Google names are read-only and cannot be spoofed.</li>
+            <li>Gender is permanently locked on first signup and cross-checked with MH/LH hostel blocks.</li>
+            <li>Direct seat claiming locks 1–2 hours before departure; late requests require host approval.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="space-y-1">
+          <span class="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">VIT Chennai Reference</span>
+          <h2 class="text-lg font-bold text-slate-900">Typical Cab Fares from Campus</h2>
+          <p class="text-xs text-slate-500">Approximate Sedan rates from VIT Chennai (Vandalur–Kelambakkam Rd).</p>
+        </div>
+
+        <div class="divide-y divide-slate-100 text-xs">
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold text-slate-900">Chennai Airport (MAA)</p>
+              <p class="text-[11px] text-slate-500">~34 km • 55–75 mins</p>
+            </div>
+            <div class="text-right tabular-nums">
+              <p class="font-semibold text-emerald-700">~₹260 / seat (4x)</p>
+              <p class="text-[11px] text-slate-400">Solo ~₹1,050</p>
+            </div>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold text-slate-900">MGR Chennai Central (MAS)</p>
+              <p class="text-[11px] text-slate-500">~46 km • 75–100 mins</p>
+            </div>
+            <div class="text-right tabular-nums">
+              <p class="font-semibold text-emerald-700">~₹325 / seat (4x)</p>
+              <p class="text-[11px] text-slate-400">Solo ~₹1,300</p>
+            </div>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold text-slate-900">Kilambakkam Bus Terminus (KCBT)</p>
+              <p class="text-[11px] text-slate-500">~16 km • 25–35 mins</p>
+            </div>
+            <div class="text-right tabular-nums">
+              <p class="font-semibold text-emerald-700">~₹125 / seat (4x)</p>
+              <p class="text-[11px] text-slate-400">Solo ~₹500</p>
+            </div>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold text-slate-900">Tambaram Station (TBM)</p>
+              <p class="text-[11px] text-slate-500">~18 km • 30–40 mins</p>
+            </div>
+            <div class="text-right tabular-nums">
+              <p class="font-semibold text-emerald-700">~₹140 / seat (4x)</p>
+              <p class="text-[11px] text-slate-400">Solo ~₹560</p>
+            </div>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold text-slate-900">Marina Mall / OMR / Velachery</p>
+              <p class="text-[11px] text-slate-500">~15–28 km • 30–55 mins</p>
+            </div>
+            <div class="text-right tabular-nums">
+              <p class="font-semibold text-emerald-700">~₹160 / seat (4x)</p>
+              <p class="text-[11px] text-slate-400">Solo ~₹650</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 4: UPI FARE SPLITTER ==================== -->
+    <main id="view-upi" class="hidden tab-animate grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="space-y-1">
+          <span class="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Fare Calculator</span>
+          <h2 class="text-lg font-bold text-slate-900">Cab Fare UPI Splitter</h2>
+          <p class="text-xs text-slate-500">Calculate each rider's share and send a clean payment breakdown to your group.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Total Cab Fare (₹)</label>
+            <input id="upiTotalFare" type="number" min="1" placeholder="e.g. 1040" oninput="updateUpiSplit()" class="w-full text-sm font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Number of Riders</label>
+            <input id="upiRidersCount" type="number" min="1" max="10" placeholder="e.g. 4" oninput="updateUpiSplit()" class="w-full text-sm font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Payee UPI ID (Optional)</label>
+          <input id="upiPayeeId" type="text" placeholder="e.g. yourname@okaxis" oninput="updateUpiSplit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ride Note (Optional)</label>
+          <input id="upiNote" type="text" placeholder="e.g. VITC to Airport Cab" oninput="updateUpiSplit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-6 text-center space-y-1">
+          <p class="text-xs font-medium text-slate-500">Per-Rider Share</p>
+          <p id="upiPerHeadDisplay" class="text-4xl font-bold text-slate-900 tabular-nums">₹0</p>
+          <p id="upiMetaDisplay" class="text-xs text-slate-500">Enter total fare and rider count to calculate</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="openUpiApp()" class="py-2.5 px-4 rounded-xl btn-primary text-xs font-semibold text-center">
+            Open UPI App
+          </button>
+          <a id="upiWhatsAppShareLink" href="#" onclick="return handleUpiWhatsAppClick(event)" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold text-center transition-colors">
+            Share via WhatsApp
+          </a>
+        </div>
+        <button onclick="copyUpiSummary()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors">
+          Copy Split Breakdown
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 5: CAMPUS CREW / FIND A PARTNER ==================== -->
+    <main id="view-partner" class="hidden tab-animate app-split-layout">
+      <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Campus Crew</h2>
+            <p class="text-[11px] text-slate-500">Study, sports, coffee or outings</p>
+          </div>
+          <button onclick="openPartnerModal()" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold">
+            + Post Hours
+          </button>
+        </div>
+
         <div>
           <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Section View</p>
           <div class="grid grid-cols-3 gap-1.5" id="partnerGenderChipsContainer"></div>
