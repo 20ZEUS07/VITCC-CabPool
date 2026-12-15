@@ -353,6 +353,15 @@
             <span>SOS</span>
           </button>
 
+          <!-- My Activity Hub Button (Visible when signed in) -->
+          <button id="myActivityBtn" onclick="openMyActivityModal()" title="My Activity — Rides, Requests & Chats" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span class="hidden sm:inline">Activity</span>
+            <span id="myActivityBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] leading-none font-bold">0</span>
+          </button>
+
           <!-- Admin-Only Control Panel Button -->
           <button id="adminReportsBtn" onclick="openAdminReportsModal()" title="Admin Panel" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
             <span>Admin</span>
@@ -1419,6 +1428,42 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: MY ACTIVITY HUB ==================== -->
+  <div id="myActivityModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[88vh] flex flex-col shadow-xl animate-modal overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold uppercase">My Activity</span>
+            <h3 class="text-base font-bold text-slate-900">Your Rides, Requests &amp; Chats</h3>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Manage all pending approvals, boarded trips, sent requests, and crew chats in one place</p>
+        </div>
+        <button type="button" onclick="closeMyActivityModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- My Activity Tab Bar -->
+      <div class="px-4 sm:px-5 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button type="button" id="actTabBtn-approvals" onclick="switchMyActivityTab('approvals')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white whitespace-nowrap flex items-center gap-1.5">
+          <span>Needs Approval</span>
+          <span id="actTabCount-approvals" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] leading-none font-bold">0</span>
+        </button>
+        <button type="button" id="actTabBtn-trips" onclick="switchMyActivityTab('trips')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">
+          My Rides &amp; Trips (<span id="actTabCount-trips">0</span>)
+        </button>
+        <button type="button" id="actTabBtn-sent" onclick="switchMyActivityTab('sent')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">
+          Sent Requests (<span id="actTabCount-sent">0</span>)
+        </button>
+        <button type="button" id="actTabBtn-chats" onclick="switchMyActivityTab('chats')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">
+          Crew Chats (<span id="actTabCount-chats">0</span>)
+        </button>
+      </div>
+
+      <!-- My Activity Body -->
+      <div id="myActivityContent" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3"></div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: ADMIN CONTROL PANEL ==================== -->
   <div id="adminReportsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col shadow-xl animate-modal overflow-hidden">
@@ -1691,6 +1736,7 @@
     let adminReportFilter = 'open';
     let adminHelpFilter = 'open';
     let activeAdminTab = 'reports';
+    let activeMyActivityTab = 'approvals';
     const deletingExpiredIds = new Set();
     let activeLateJoinEmailData = null;
     let activeSosBaseMessage = '';
@@ -2595,6 +2641,7 @@
       renderBuddies();
       syncApprovedBuddyContacts();
       updateHeroStats();
+      updateMyActivityUI();
       if (activeAdminTab === 'posts') renderAdminPosts();
     }
 
@@ -2675,6 +2722,7 @@
             checkDeclinedNotices();
             renderRides();
             updateHeroStats();
+            updateMyActivityUI();
             syncBoardedContactsForMyRides();
             if (activeAdminTab === 'posts') renderAdminPosts();
           },
@@ -2731,6 +2779,7 @@
             checkDeclinedNotices();
             renderPartners();
             updateHeroStats();
+            updateMyActivityUI();
             if (activeAdminTab === 'posts') renderAdminPosts();
           },
           err => handleSnapshotError(err, 'Partners')
@@ -2884,6 +2933,7 @@
       const btn = document.getElementById('authToggleBtn');
       const banner = document.getElementById('authBanner');
       const adminBtn = document.getElementById('adminReportsBtn');
+      const activityBtn = document.getElementById('myActivityBtn');
 
       if (state.isLoggedIn) {
         btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -2922,6 +2972,17 @@
           adminBtn.classList.remove('inline-flex');
         }
       }
+
+      if (activityBtn) {
+        if (state.isLoggedIn) {
+          activityBtn.classList.remove('hidden');
+          activityBtn.classList.add('inline-flex');
+        } else {
+          activityBtn.classList.add('hidden');
+          activityBtn.classList.remove('inline-flex');
+        }
+      }
+      updateMyActivityUI();
     }
 
     function openAuthModal() {
@@ -5002,6 +5063,419 @@
       document.getElementById('helpModal')?.classList.add('hidden');
     }
 
+    // -------------------- MY ACTIVITY HUB (RIDES, TRIPS, REQUESTS & CHATS) --------------------
+    function collectMyActivityData() {
+      if (!state.isLoggedIn || !state.userUid) {
+        return { approvals: [], myRides: [], myBuddies: [], sentRequests: [], chats: [] };
+      }
+
+      const myUid = state.userUid;
+      const myEmail = (state.userEmail || '').toLowerCase();
+      const now = Date.now();
+      const approvals = [];
+      const myRides = [];
+      const myBuddies = [];
+      const sentRequests = [];
+      const chats = [];
+
+      // 1. CabPool Rides
+      rides.forEach(r => {
+        if (getRideTimeStatus(r).isExpired) return;
+        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
+        const requestsArr = Array.isArray(r.requests) ? r.requests : [];
+        const isHost = r.hostUid === myUid || (r.hostEmail && myEmail && r.hostEmail.toLowerCase() === myEmail);
+        const isJoined = ridersArr.some(x => x.uid === myUid || (x.email && myEmail && x.email.toLowerCase() === myEmail));
+        const myPendingReq = requestsArr.find(x => x.uid === myUid);
+        const route = r.direction === 'leaving' ? `VITC (${r.pickup}) → ${r.hub}` : `${r.hub} → VITC (${r.pickup})`;
+
+        if (isHost) {
+          myRides.push({ role: 'host', ride: r, route, ridersCount: 1 + ridersArr.length });
+          requestsArr.forEach(req => {
+            approvals.push({
+              kind: 'ride',
+              docId: r.id,
+              reqUid: req.uid,
+              reqName: req.name || 'Student',
+              reqReg: req.reg || '',
+              reqBlock: req.block || '',
+              isLate: Boolean(req.isLate),
+              title: route,
+              meta: `CabPool • ${formatDateShort(r.date)} at ${formatTime12(r.time)}`
+            });
+          });
+        } else if (isJoined) {
+          myRides.push({ role: 'boarded', ride: r, route, ridersCount: 1 + ridersArr.length });
+          sentRequests.push({
+            kind: 'ride',
+            status: 'approved',
+            title: route,
+            peer: `${r.hostName} (@${r.hostReg || ''})`,
+            meta: `CabPool • ${formatDateShort(r.date)} at ${formatTime12(r.time)} • Seat Confirmed`
+          });
+        } else if (myPendingReq) {
+          sentRequests.push({
+            kind: 'ride',
+            status: 'pending',
+            title: route,
+            peer: `${r.hostName} (@${r.hostReg || ''})`,
+            meta: `CabPool • ${formatDateShort(r.date)} at ${formatTime12(r.time)}${myPendingReq.isLate ? ' • Late Request' : ''}`
+          });
+        }
+      });
+
+      // 2. Train & Flight Buddies
+      buddies.forEach(b => {
+        const ms = getScheduledTimestampMs(b.date, b.time);
+        if (ms && ms <= now) return;
+        const isSelf = b.studentUid === myUid || (b.studentEmail && myEmail && b.studentEmail.toLowerCase() === myEmail);
+        const contactReqs = Array.isArray(b.contactRequests) ? b.contactRequests : [];
+        const approvedUids = Array.isArray(b.approvedContactUids) ? b.approvedContactUids : [];
+        const label = `${b.mode === 'flight' ? 'Flight' : 'Train'} ${b.carrierNumber}`;
+
+        if (isSelf) {
+          myBuddies.push(b);
+          contactReqs.forEach(req => {
+            const seatTxt = [req.seatNumber, req.seatLocation].filter(Boolean).join(' • ');
+            approvals.push({
+              kind: 'buddy',
+              docId: b.id,
+              reqUid: req.uid,
+              reqName: req.name || 'Student',
+              reqReg: req.reg || '',
+              reqBlock: req.block || '',
+              extra: seatTxt ? `Seat: ${seatTxt}` : '',
+              title: `${label} (${b.carrierName})`,
+              meta: `Contact Request • ${formatDateShort(b.date)} at ${formatTime12(b.time)}`
+            });
+          });
+        } else {
+          if (approvedUids.includes(myUid)) {
+            sentRequests.push({
+              kind: 'buddy',
+              status: 'approved',
+              title: `${label} (${b.carrierName})`,
+              peer: `${b.studentName} (@${b.studentReg || ''})`,
+              meta: `Contact Approved • ${formatDateShort(b.date)} • Email & WhatsApp unlocked`
+            });
+          } else if (contactReqs.some(req => req.uid === myUid)) {
+            sentRequests.push({
+              kind: 'buddy',
+              status: 'pending',
+              title: `${label} (${b.carrierName})`,
+              peer: `${b.studentName} (@${b.studentReg || ''})`,
+              meta: `Contact Request Pending • ${formatDateShort(b.date)}`
+            });
+          }
+        }
+      });
+
+      // 3. Campus Crew & Active Chats
+      partners.forEach(p => {
+        const isSelf = p.studentUid === myUid;
+        const reqs = Array.isArray(p.meetupRequests) ? p.meetupRequests : [];
+
+        if (isSelf) {
+          reqs.forEach(req => {
+            if (req.status === 'pending') {
+              approvals.push({
+                kind: 'partner',
+                docId: p.id,
+                reqUid: req.uid,
+                reqName: req.name || 'Student',
+                reqReg: req.reg || '',
+                reqBlock: req.block || '',
+                title: `${p.activity} (${p.spot})`,
+                meta: `Campus Crew Meetup • ${p.hours} hr${Number(p.hours) === 1 ? '' : 's'} from ${formatTime12(p.startTime)}`
+              });
+            } else if (req.status === 'accepted') {
+              chats.push({
+                partnerId: p.id,
+                reqUid: req.uid,
+                peerName: req.name || 'Student',
+                peerReg: req.reg || '',
+                peerBlock: req.block || '',
+                activity: p.activity,
+                spot: p.spot,
+                role: 'Host'
+              });
+            }
+          });
+        } else {
+          const myReq = reqs.find(r => r.uid === myUid);
+          if (myReq && myReq.status === 'accepted') {
+            chats.push({
+              partnerId: p.id,
+              reqUid: myUid,
+              peerName: p.studentName || 'Student',
+              peerReg: p.studentReg || '',
+              peerBlock: p.studentBlock || '',
+              activity: p.activity,
+              spot: p.spot,
+              role: 'Matched'
+            });
+            sentRequests.push({
+              kind: 'partner',
+              status: 'approved',
+              title: `${p.activity} (${p.spot})`,
+              peer: `${p.studentName} (@${p.studentReg || ''})`,
+              meta: `Campus Crew • Accepted — Meetup Chat unlocked`,
+              chatPartnerId: p.id,
+              chatReqUid: myUid
+            });
+          } else if (myReq && myReq.status === 'pending') {
+            sentRequests.push({
+              kind: 'partner',
+              status: 'pending',
+              title: `${p.activity} (${p.spot})`,
+              peer: `${p.studentName} (@${p.studentReg || ''})`,
+              meta: `Campus Crew • Meetup Request Pending`
+            });
+          }
+        }
+      });
+
+      return { approvals, myRides, myBuddies, sentRequests, chats };
+    }
+
+    function updateMyActivityUI() {
+      const badge = document.getElementById('myActivityBadge');
+      const data = collectMyActivityData();
+      const pendingCount = data.approvals.length;
+
+      if (badge) {
+        if (state.isLoggedIn && pendingCount > 0) {
+          badge.textContent = pendingCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      const cApp = document.getElementById('actTabCount-approvals');
+      const cTrips = document.getElementById('actTabCount-trips');
+      const cSent = document.getElementById('actTabCount-sent');
+      const cChats = document.getElementById('actTabCount-chats');
+      if (cApp) cApp.textContent = pendingCount;
+      if (cTrips) cTrips.textContent = data.myRides.length + data.myBuddies.length;
+      if (cSent) cSent.textContent = data.sentRequests.length;
+      if (cChats) cChats.textContent = data.chats.length;
+
+      const modal = document.getElementById('myActivityModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        renderMyActivityModalContent(data);
+      }
+    }
+
+    function openMyActivityModal(preferredTab) {
+      if (!state.isLoggedIn) {
+        showToast('Sign in with @vitstudent.ac.in to view your activity.');
+        return openAuthModal();
+      }
+      const data = collectMyActivityData();
+      const defaultTab = preferredTab || (data.approvals.length > 0 ? 'approvals' : 'trips');
+      document.getElementById('myActivityModal')?.classList.remove('hidden');
+      switchMyActivityTab(defaultTab);
+    }
+
+    function closeMyActivityModal() {
+      document.getElementById('myActivityModal')?.classList.add('hidden');
+    }
+
+    function switchMyActivityTab(tab) {
+      activeMyActivityTab = tab;
+      ['approvals', 'trips', 'sent', 'chats'].forEach(t => {
+        const btn = document.getElementById(`actTabBtn-${t}`);
+        if (!btn) return;
+        const isActive = t === tab;
+        if (t === 'approvals') {
+          btn.className = isActive
+            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white whitespace-nowrap flex items-center gap-1.5'
+            : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap flex items-center gap-1.5';
+          const pill = document.getElementById('actTabCount-approvals');
+          if (pill) {
+            pill.className = isActive
+              ? 'px-1.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] leading-none font-bold'
+              : 'px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] leading-none font-bold';
+          }
+        } else {
+          btn.className = isActive
+            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white whitespace-nowrap'
+            : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap';
+        }
+      });
+      updateMyActivityUI();
+    }
+
+    function openChatFromMyActivity(partnerId, reqUid) {
+      closeMyActivityModal();
+      openPartnerChatModal(partnerId, reqUid);
+    }
+
+    function jumpToTabFromMyActivity(tab) {
+      closeMyActivityModal();
+      switchTab(tab);
+    }
+
+    function renderMyActivityModalContent(data) {
+      const box = document.getElementById('myActivityContent');
+      if (!box) return;
+
+      if (activeMyActivityTab === 'approvals') {
+        if (data.approvals.length === 0) {
+          box.innerHTML = `<p class="text-center text-xs text-slate-400 py-10">No pending requests waiting for your approval right now.</p>`;
+          return;
+        }
+        box.innerHTML = data.approvals.map(item => {
+          const safeDocId = escapeJsArg(item.docId);
+          const safeReqUid = escapeJsArg(item.reqUid);
+          const approveCall = item.kind === 'ride'
+            ? `handleJoinRequest('${safeDocId}', '${safeReqUid}', 'approve')`
+            : item.kind === 'buddy'
+              ? `respondBuddyContactRequest('${safeDocId}', '${safeReqUid}', 'approve')`
+              : `respondPartnerRequest('${safeDocId}', '${safeReqUid}', 'accepted')`;
+          const declineCall = item.kind === 'ride'
+            ? `handleJoinRequest('${safeDocId}', '${safeReqUid}', 'decline')`
+            : item.kind === 'buddy'
+              ? `respondBuddyContactRequest('${safeDocId}', '${safeReqUid}', 'decline')`
+              : `respondPartnerRequest('${safeDocId}', '${safeReqUid}', 'declined')`;
+          const kindLabel = item.kind === 'ride' ? 'CabPool' : item.kind === 'buddy' ? 'Train/Flight' : 'Campus Crew';
+          return `
+            <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 text-[9px] font-bold uppercase">${kindLabel}</span>
+                  ${item.isLate ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold uppercase">Late Join</span>` : ''}
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.reqName)} (@${escapeHtml(item.reqReg)})</p>
+                </div>
+                <p class="text-[11px] text-slate-600">${escapeHtml(item.reqBlock)}${item.extra ? ` • ${escapeHtml(item.extra)}` : ''}</p>
+                <p class="text-[11px] text-slate-500">For: <strong class="text-slate-800">${escapeHtml(item.title)}</strong> • ${escapeHtml(item.meta)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="${approveCall}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Approve</button>
+                <button type="button" onclick="${declineCall}" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">Decline</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (activeMyActivityTab === 'trips') {
+        if (data.myRides.length === 0 && data.myBuddies.length === 0) {
+          box.innerHTML = `
+            <div class="text-center py-10 space-y-2.5">
+              <p class="text-xs text-slate-400">You are not hosting or boarded on any upcoming rides or trips yet.</p>
+              <button type="button" onclick="jumpToTabFromMyActivity('rides')" class="px-3.5 py-2 rounded-lg btn-primary text-xs font-semibold">Browse CabPool Rides</button>
+            </div>
+          `;
+          return;
+        }
+        const ridesHtml = data.myRides.map(({ role, ride, route, ridersCount }) => {
+          const safeId = escapeJsArg(ride.id);
+          const totalSeats = Number(ride.totalSeats) || 4;
+          const perSeat = Math.ceil((Number(ride.fare) || 0) / totalSeats);
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${role === 'host' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${role === 'host' ? 'Hosting Cab' : 'Boarded Cab'}</span>
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(route)}</p>
+                </div>
+                <p class="text-[11px] text-slate-500 tabular-nums">${formatDateShort(ride.date)} • ${formatTime12(ride.time)} • ${ridersCount}/${totalSeats} seats • ₹${perSeat}/seat</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="jumpToTabFromMyActivity('rides')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">View</button>
+                <button type="button" onclick="closeMyActivityModal(); openRideSosModal('${safeId}')" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">SOS</button>
+                ${role === 'host'
+                  ? `<button type="button" onclick="deleteRide('${safeId}', true)" class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[11px] font-semibold">Delete</button>`
+                  : `<button type="button" onclick="leaveRide('${safeId}')" class="px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 text-[11px] font-semibold">Leave</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const buddiesHtml = data.myBuddies.map(b => {
+          const safeId = escapeJsArg(b.id);
+          const seatInfo = [b.seatNumber, b.seatLocation].filter(Boolean).join(' • ');
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold uppercase">${b.mode === 'flight' ? 'Flight' : 'Train'} ${escapeHtml(b.carrierNumber)}</span>
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(b.carrierName)}</p>
+                </div>
+                <p class="text-[11px] text-slate-500 tabular-nums">${escapeHtml(b.route)} • ${formatDateShort(b.date)} at ${formatTime12(b.time)}${seatInfo ? ` • ${escapeHtml(seatInfo)}` : ''}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="jumpToTabFromMyActivity('buddy')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">View</button>
+                <button type="button" onclick="deleteBuddy('${safeId}', true)" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        box.innerHTML = ridesHtml + buddiesHtml;
+        return;
+      }
+
+      if (activeMyActivityTab === 'sent') {
+        if (data.sentRequests.length === 0) {
+          box.innerHTML = `<p class="text-center text-xs text-slate-400 py-10">You haven't sent any seat, contact, or meetup requests yet.</p>`;
+          return;
+        }
+        box.innerHTML = data.sentRequests.map(req => {
+          const isApproved = req.status === 'approved';
+          const tabDest = req.kind === 'ride' ? 'rides' : req.kind === 'buddy' ? 'buddy' : 'partner';
+          const actionBtn = req.chatPartnerId && req.chatReqUid
+            ? `<button type="button" onclick="openChatFromMyActivity('${escapeJsArg(req.chatPartnerId)}', '${escapeJsArg(req.chatReqUid)}')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0">Open Chat</button>`
+            : `<button type="button" onclick="jumpToTabFromMyActivity('${tabDest}')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold shrink-0">Open Tab</button>`;
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isApproved ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${isApproved ? 'Approved' : 'Pending'}</span>
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(req.title)}</p>
+                </div>
+                <p class="text-[11px] text-slate-600">With: ${escapeHtml(req.peer)}</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(req.meta)}</p>
+              </div>
+              ${actionBtn}
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (activeMyActivityTab === 'chats') {
+        if (data.chats.length === 0) {
+          box.innerHTML = `
+            <div class="text-center py-10 space-y-2.5">
+              <p class="text-xs text-slate-400">No active Campus Crew chats yet. Accept or get accepted for a meetup to unlock private chat.</p>
+              <button type="button" onclick="jumpToTabFromMyActivity('partner')" class="px-3.5 py-2 rounded-lg btn-primary text-xs font-semibold">Explore Campus Crew</button>
+            </div>
+          `;
+          return;
+        }
+        box.innerHTML = data.chats.map(c => {
+          const safePid = escapeJsArg(c.partnerId);
+          const safeUid = escapeJsArg(c.reqUid);
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold uppercase">${escapeHtml(c.role)}</span>
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(c.peerName)} (@${escapeHtml(c.peerReg)})</p>
+                </div>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.activity)} • ${escapeHtml(c.spot)} • ${escapeHtml(c.peerBlock)}</p>
+              </div>
+              <button type="button" onclick="openChatFromMyActivity('${safePid}', '${safeUid}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition-colors">Open Chat</button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
     async function submitHelpMessage(e) {
       e.preventDefault();
       if (!state.isLoggedIn) return openAuthModal();
@@ -5481,6 +5955,7 @@
       renderBuddies();
       renderPartners();
       updateHeroStats();
+      updateMyActivityUI();
     }
 
     let appBootstrapped = false;
