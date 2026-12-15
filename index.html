@@ -371,6 +371,14 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between text-[11px]" id="authBanner"></div>
     </div>
 
+    <!-- Offline / Quota Error Recovery Banner -->
+    <div id="networkStatusBanner" class="hidden border-t border-rose-200 bg-rose-600 text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-xs">
+        <span id="networkStatusText" class="font-medium">You are offline. Live updates will resume once reconnected.</span>
+        <button type="button" onclick="retryLiveSync()" class="px-2.5 py-1 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-semibold shrink-0">Retry</button>
+      </div>
+    </div>
+
     <!-- Live Campus Announcement Bar (Admin Controlled) -->
     <div id="campusAnnouncementBar" class="hidden border-t border-amber-200 bg-amber-50">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
@@ -1503,7 +1511,18 @@
     let firebaseDb = null;
     let firebaseInitError = '';
 
-    // -------------------- ANTI-SPAM LIMITS (STEPS 1 & 2: POST CAPS + COOLDOWNS) --------------------
+    // Live listener unsubscribe handles (attached only for verified @vitstudent.ac.in users)
+    let ridesUnsub = null;
+    let buddiesPublicUnsub = null;
+    let buddiesMineUnsub = null;
+    let partnersUnsub = null;
+    let partnerChatUnsub = null;
+    let buddiesPublicList = [];
+    let buddiesMineList = [];
+    let rideContactsCache = {};
+    let activePartnerChatMessages = [];
+
+    // -------------------- ANTI-SPAM LIMITS (POST CAPS + COOLDOWNS) --------------------
     const MAX_ACTIVE_RIDES_PER_USER = 3;
     const MAX_ACTIVE_BUDDIES_PER_USER = 3;
     const MAX_ACTIVE_PARTNERS_PER_USER = 1;
@@ -1680,8 +1699,14 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Hardened JS argument escaper: strips newlines/CR and escapes quotes & backslashes
     function escapeJsArg(str) {
-      return escapeHtml(String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+      return escapeHtml(
+        String(str ?? '')
+          .replace(/[\r\n]+/g, ' ')
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+      );
     }
 
     function showToast(msg) {
@@ -1691,6 +1716,44 @@
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // Offline & Firestore Quota Error Recovery Banner
+    function updateNetworkBanner(message = '') {
+      const banner = document.getElementById('networkStatusBanner');
+      const textEl = document.getElementById('networkStatusText');
+      if (!banner || !textEl) return;
+
+      if (!navigator.onLine) {
+        textEl.textContent = 'You are currently offline. Live ride & chat updates are paused.';
+        banner.classList.remove('hidden');
+        return;
+      }
+      if (message) {
+        textEl.textContent = message;
+        banner.classList.remove('hidden');
+        return;
+      }
+      banner.classList.add('hidden');
+    }
+
+    function handleSnapshotError(err, label) {
+      console.error(`${label} sync error:`, err);
+      if (err && err.code === 'resource-exhausted') {
+        updateNetworkBanner('Daily Firestore quota reached. Live updates will resume once quota resets.');
+      } else if (!navigator.onLine) {
+        updateNetworkBanner('');
+      }
+    }
+
+    function retryLiveSync() {
+      updateNetworkBanner('');
+      if (state.isLoggedIn && firebaseDb) {
+        attachStudentDataListeners();
+        showToast('Reconnecting to live campus feed...');
+      } else {
+        showToast('Checking connection...');
+      }
     }
 
     function copyTextToClipboard(text, successMsg) {
@@ -1826,7 +1889,7 @@
         targetLabel: 'Direction & Filters',
         title: 'Switch Leaving VITC or Returning',
         description: 'Filter rides by whether you are leaving campus or returning to VIT Chennai, and narrow down by Hub, Date, or Co-Rider preference.',
-        howItWorks: 'Direct seat claiming stays open up to 1–2 hours before departure; inside that window, requests email the host for web approval.'
+        howItWorks: 'Direct seat claiming stays open up to 1–2 hours before departure; inside that window, requests notify the host for web approval.'
       },
       {
         tab: 'rides',
@@ -1843,7 +1906,7 @@
         mobileSelector: '#mob-nav-buddy',
         targetLabel: 'Train & Flight Tab',
         title: 'Match on Your Exact Train or Flight',
-        description: 'Find VITC students traveling on the exact same Train or Flight number and date. You can list yourself Publicly or Privately (visible only to co-travelers on that carrier).',
+        description: 'Find VITC students traveling on the exact same Train or Flight number and date. You can list yourself Publicly or Privately.',
         howItWorks: 'Spot your train or flight? Tap "+ I\'m on this Train / Flight" to board the roster—once boarded, Email & WhatsApp unlock directly for everyone on that same trip.'
       },
       {
@@ -1880,7 +1943,7 @@
         targetLabel: 'Verified Account Menu',
         title: 'Your Verified VITC Profile',
         description: 'Access your verified @vitstudent.ac.in profile, update your custom username, hostel block, or WhatsApp number, or replay this guide anytime.',
-        howItWorks: 'You\'re all set! Click Finish Tour below to start using VITC CabPool.'
+        howItWorks: 'You\'re all set! Click Finish Tour below to return to the CabPool home page.'
       }
     ];
 
@@ -1920,7 +1983,6 @@
       const step = ONBOARDING_STEPS[onboardingStepIndex];
       if (!step) return;
 
-      // Switch to the relevant tab so the user sees the live view for that button
       if (step.tab && state.activeTab !== step.tab) {
         switchTab(step.tab, false);
       }
@@ -1993,7 +2055,6 @@
       const popH = popRect.height || 240;
 
       if (!targetEl) {
-        // Fallback center if element is somehow unavailable
         ring.style.top = '-9999px';
         ring.style.left = '-9999px';
         ring.style.width = '0px';
@@ -2011,7 +2072,6 @@
       ring.style.width = `${rect.width + pad * 2}px`;
       ring.style.height = `${rect.height + pad * 2}px`;
 
-      // Prefer dropping down directly below the highlighted button; flip above if near bottom edge
       const gap = 14;
       const spaceBelow = vh - (rect.bottom + pad);
       const placeBelow = spaceBelow >= popH + gap || rect.top < popH + gap;
@@ -2028,7 +2088,6 @@
       popover.style.top = `${popTop}px`;
       popover.style.left = `${popLeft}px`;
 
-      // Position pointer arrow directly toward the button center
       arrow.classList.remove('hidden');
       const arrowLeft = Math.max(18, Math.min(targetCenterX - popLeft - 6, popW - 30));
       arrow.style.left = `${arrowLeft}px`;
@@ -2239,7 +2298,8 @@
         `- Email: ${state.userEmail}\n` +
         (state.userPhone ? `- WhatsApp: ${state.userPhone}\n` : '') +
         `\nPlease open VITC CabPool and click Approve on my request if you still have a seat available:\n${window.location.href}`;
-      const email = ride.hostEmail || '';
+      const hostContact = (rideContactsCache[ride.id] || {})[ride.hostUid] || {};
+      const email = hostContact.email || ride.hostEmail || '';
       const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       return { email, subject, body, routeText, mailtoUrl };
     }
@@ -2304,7 +2364,6 @@
     const VALID_TABS = ['rides', 'buddy', 'partner', 'transit', 'upi'];
     const ACTIVE_TAB_STORAGE_KEY = 'vitc_cabpool_active_tab';
 
-    // Determine which tab to restore on page load/refresh (URL hash first, then saved browser storage)
     function getInitialTab() {
       try {
         const hashTab = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
@@ -2408,7 +2467,6 @@
     const FIRST_VISIT_SIGNIN_KEY = 'vitc_cabpool_first_visit_signin';
     let authInitialCheckDone = false;
 
-    // Automatically prompt first-time visitors to sign in once auth state resolves as signed-out
     function maybePromptFirstVisitSignIn() {
       if (state.isLoggedIn) return;
       try {
@@ -2422,13 +2480,154 @@
       }, 350);
     }
 
+    function detachStudentDataListeners() {
+      if (ridesUnsub) { ridesUnsub(); ridesUnsub = null; }
+      if (buddiesPublicUnsub) { buddiesPublicUnsub(); buddiesPublicUnsub = null; }
+      if (buddiesMineUnsub) { buddiesMineUnsub(); buddiesMineUnsub = null; }
+      if (partnersUnsub) { partnersUnsub(); partnersUnsub = null; }
+      if (partnerChatUnsub) { partnerChatUnsub(); partnerChatUnsub = null; }
+      rides = [];
+      buddies = [];
+      buddiesPublicList = [];
+      buddiesMineList = [];
+      partners = [];
+      rideContactsCache = {};
+    }
+
+    function mergeBuddiesLists() {
+      const byId = new Map();
+      const todayStr = getTodayDateString();
+      [...buddiesPublicList, ...buddiesMineList].forEach(b => {
+        if (!b.date || b.date >= todayStr) {
+          byId.set(b.id, b);
+        }
+      });
+      buddies = Array.from(byId.values());
+      cleanupExpiredTrips();
+      checkDeclinedNotices();
+      renderBuddies();
+      updateHeroStats();
+      if (activeAdminTab === 'posts') renderAdminPosts();
+    }
+
+    // Load private contact subcollection (/rides/{id}/contacts) ONLY for rides where user is boarded
+    async function syncBoardedContactsForMyRides() {
+      if (!firebaseDb || !state.isLoggedIn || !rides.length) return;
+      const myRides = rides.filter(r => {
+        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
+        const boardedUids = Array.isArray(r.boardedUids) ? r.boardedUids : [];
+        return r.hostUid === state.userUid ||
+          boardedUids.includes(state.userUid) ||
+          ridersArr.some(x => x.uid === state.userUid);
+      });
+
+      let changed = false;
+      for (const r of myRides) {
+        try {
+          const snap = await firebaseDb.collection('rides').doc(r.id).collection('contacts').get();
+          const map = {};
+          snap.forEach(doc => { map[doc.id] = doc.data(); });
+          if (JSON.stringify(rideContactsCache[r.id] || {}) !== JSON.stringify(map)) {
+            rideContactsCache[r.id] = map;
+            changed = true;
+          }
+        } catch (err) {
+          // Silently skip if not yet boarded on server
+        }
+      }
+      if (changed) {
+        renderRides();
+      }
+    }
+
+    // Attach bounded upcoming-only real-time listeners AFTER student verification
+    function attachStudentDataListeners() {
+      detachStudentDataListeners();
+      if (!firebaseDb || !state.isLoggedIn) return;
+
+      const todayStr = getTodayDateString();
+
+      // Rides: upcoming only (date >= today) + limit 100
+      ridesUnsub = firebaseDb
+        .collection('rides')
+        .where('date', '>=', todayStr)
+        .limit(100)
+        .onSnapshot(
+          snap => {
+            rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            cleanupExpiredTrips();
+            checkDeclinedNotices();
+            renderRides();
+            updateHeroStats();
+            syncBoardedContactsForMyRides();
+            if (activeAdminTab === 'posts') renderAdminPosts();
+          },
+          err => handleSnapshotError(err, 'Rides')
+        );
+
+      // Buddies: admins can read all upcoming; students read public upcoming + their own trips
+      if (isAdminUser()) {
+        buddiesPublicUnsub = firebaseDb
+          .collection('buddies')
+          .where('date', '>=', todayStr)
+          .limit(100)
+          .onSnapshot(
+            snap => {
+              buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              buddiesMineList = [];
+              mergeBuddiesLists();
+            },
+            err => handleSnapshotError(err, 'Buddies')
+          );
+      } else {
+        buddiesPublicUnsub = firebaseDb
+          .collection('buddies')
+          .where('visibility', '==', 'public')
+          .limit(100)
+          .onSnapshot(
+            snap => {
+              buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              mergeBuddiesLists();
+            },
+            err => handleSnapshotError(err, 'Buddies')
+          );
+
+        buddiesMineUnsub = firebaseDb
+          .collection('buddies')
+          .where('studentUid', '==', state.userUid)
+          .limit(20)
+          .onSnapshot(
+            snap => {
+              buddiesMineList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              mergeBuddiesLists();
+            },
+            err => handleSnapshotError(err, 'My Buddies')
+          );
+      }
+
+      // Partners: bounded to 100
+      partnersUnsub = firebaseDb
+        .collection('partners')
+        .limit(100)
+        .onSnapshot(
+          snap => {
+            partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            checkDeclinedNotices();
+            renderPartners();
+            updateHeroStats();
+            if (activeAdminTab === 'posts') renderAdminPosts();
+          },
+          err => handleSnapshotError(err, 'Partners')
+        );
+    }
+
     function initFirebase() {
       try {
         firebaseInitError = '';
         if (typeof firebase === 'undefined') {
           firebaseInitError = 'Firebase SDK could not load. Check your internet connection.';
           console.error(firebaseInitError);
-          showToast(firebaseInitError);
+          updateNetworkBanner(firebaseInitError);
           maybePromptFirstVisitSignIn();
           return;
         }
@@ -2437,15 +2636,13 @@
         if (!trimmedKey) {
           firebaseInitError = 'GitHub Secret FIREBASE_API_KEY is empty. Add your AIza... key in Repo Settings → Secrets → Actions and re-run deploy.';
           console.warn(firebaseInitError);
-          showToast(firebaseInitError);
           maybePromptFirstVisitSignIn();
           return;
         }
         const placeholderToken = '__' + 'FIREBASE_API_KEY' + '__';
         if (trimmedKey.includes(placeholderToken)) {
-          firebaseInitError = 'API key placeholder was not replaced during deploy. Check .github/workflows/deploy.yml and GitHub Actions logs (note: local Preview cannot inject GitHub Secrets).';
-          console.warn(firebaseInitError);
-          showToast(firebaseInitError);
+          firebaseInitError = 'Preview mode: Firebase API key injects automatically on GitHub Pages deploy.';
+          console.info(firebaseInitError);
           maybePromptFirstVisitSignIn();
           return;
         }
@@ -2459,6 +2656,7 @@
           authInitialCheckDone = true;
 
           if (!user) {
+            detachStudentDataListeners();
             resetUserState();
             updateAuthUI();
             syncAdminReportsListener();
@@ -2499,6 +2697,7 @@
               state.userPhone = data.phone || '';
               state.genderLocked = true;
               closeAuthModal();
+              attachStudentDataListeners();
               if (justSignedIn) {
                 justSignedIn = false;
                 showToast(`Welcome back, ${state.userName.split(' ')[0]}!`);
@@ -2508,6 +2707,7 @@
                 }
               }
             } else {
+              detachStudentDataListeners();
               state.isLoggedIn = false;
               state.userUid = user.uid;
               state.userEmail = email;
@@ -2526,42 +2726,6 @@
           renderAllViews();
         });
 
-        firebaseDb.collection('rides').orderBy('createdAt', 'desc').onSnapshot(
-          snap => {
-            rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            cleanupExpiredTrips();
-            checkDeclinedNotices();
-            renderRides();
-            updateHeroStats();
-            if (activeAdminTab === 'posts') renderAdminPosts();
-          },
-          err => console.error('Rides sync error:', err)
-        );
-
-        firebaseDb.collection('buddies').orderBy('createdAt', 'desc').onSnapshot(
-          snap => {
-            buddies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            cleanupExpiredTrips();
-            checkDeclinedNotices();
-            renderBuddies();
-            updateHeroStats();
-            if (activeAdminTab === 'posts') renderAdminPosts();
-          },
-          err => console.error('Buddies sync error:', err)
-        );
-
-        firebaseDb.collection('partners').orderBy('createdAt', 'desc').onSnapshot(
-          snap => {
-            partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            checkDeclinedNotices();
-            renderPartners();
-            updateHeroStats();
-            if (activeChatContext) renderPartnerChatMessages();
-            if (activeAdminTab === 'posts') renderAdminPosts();
-          },
-          err => console.error('Partners sync error:', err)
-        );
-
         firebaseDb.collection('settings').doc('announcement').onSnapshot(
           snap => {
             const bar = document.getElementById('campusAnnouncementBar');
@@ -2577,12 +2741,12 @@
               if (inputEl && document.activeElement !== inputEl) inputEl.value = '';
             }
           },
-          err => console.warn('Announcement sync warning:', err)
+          err => handleSnapshotError(err, 'Announcement')
         );
       } catch (err) {
         console.error('Firebase init failed:', err);
         firebaseInitError = `Firebase init failed: ${err.code || err.message || 'unknown error'}`;
-        showToast(firebaseInitError);
+        updateNetworkBanner(firebaseInitError);
       }
     }
 
@@ -2623,7 +2787,7 @@
         btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border bg-white hover:bg-slate-50 text-slate-800 border-slate-300';
         btn.textContent = 'Sign In (VIT)';
         banner.innerHTML = `
-          <span class="text-slate-500 truncate">Guest preview — sign in with your <strong class="text-slate-700">@vitstudent.ac.in</strong> account to post or join rides.</span>
+          <span class="text-slate-500 truncate">Guest preview — sign in with your <strong class="text-slate-700">@vitstudent.ac.in</strong> account to view live rides, post, or join.</span>
           <div class="flex items-center gap-3 shrink-0 ml-2">
             <button onclick="openOnboardingGuide(0)" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">How it works</button>
             <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline">Sign in →</button>
@@ -2736,7 +2900,10 @@
     }
 
     async function signInWithVitGoogle() {
-      if (!firebaseAuth) return showToast(firebaseInitError || 'Firebase not ready yet. Please refresh the page.');
+      if (!firebaseAuth) {
+        closeAuthModal();
+        return;
+      }
       if (!checkActionCooldown('signIn', 'signing in again')) return;
       inFlightActions.add('signIn');
       const provider = new firebase.auth.GoogleAuthProvider();
@@ -2809,6 +2976,7 @@
 
         closeAuthModal();
         updateAuthUI();
+        attachStudentDataListeners();
         syncAdminReportsListener();
         renderAllViews();
         showToast('VITC profile verified.');
@@ -2825,6 +2993,7 @@
     async function signOutUser() {
       if (!firebaseAuth) return;
       try {
+        detachStudentDataListeners();
         await firebaseAuth.signOut();
         closeAuthModal();
         showToast('Signed out.');
@@ -2842,28 +3011,28 @@
       const genderBox = document.getElementById('genderChipsContainer');
       if (genderBox) {
         genderBox.innerHTML = GENDER_FILTERS.map(g =>
-          `<button onclick="setGenderFilter('${escapeHtml(g)}')" class="${state.genderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
+          `<button onclick="setGenderFilter('${escapeJsArg(g)}')" class="${state.genderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
         ).join('');
       }
 
       const hubBox = document.getElementById('hubChipsContainer');
       if (hubBox) {
         hubBox.innerHTML = HUBS.map(h =>
-          `<button onclick="setHub('${escapeHtml(h)}')" class="${state.hub === h ? chipActive : chipIdle}">${escapeHtml(h)}</button>`
+          `<button onclick="setHub('${escapeJsArg(h)}')" class="${state.hub === h ? chipActive : chipIdle}">${escapeHtml(h)}</button>`
         ).join('');
       }
 
       const occBox = document.getElementById('occasionChipsContainer');
       if (occBox) {
         occBox.innerHTML = OCCASIONS.map(o =>
-          `<button onclick="setOccasion('${escapeHtml(o)}')" class="${state.occasion === o ? chipActive : chipIdle}">${escapeHtml(o)}</button>`
+          `<button onclick="setOccasion('${escapeJsArg(o)}')" class="${state.occasion === o ? chipActive : chipIdle}">${escapeHtml(o)}</button>`
         ).join('');
       }
 
       const buddyGenderBox = document.getElementById('buddyGenderChipsContainer');
       if (buddyGenderBox) {
         buddyGenderBox.innerHTML = GENDER_FILTERS.map(g =>
-          `<button onclick="setBuddyGenderFilter('${escapeHtml(g)}')" class="${state.buddyGenderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
+          `<button onclick="setBuddyGenderFilter('${escapeJsArg(g)}')" class="${state.buddyGenderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
         ).join('');
       }
 
@@ -2871,14 +3040,14 @@
       if (partnerGenderBox) {
         const opts = [{ id: 'all', label: 'All' }, { id: 'male', label: 'Male' }, { id: 'female', label: 'Female' }];
         partnerGenderBox.innerHTML = opts.map(o =>
-          `<button onclick="setPartnerGenderFilter('${o.id}')" class="py-1.5 rounded-lg text-xs font-semibold transition-colors ${state.partnerGenderFilter === o.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'}">${o.label}</button>`
+          `<button onclick="setPartnerGenderFilter('${escapeJsArg(o.id)}')" class="py-1.5 rounded-lg text-xs font-semibold transition-colors ${state.partnerGenderFilter === o.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'}">${o.label}</button>`
         ).join('');
       }
 
       const partnerHoursBox = document.getElementById('partnerHoursChipsContainer');
       if (partnerHoursBox) {
         partnerHoursBox.innerHTML = PARTNER_HOURS_FILTERS.map(h =>
-          `<button onclick="setPartnerHoursFilter('${h.id}')" class="${state.partnerHoursFilter === h.id ? chipActive : chipIdle}">${h.label}</button>`
+          `<button onclick="setPartnerHoursFilter('${escapeJsArg(h.id)}')" class="${state.partnerHoursFilter === h.id ? chipActive : chipIdle}">${h.label}</button>`
         ).join('');
       }
     }
@@ -2970,6 +3139,7 @@
         return;
       }
 
+      // Main ride doc stores no raw phone/email; sensitive contact lives in /rides/{id}/contacts/{uid}
       const newRide = {
         postType: document.getElementById('ridePostType').value,
         direction: document.getElementById('rideDirection').value,
@@ -2988,20 +3158,28 @@
         note: document.getElementById('rideNote').value.trim(),
         hostUid: state.userUid,
         hostName: state.userName,
-        hostEmail: state.userEmail,
         hostReg: state.userReg,
         hostGender: state.userGender,
         hostBlock: state.userBlock,
-        hostPhone: state.userPhone,
         riders: [],
         requests: [],
+        boardedUids: [state.userUid],
         declinedNotices: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
       inFlightActions.add('postRide');
       try {
-        await firebaseDb.collection('rides').add(newRide);
+        const docRef = await firebaseDb.collection('rides').add(newRide);
+        await docRef.collection('contacts').doc(state.userUid).set({
+          uid: state.userUid,
+          name: state.userName,
+          reg: state.userReg,
+          block: state.userBlock,
+          email: state.userEmail,
+          phone: sanitizeIndianPhone(state.userPhone),
+          updatedAt: Date.now()
+        });
         markActionCompleted('postRide');
         document.getElementById('postRideForm').reset();
         closePostModal();
@@ -3022,6 +3200,22 @@
       const sideStat = document.getElementById('sidebarRideStat');
       const sideSavings = document.getElementById('sidebarSavingsStat');
       if (!list) return;
+
+      if (!state.isLoggedIn) {
+        if (countLabel) countLabel.textContent = 'Sign in with @vitstudent.ac.in to view live rides';
+        if (sideStat) sideStat.textContent = '0';
+        list.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Verified VIT Chennai Students Only</h3>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Sign in with your <strong>@vitstudent.ac.in</strong> Google account to browse live cab pools, claim seats, and unlock co-rider contacts.</p>
+            <button onclick="openAuthModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Sign In with @vitstudent.ac.in</button>
+          </div>
+        `;
+        return;
+      }
 
       const dateVal = document.getElementById('dateFilter')?.value || '';
       const q = (document.getElementById('carrierSearch')?.value || '').trim().toLowerCase();
@@ -3083,6 +3277,8 @@
       }
 
       list.innerHTML = filtered.map(r => {
+        const safeRideId = escapeJsArg(r.id);
+        const safeHostUid = escapeJsArg(r.hostUid || '');
         const ridersArr = Array.isArray(r.riders) ? r.riders : [];
         const requestsArr = Array.isArray(r.requests) ? r.requests : [];
         const totalSeats = Number(r.totalSeats) || 4;
@@ -3115,19 +3311,24 @@
             ? 'bg-sky-50 text-sky-700 border-sky-200'
             : 'bg-slate-100 text-slate-600 border-slate-200';
 
-        // Boarded Co-Riders Roster:
-        // WhatsApp & Email unlock STRICTLY when signed in AND boarded on this exact cab
+        // Private contact lookup from /rides/{id}/contacts (only loaded if boarded)
+        const contactsMap = rideContactsCache[r.id] || {};
         const allBoarded = [
           {
             uid: r.hostUid,
             name: r.hostName,
             reg: r.hostReg,
             block: r.hostBlock,
-            phone: r.hostPhone,
-            email: r.hostEmail,
+            phone: (contactsMap[r.hostUid] && contactsMap[r.hostUid].phone) || r.hostPhone || '',
+            email: (contactsMap[r.hostUid] && contactsMap[r.hostUid].email) || r.hostEmail || '',
             isHostMember: true
           },
-          ...ridersArr.map(m => ({ ...m, isHostMember: false }))
+          ...ridersArr.map(m => ({
+            ...m,
+            phone: (contactsMap[m.uid] && contactsMap[m.uid].phone) || m.phone || '',
+            email: (contactsMap[m.uid] && contactsMap[m.uid].email) || m.email || '',
+            isHostMember: false
+          }))
         ];
         const canContactCab = state.isLoggedIn && (isHost || isJoined);
         const boardedHtml = `
@@ -3198,24 +3399,27 @@
             <div class="space-y-2">
               <div class="flex items-center gap-2">
                 <span class="flex-1 py-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold text-center">Hosting • ${openSeats} seat${openSeats === 1 ? '' : 's'} left</span>
-                <button onclick="openRideSosModal('${r.id}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">SOS</button>
-                <button onclick="deleteRide('${r.id}', true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
+                <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">SOS</button>
+                <button onclick="deleteRide('${safeRideId}', true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
               </div>
               ${requestsArr.length > 0 ? `
                 <div class="space-y-1.5 pt-1">
                   <p class="text-[11px] font-semibold text-amber-800">Pending Join Requests (${requestsArr.length})</p>
-                  ${requestsArr.map(req => `
-                    <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                      <div class="min-w-0">
-                        <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)}) ${req.isLate ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-bold uppercase ml-1">Late</span>' : ''}</p>
-                        <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+                  ${requestsArr.map(req => {
+                    const safeReqUid = escapeJsArg(req.uid || '');
+                    return `
+                      <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                        <div class="min-w-0">
+                          <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (@${escapeHtml(req.reg)}) ${req.isLate ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-bold uppercase ml-1">Late</span>' : ''}</p>
+                          <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button onclick="handleJoinRequest('${safeRideId}', '${safeReqUid}', 'approve')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Approve</button>
+                          <button onclick="handleJoinRequest('${safeRideId}', '${safeReqUid}', 'decline')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
+                        </div>
                       </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="handleJoinRequest('${r.id}', '${req.uid}', 'approve')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Approve</button>
-                        <button onclick="handleJoinRequest('${r.id}', '${req.uid}', 'decline')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
-                      </div>
-                    </div>
-                  `).join('')}
+                    `;
+                  }).join('')}
                 </div>
               ` : ''}
             </div>
@@ -3224,8 +3428,8 @@
           actionHtml = `
             <div class="flex items-center gap-2">
               <span class="flex-1 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold text-center">✓ Seat Confirmed</span>
-              <button onclick="openRideSosModal('${r.id}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Ride SOS</button>
-              <button onclick="leaveRide('${r.id}')" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Leave</button>
+              <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Ride SOS</button>
+              <button onclick="leaveRide('${safeRideId}')" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Leave</button>
             </div>
           `;
         } else if (isRequested) {
@@ -3240,14 +3444,14 @@
           actionHtml = `<div class="w-full py-2 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold text-center">Restricted to ${escapeHtml(r.genderPref)}</div>`;
         } else if (timeStatus.isLateWindow) {
           actionHtml = `
-            <button onclick="requestRideJoin('${r.id}', true)" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
+            <button onclick="requestRideJoin('${safeRideId}', true)" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
               Request Late Join (Host Approval)
             </button>
           `;
         } else if (r.joinMode === 'request') {
-          actionHtml = `<button onclick="requestRideJoin('${r.id}', false)" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Request Seat</button>`;
+          actionHtml = `<button onclick="requestRideJoin('${safeRideId}', false)" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Request Seat</button>`;
         } else {
-          actionHtml = `<button onclick="claimRideSeat('${r.id}')" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Claim Seat (₹${perSeat})</button>`;
+          actionHtml = `<button onclick="claimRideSeat('${safeRideId}')" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Claim Seat (₹${perSeat})</button>`;
         }
 
         return `
@@ -3261,8 +3465,8 @@
                   ${timeStatus.isLateWindow ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Departing in ${timeStatus.minsLeft}m</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  ${isAdminUser() ? `<button onclick="deleteRide('${r.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                  ${!isHost ? `<button onclick="openReportModal('ride', '${r.id}', '${escapeJsArg(r.hostName)}', '${r.hostUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
+                  ${isAdminUser() ? `<button onclick="deleteRide('${safeRideId}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
+                  ${!isHost ? `<button onclick="openReportModal('ride', '${safeRideId}', '${escapeJsArg(r.hostName)}', '${safeHostUid}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
                 </div>
               </div>
 
@@ -3278,7 +3482,7 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                <span>Host: <strong class="text-slate-800">${escapeHtml(r.hostName)}</strong> (${escapeHtml(r.hostReg)} • ${escapeHtml(r.hostBlock)})</span>
+                <span>Host: <strong class="text-slate-800">${escapeHtml(r.hostName)}</strong> (@${escapeHtml(r.hostReg)} • ${escapeHtml(r.hostBlock)})</span>
                 ${r.luggage ? `<span>• ${escapeHtml(r.luggage)}</span>` : ''}
               </div>
 
@@ -3306,24 +3510,35 @@
       if (status.isExpired) return showToast('This ride has already departed.');
       if (status.isLateWindow) return requestRideJoin(rideId, true);
 
+      // Keep main doc rider entry free of phone/email; store private contact in /contacts/{uid}
       const riderObj = {
         uid: state.userUid,
         name: state.userName,
         reg: state.userReg,
         block: state.userBlock,
-        gender: state.userGender,
-        phone: state.userPhone,
-        email: state.userEmail
+        gender: state.userGender
       };
 
       inFlightActions.add('requestAction');
       try {
-        await firebaseDb.collection('rides').doc(rideId).update({
-          riders: firebase.firestore.FieldValue.arrayUnion(riderObj)
+        const rideRef = firebaseDb.collection('rides').doc(rideId);
+        await rideRef.update({
+          riders: firebase.firestore.FieldValue.arrayUnion(riderObj),
+          boardedUids: firebase.firestore.FieldValue.arrayUnion(state.userUid)
+        });
+        await rideRef.collection('contacts').doc(state.userUid).set({
+          uid: state.userUid,
+          name: state.userName,
+          reg: state.userReg,
+          block: state.userBlock,
+          email: state.userEmail,
+          phone: sanitizeIndianPhone(state.userPhone),
+          updatedAt: Date.now()
         });
         markActionCompleted('requestAction');
         showToast('Seat claimed! You can now see everyone boarded on this cab.');
         triggerConfetti();
+        syncBoardedContactsForMyRides();
       } catch (err) {
         console.error(err);
         showToast('Could not claim seat.');
@@ -3345,16 +3560,25 @@
         reg: state.userReg,
         block: state.userBlock,
         gender: state.userGender,
-        phone: state.userPhone,
-        email: state.userEmail,
         isLate: Boolean(isLate),
         requestedAt: Date.now()
       };
 
       inFlightActions.add('requestAction');
       try {
-        await firebaseDb.collection('rides').doc(rideId).update({
+        const rideRef = firebaseDb.collection('rides').doc(rideId);
+        await rideRef.update({
           requests: firebase.firestore.FieldValue.arrayUnion(reqObj)
+        });
+        // Pre-save requester's own private contact doc so it unlocks automatically once host approves
+        await rideRef.collection('contacts').doc(state.userUid).set({
+          uid: state.userUid,
+          name: state.userName,
+          reg: state.userReg,
+          block: state.userBlock,
+          email: state.userEmail,
+          phone: sanitizeIndianPhone(state.userPhone),
+          updatedAt: Date.now()
         });
         markActionCompleted('requestAction');
         triggerConfetti();
@@ -3390,16 +3614,16 @@
             name: target.name,
             reg: target.reg,
             block: target.block,
-            gender: target.gender,
-            phone: target.phone || '',
-            email: target.email || ''
+            gender: target.gender
           };
           await firebaseDb.collection('rides').doc(rideId).update({
             requests: remainingReqs,
-            riders: firebase.firestore.FieldValue.arrayUnion(riderObj)
+            riders: firebase.firestore.FieldValue.arrayUnion(riderObj),
+            boardedUids: firebase.firestore.FieldValue.arrayUnion(target.uid)
           });
           showToast(`${target.name} approved and added to the cab!`);
           triggerConfetti();
+          syncBoardedContactsForMyRides();
         } else {
           const declineNotice = {
             id: `ride_${rideId}_${reqUid}_${Date.now()}`,
@@ -3427,7 +3651,10 @@
       openConfirmModal('Leave this cab and release your seat?', async () => {
         try {
           const updatedRiders = (r.riders || []).filter(x => x.uid !== state.userUid);
-          await firebaseDb.collection('rides').doc(rideId).update({ riders: updatedRiders });
+          const updatedBoarded = (r.boardedUids || []).filter(u => u !== state.userUid);
+          const rideRef = firebaseDb.collection('rides').doc(rideId);
+          await rideRef.update({ riders: updatedRiders, boardedUids: updatedBoarded });
+          await rideRef.collection('contacts').doc(state.userUid).delete().catch(() => {});
           showToast('You have left the ride.');
         } catch (err) {
           console.error(err);
@@ -3476,6 +3703,27 @@
       const quickChips = document.getElementById('buddyQuickChips');
       if (!list) return;
 
+      if (!state.isLoggedIn) {
+        if (banner) {
+          banner.innerHTML = `
+            <div>
+              <p class="text-xs sm:text-sm font-semibold text-blue-900">Verified VIT Chennai Students Only</p>
+              <p class="text-[11px] text-blue-700">Sign in with your @vitstudent.ac.in account to view active train &amp; flight rosters.</p>
+            </div>
+            <button onclick="openAuthModal()" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold shrink-0">Sign In</button>
+          `;
+        }
+        if (quickChips) quickChips.innerHTML = `<span class="text-[11px] text-slate-400">Sign in to view carriers</span>`;
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Sign in to view Train &amp; Flight Buddies</h3>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Travel rosters are restricted to verified <strong>@vitstudent.ac.in</strong> accounts.</p>
+            <button onclick="openAuthModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Sign In with @vitstudent.ac.in</button>
+          </div>
+        `;
+        return;
+      }
+
       const qCarrier = normalizeCarrier(document.getElementById('buddyCarrierInput')?.value || '');
       const modeVal = document.getElementById('buddyModeFilter')?.value || 'all';
       const dateVal = document.getElementById('buddyDateFilter')?.value || '';
@@ -3511,7 +3759,6 @@
         groups.get(key).travelers.push(b);
       });
 
-      // Track every mode+carrier+date the signed-in user is actually boarded on
       const myCarrierKeys = new Set(
         state.isLoggedIn
           ? activePool
@@ -3553,8 +3800,8 @@
 
       list.innerHTML = groupList.map(g => {
         const m = g.meta;
+        const safeMetaId = escapeJsArg(m.id);
         const alreadyOnThisCarrier = state.isLoggedIn && myCarrierKeys.has(g.key);
-        // WhatsApp & Email unlock STRICTLY when boarded on this exact train or flight
         const canContactCarrier = alreadyOnThisCarrier;
         const canSeePrivate = alreadyOnThisCarrier || isEffectiveAdminView();
         const carrierJoinLabel = m.mode === 'flight' ? "I'm on this Flight" : "I'm on this Train";
@@ -3578,13 +3825,15 @@
                 ${isEffectiveAdminView() && !alreadyOnThisCarrier ? `<span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">Admin View</span>` : ''}
                 ${alreadyOnThisCarrier
                   ? `<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">✓ Boarded — Contact Unlocked</span>`
-                  : `<button onclick="openJoinSameCarrierModal('${m.id}')" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold whitespace-nowrap">+ ${carrierJoinLabel}</button>`
+                  : `<button onclick="openJoinSameCarrierModal('${safeMetaId}')" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold whitespace-nowrap">+ ${carrierJoinLabel}</button>`
                 }
               </div>
             </div>
 
             <div class="divide-y divide-slate-100">
               ${visibleTravelers.map(t => {
+                const safeTripId = escapeJsArg(t.id);
+                const safeStudentUid = escapeJsArg(t.studentUid || '');
                 const isSelf = state.isLoggedIn && (
                   t.studentUid === state.userUid ||
                   (t.studentEmail && state.userEmail && t.studentEmail.toLowerCase() === state.userEmail.toLowerCase())
@@ -3606,8 +3855,8 @@
                 } else if (isSelf) {
                   contactBtn = `
                     <div class="flex items-center gap-1.5">
-                      <button onclick="toggleBuddyVisibility('${t.id}')" title="Switch Public / Private visibility" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors">${isPrivateTrip ? 'Make Public' : 'Make Private'}</button>
-                      <button onclick="deleteBuddy('${t.id}', true)" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Delete</button>
+                      <button onclick="toggleBuddyVisibility('${safeTripId}')" title="Switch Public / Private visibility" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors">${isPrivateTrip ? 'Make Public' : 'Make Private'}</button>
+                      <button onclick="deleteBuddy('${safeTripId}', true)" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Delete</button>
                     </div>
                   `;
                 } else if (genderLocked) {
@@ -3639,8 +3888,8 @@
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
                         ${contactBtn}
-                        ${isAdminUser() ? `<button onclick="deleteBuddy('${t.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                        ${!isSelf ? `<button onclick="openReportModal('buddy', '${t.id}', '${escapeJsArg(t.studentName)}', '${t.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
+                        ${isAdminUser() ? `<button onclick="deleteBuddy('${safeTripId}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
+                        ${!isSelf ? `<button onclick="openReportModal('buddy', '${safeTripId}', '${escapeJsArg(t.studentName)}', '${safeStudentUid}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium">Report</button>` : ''}
                       </div>
                     </div>
                   </div>
@@ -3682,7 +3931,7 @@
       try {
         await firebaseDb.collection('buddies').doc(buddyId).update({ visibility: nextVis });
         showToast(nextVis === 'private'
-          ? 'Trip set to Private (visible only to students on this carrier).'
+          ? 'Trip set to Private (visible only to you and admin).'
           : 'Trip set to Public (visible to all VITC students).');
       } catch (err) {
         console.error('Toggle visibility error:', err);
@@ -3774,7 +4023,7 @@
         studentReg: state.userReg,
         studentGender: state.userGender,
         studentBlock: state.userBlock,
-        studentPhone: state.userPhone,
+        studentPhone: sanitizeIndianPhone(state.userPhone),
         contactRequests: [],
         declinedNotices: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -3809,7 +4058,7 @@
       });
     }
 
-    // -------------------- CAMPUS CREW & IN-APP MEETUP CHAT --------------------
+    // -------------------- CAMPUS CREW & PRIVATE SUBCOLLECTION MEETUP CHAT --------------------
     function setPartnerGenderFilter(g) { state.partnerGenderFilter = g; renderFilterChips(); renderPartners(); }
     function setPartnerHoursFilter(h) { state.partnerHoursFilter = h; renderFilterChips(); renderPartners(); }
     function applyPartnerFilters() { renderPartners(); }
@@ -3818,6 +4067,23 @@
       const container = document.getElementById('partnerSectionsContainer');
       const summary = document.getElementById('partnerSummaryBanner');
       if (!container) return;
+
+      if (!state.isLoggedIn) {
+        if (summary) {
+          summary.innerHTML = `
+            <span class="text-xs sm:text-sm font-semibold text-slate-800">Sign in with @vitstudent.ac.in to view Campus Crew</span>
+            <button onclick="openAuthModal()" class="px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold">Sign In</button>
+          `;
+        }
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Verified VIT Chennai Students Only</h3>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Sign in with your <strong>@vitstudent.ac.in</strong> account to browse Campus Crew availability and chat privately.</p>
+            <button onclick="openAuthModal()" class="px-4 py-2 rounded-lg btn-primary text-xs font-semibold">Sign In with @vitstudent.ac.in</button>
+          </div>
+        `;
+        return;
+      }
 
       const q = (document.getElementById('partnerSearchInput')?.value || '').trim().toLowerCase();
 
@@ -3883,6 +4149,9 @@
     }
 
     function renderPartnerCard(p) {
+      const safePartnerId = escapeJsArg(p.id);
+      const safeStudentUid = escapeJsArg(p.studentUid || '');
+      const safeMyUid = escapeJsArg(state.userUid || '');
       const isSelf = state.isLoggedIn && p.studentUid === state.userUid;
       const reqs = Array.isArray(p.meetupRequests) ? p.meetupRequests : [];
       const myReq = state.isLoggedIn ? reqs.find(r => r.uid === state.userUid) : null;
@@ -3897,31 +4166,37 @@
           <div class="space-y-2">
             <div class="flex items-center gap-2">
               <span class="flex-1 py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold text-center border border-blue-200">Your Post • ${acceptedReqs.length} Matched</span>
-              <button onclick="deletePartner('${p.id}', true)" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Delete</button>
+              <button onclick="deletePartner('${safePartnerId}', true)" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Delete</button>
             </div>
-            ${pendingReqs.map(req => `
-              <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (${escapeHtml(req.reg)})</p>
-                  <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+            ${pendingReqs.map(req => {
+              const safeReqUid = escapeJsArg(req.uid || '');
+              return `
+                <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(req.name)} (@${escapeHtml(req.reg)})</p>
+                    <p class="text-[11px] text-slate-500">${escapeHtml(req.block)}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="respondPartnerRequest('${safePartnerId}', '${safeReqUid}', 'accepted')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Accept</button>
+                    <button onclick="respondPartnerRequest('${safePartnerId}', '${safeReqUid}', 'declined')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="respondPartnerRequest('${p.id}', '${req.uid}', 'accepted')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors">Accept</button>
-                  <button onclick="respondPartnerRequest('${p.id}', '${req.uid}', 'declined')" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">Decline</button>
-                </div>
-              </div>
-            `).join('')}
-            ${acceptedReqs.map(req => `
-              <button onclick="openPartnerChatModal('${p.id}', '${req.uid}')" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Open Chat with ${escapeHtml(req.name.split(' ')[0])}</button>
-            `).join('')}
+              `;
+            }).join('')}
+            ${acceptedReqs.map(req => {
+              const safeReqUid = escapeJsArg(req.uid || '');
+              return `
+                <button onclick="openPartnerChatModal('${safePartnerId}', '${safeReqUid}')" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Open Chat with ${escapeHtml(req.name.split(' ')[0])}</button>
+              `;
+            }).join('')}
           </div>
         `;
       } else if (myReq && myReq.status === 'accepted') {
-        actionHtml = `<button onclick="openPartnerChatModal('${p.id}', '${state.userUid}')" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Open Meetup Chat</button>`;
+        actionHtml = `<button onclick="openPartnerChatModal('${safePartnerId}', '${safeMyUid}')" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Open Meetup Chat</button>`;
       } else if (myReq && myReq.status === 'pending') {
         actionHtml = `<div class="w-full py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Meetup request sent — awaiting response</div>`;
       } else {
-        actionHtml = `<button onclick="requestPartnerMeetup('${p.id}')" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Request Meetup</button>`;
+        actionHtml = `<button onclick="requestPartnerMeetup('${safePartnerId}')" class="w-full py-2 rounded-lg btn-primary text-xs font-semibold">Request Meetup</button>`;
       }
 
       return `
@@ -3933,8 +4208,8 @@
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 tabular-nums">From ${formatTime12(p.startTime)}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                ${isAdminUser() ? `<button onclick="deletePartner('${p.id}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
-                ${!isSelf ? `<button onclick="openReportModal('partner', '${p.id}', '${escapeJsArg(p.studentName)}', '${p.studentUid || ''}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
+                ${isAdminUser() ? `<button onclick="deletePartner('${safePartnerId}', false)" class="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-semibold">Remove</button>` : ''}
+                ${!isSelf ? `<button onclick="openReportModal('partner', '${safePartnerId}', '${escapeJsArg(p.studentName)}', '${safeStudentUid}')" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 text-[11px] font-medium transition-colors">Report</button>` : ''}
               </div>
             </div>
             <div>
@@ -3942,7 +4217,7 @@
               <p class="text-xs text-slate-500 mt-0.5">Spot: ${escapeHtml(p.spot)}</p>
             </div>
             ${p.note ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">${escapeHtml(p.note)}</p>` : ''}
-            <p class="text-[11px] text-slate-500"><strong class="text-slate-800">${escapeHtml(p.studentName)}</strong> (${escapeHtml(p.studentReg)} • ${escapeHtml(p.studentBlock)})</p>
+            <p class="text-[11px] text-slate-500"><strong class="text-slate-800">${escapeHtml(p.studentName)}</strong> (@${escapeHtml(p.studentReg)} • ${escapeHtml(p.studentBlock)})</p>
           </div>
           <div>${actionHtml}</div>
         </article>
@@ -3986,9 +4261,9 @@
         studentReg: state.userReg,
         studentGender: state.userGender,
         studentBlock: state.userBlock,
-        studentPhone: state.userPhone,
+        studentPhone: sanitizeIndianPhone(state.userPhone),
         meetupRequests: [],
-        chatMessages: [],
+        declinedNotices: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
@@ -4017,7 +4292,7 @@
         reg: state.userReg,
         block: state.userBlock,
         gender: state.userGender,
-        phone: state.userPhone,
+        phone: sanitizeIndianPhone(state.userPhone),
         email: state.userEmail,
         status: 'pending'
       };
@@ -4045,7 +4320,7 @@
         if (decision === 'accepted') {
           const updated = reqs.map(r => r.uid === reqUid ? { ...r, status: 'accepted' } : r);
           await firebaseDb.collection('partners').doc(partnerId).update({ meetupRequests: updated });
-          showToast('Meetup accepted! Chat unlocked.');
+          showToast('Meetup accepted! Private chat unlocked.');
           triggerConfetti();
         } else {
           const updated = reqs.filter(r => r.uid !== reqUid);
@@ -4130,7 +4405,7 @@
       const ctxEl = document.getElementById('declinedPopupContext');
 
       if (msgEl) {
-        msgEl.innerHTML = `Your request was declined by <strong class="text-slate-900">${escapeHtml(n.byName || 'Host')}</strong> <span class="font-mono font-semibold text-rose-700">(${escapeHtml(n.byReg || 'VITC')})</span>.`;
+        msgEl.innerHTML = `Your request was declined by <strong class="text-slate-900">${escapeHtml(n.byName || 'Host')}</strong> <span class="font-mono font-semibold text-rose-700">(@${escapeHtml(n.byReg || 'VITC')})</span>.`;
       }
       if (ctxEl) {
         ctxEl.textContent = n.context || 'VITC CabPool Request';
@@ -4158,7 +4433,7 @@
       }
     }
 
-    // -------------------- MUTUAL MEETUP IN-APP CHAT --------------------
+    // -------------------- MUTUAL MEETUP PRIVATE IN-APP CHAT (/partners/{id}/threads/{reqUid}/messages) --------------------
     function openPartnerChatModal(partnerId, reqUid) {
       const p = partners.find(x => x.id === partnerId);
       if (!p) return;
@@ -4171,15 +4446,17 @@
         : { uid: p.studentUid, name: p.studentName, reg: p.studentReg, block: p.studentBlock, phone: p.studentPhone || '', email: p.studentEmail || '' };
 
       activeChatContext = { partnerId, reqUid, peer };
+      activePartnerChatMessages = [];
 
       document.getElementById('chatPeerName').textContent = peer.name;
       document.getElementById('chatContextMeta').textContent = `@${peer.reg || ''} • ${peer.block || ''} • ${p.activity} (${p.spot})`;
 
       const waBtn = document.getElementById('chatWhatsAppBtn');
       if (waBtn) {
-        if (peer.phone) {
+        const cleanPeerPhone = sanitizeIndianPhone(peer.phone);
+        if (cleanPeerPhone) {
           const waText = encodeURIComponent(`Hi ${peer.name}, we matched on VITC CabPool Campus Crew for "${p.activity}" at ${p.spot}!`);
-          waBtn.href = `https://wa.me/91${peer.phone}?text=${waText}`;
+          waBtn.href = `https://wa.me/91${cleanPeerPhone}?text=${waText}`;
           waBtn.classList.remove('hidden');
         } else {
           waBtn.classList.add('hidden');
@@ -4188,20 +4465,41 @@
 
       document.getElementById('partnerChatModal').classList.remove('hidden');
       renderPartnerChatMessages();
+
+      if (partnerChatUnsub) { partnerChatUnsub(); partnerChatUnsub = null; }
+      if (firebaseDb) {
+        partnerChatUnsub = firebaseDb
+          .collection('partners')
+          .doc(partnerId)
+          .collection('threads')
+          .doc(reqUid)
+          .collection('messages')
+          .limit(100)
+          .onSnapshot(
+            snap => {
+              activePartnerChatMessages = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (Number(a.sentAt) || 0) - (Number(b.sentAt) || 0));
+              renderPartnerChatMessages();
+            },
+            err => handleSnapshotError(err, 'PartnerChat')
+          );
+      }
     }
 
     function closePartnerChatModal() {
+      if (partnerChatUnsub) { partnerChatUnsub(); partnerChatUnsub = null; }
       activeChatContext = null;
+      activePartnerChatMessages = [];
       document.getElementById('partnerChatModal').classList.add('hidden');
     }
 
     function renderPartnerChatMessages() {
       if (!activeChatContext) return;
-      const p = partners.find(x => x.id === activeChatContext.partnerId);
       const box = document.getElementById('partnerChatMessages');
-      if (!p || !box) return;
+      if (!box) return;
 
-      const msgs = (p.chatMessages || []).filter(m => m.threadUid === activeChatContext.reqUid);
+      const msgs = activePartnerChatMessages;
       if (msgs.length === 0) {
         box.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Say hi and coordinate your meetup spot!</p>`;
         return;
@@ -4238,8 +4536,6 @@
       if (!text) return;
 
       const msgObj = {
-        id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        threadUid: activeChatContext.reqUid,
         senderUid: state.userUid,
         senderName: state.userName.split(' ')[0],
         text,
@@ -4249,9 +4545,13 @@
       input.value = '';
       inFlightActions.add('chatMessage');
       try {
-        await firebaseDb.collection('partners').doc(activeChatContext.partnerId).update({
-          chatMessages: firebase.firestore.FieldValue.arrayUnion(msgObj)
-        });
+        await firebaseDb
+          .collection('partners')
+          .doc(activeChatContext.partnerId)
+          .collection('threads')
+          .doc(activeChatContext.reqUid)
+          .collection('messages')
+          .add(msgObj);
         markActionCompleted('chatMessage');
       } catch (err) {
         console.error(err);
@@ -4286,11 +4586,13 @@
       const userLine = state.isLoggedIn
         ? `${state.userName} (@${state.userReg}, ${state.userBlock})`
         : 'VIT Chennai Student';
+      const hostContact = (rideContactsCache[r.id] || {})[r.hostUid] || {};
+      const hostPhone = sanitizeIndianPhone(hostContact.phone || r.hostPhone || '');
       activeSosBaseMessage =
         `EMERGENCY SOS from ${userLine} via VITC CabPool!\n` +
         `Ride: ${route} on ${formatDateShort(r.date)} at ${formatTime12(r.time)}\n` +
         `Host: ${r.hostName} (@${r.hostReg}, ${r.hostBlock})` +
-        (r.hostPhone ? ` • Ph: ${r.hostPhone}` : '');
+        (hostPhone ? ` • Ph: ${hostPhone}` : '');
       document.getElementById('sosCabInfo').value = '';
       refreshSosPreview();
       document.getElementById('sosModal').classList.remove('hidden');
@@ -4413,23 +4715,23 @@
         return;
       }
 
-      adminReportsUnsub = firebaseDb.collection('reports').orderBy('createdAt', 'desc').onSnapshot(
+      adminReportsUnsub = firebaseDb.collection('reports').limit(100).onSnapshot(
         snap => {
           adminReports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           updateAdminReportBadge();
           if (activeAdminTab === 'reports') renderAdminReports();
         },
-        err => console.error('Admin reports sync error:', err)
+        err => handleSnapshotError(err, 'Admin reports')
       );
 
-      adminUsersUnsub = firebaseDb.collection('users').onSnapshot(
+      adminUsersUnsub = firebaseDb.collection('users').limit(200).onSnapshot(
         snap => {
           adminUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           const countEl = document.getElementById('adminUsersCount');
           if (countEl) countEl.textContent = adminUsers.length;
           if (activeAdminTab === 'users') renderAdminUsers();
         },
-        err => console.error('Admin users sync error:', err)
+        err => handleSnapshotError(err, 'Admin users')
       );
     }
 
@@ -4507,6 +4809,7 @@
       }
 
       list.innerHTML = filtered.map(r => {
+        const safeRepId = escapeJsArg(r.id);
         const isResolved = r.status === 'resolved';
         return `
           <div class="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2">
@@ -4516,8 +4819,8 @@
                 <span class="text-xs font-bold text-slate-900 ml-1.5">${escapeHtml(r.reason)}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="toggleReportStatus('${r.id}', '${isResolved ? 'open' : 'resolved'}')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">${isResolved ? 'Reopen' : 'Mark Resolved'}</button>
-                <button onclick="deleteReport('${r.id}')" class="px-2 py-1 rounded-md bg-rose-50 text-rose-700 text-[11px] font-semibold">Delete</button>
+                <button onclick="toggleReportStatus('${safeRepId}', '${isResolved ? 'open' : 'resolved'}')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">${isResolved ? 'Reopen' : 'Mark Resolved'}</button>
+                <button onclick="deleteReport('${safeRepId}')" class="px-2 py-1 rounded-md bg-rose-50 text-rose-700 text-[11px] font-semibold">Delete</button>
               </div>
             </div>
             <p class="text-xs text-slate-700">${escapeHtml(r.details)}</p>
@@ -4566,18 +4869,21 @@
         return;
       }
 
-      list.innerHTML = filtered.map(item => `
-        <div class="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold uppercase">${escapeHtml(item.label)}</span>
-              <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.title)}</p>
+      list.innerHTML = filtered.map(item => {
+        const safeItemId = escapeJsArg(item.id);
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold uppercase">${escapeHtml(item.label)}</span>
+                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.title)}</p>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(item.meta)}</p>
             </div>
-            <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(item.meta)}</p>
+            <button onclick="${item.col === 'rides' ? `deleteRide('${safeItemId}', false)` : item.col === 'buddies' ? `deleteBuddy('${safeItemId}', false)` : `deletePartner('${safeItemId}', false)`}" class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[11px] font-semibold shrink-0">Delete</button>
           </div>
-          <button onclick="${item.col === 'rides' ? `deleteRide('${item.id}', false)` : item.col === 'buddies' ? `deleteBuddy('${item.id}', false)` : `deletePartner('${item.id}', false)`}" class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[11px] font-semibold shrink-0">Delete</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     async function adminPurgeExpiredPosts() {
@@ -4613,6 +4919,7 @@
       }
 
       list.innerHTML = filtered.map(u => {
+        const safeUserId = escapeJsArg(u.id);
         const isSelf = u.uid === state.userUid;
         return `
           <div class="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3">
@@ -4622,7 +4929,7 @@
             </div>
             ${isSelf
               ? `<span class="px-2 py-1 rounded bg-amber-50 text-amber-800 text-[10px] font-bold">Admin</span>`
-              : `<button onclick="toggleUserBan('${u.id}', ${!u.banned})" class="px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 ${u.banned ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${u.banned ? 'Unban' : 'Ban'}</button>`
+              : `<button onclick="toggleUserBan('${safeUserId}', ${!u.banned})" class="px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 ${u.banned ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${u.banned ? 'Unban' : 'Ban'}</button>`
             }
           </div>
         `;
@@ -4742,6 +5049,11 @@
       appBootstrapped = true;
       applySavedTheme();
       updateAuthUI();
+
+      // Offline / online network recovery listeners
+      window.addEventListener('online', () => updateNetworkBanner(''));
+      window.addEventListener('offline', () => updateNetworkBanner(''));
+      updateNetworkBanner('');
 
       // Restore saved Leaving/Returning direction toggles on refresh
       try {
