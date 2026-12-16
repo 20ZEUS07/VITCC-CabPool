@@ -2913,7 +2913,8 @@
         firebaseInitError = 'Firebase SDK failed to load.';
         return;
       }
-      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('__FIREBASE_API_KEY__')) {
+      const unconfiguredToken = '__FIREBASE_' + 'API_KEY__';
+      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes(unconfiguredToken)) {
         firebaseInitError = 'Firebase API key not configured yet.';
         return;
       }
