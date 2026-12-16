@@ -1131,6 +1131,89 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: EDIT ACTIVE CABPOOL RIDE ==================== -->
+  <div id="editRideModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold uppercase">Edit Active Ride</span>
+          <h3 class="text-base font-bold text-slate-900 mt-1">Update Ride Details</h3>
+          <p id="editRideRouteSummary" class="text-xs text-slate-500 mt-0.5">All boarded co-riders, contacts, and cab chat stay intact.</p>
+        </div>
+        <button type="button" onclick="closeEditRideModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="editRideForm" onsubmit="submitEditRide(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Travel Date *</label>
+            <input id="editRideDate" type="date" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Departure Time *</label>
+            <input id="editRideTime" type="time" required class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Campus Pickup / Drop *</label>
+            <select id="editRidePickup" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Main Gate">Main Gate</option>
+              <option value="Clock Tower">Clock Tower</option>
+              <option value="A Block (MH)">A Block (MH)</option>
+              <option value="B Block (LH)">B Block (LH)</option>
+              <option value="C Block (LH)">C Block (LH)</option>
+              <option value="D Block (MH)">D Block (MH)</option>
+              <option value="E Block (MH)">E Block (MH)</option>
+              <option value="F Block (MH)">F Block (MH)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Est. Total Fare (₹) *</label>
+            <input id="editRideFare" type="number" min="50" max="20000" required class="w-full text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Total Seats *</label>
+            <select id="editRideTotalSeats" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="2">2 Seats</option>
+              <option value="3">3 Seats</option>
+              <option value="4">4 Seats (Sedan)</option>
+              <option value="5">5 Seats</option>
+              <option value="6">6 Seats (SUV)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Luggage Space</label>
+            <select id="editRideLuggage" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Light (Backpacks)">Light (Backpacks)</option>
+              <option value="Medium (Cabin Bags)">Medium (Cabin Bags)</option>
+              <option value="Heavy (Suitcases)">Heavy (Suitcases)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Flight / Train # (Optional)</label>
+          <input id="editRideCarrier" type="text" maxlength="20" placeholder="e.g. 6E 2145 or 12621" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Note (Optional)</label>
+          <textarea id="editRideNote" rows="2" maxlength="450" placeholder="e.g. Flight delayed by 45 mins, new pickup at Clock Tower..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="closeEditRideModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">Cancel</button>
+          <button type="submit" class="py-2.5 rounded-xl btn-primary text-xs font-semibold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: POST TRAIN OR FLIGHT TRIP ==================== -->
   <div id="buddyModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
@@ -1695,72 +1778,11 @@
     let activeRideChatContext = null;
     let activeRideChatMessages = [];
     let pendingDeepLinkRideId = '';
+    let editingRideId = '';
 
-    // -------------------- ANTI-SPAM LIMITS (POST CAPS + COOLDOWNS) --------------------
-    const MAX_ACTIVE_RIDES_PER_USER = 3;
-    const MAX_ACTIVE_BUDDIES_PER_USER = 3;
-    const MAX_ACTIVE_PARTNERS_PER_USER = 1;
-
-    const ACTION_COOLDOWNS_MS = {
-      postRide: 45000,       // 45s between CabPool posts
-      postBuddy: 45000,      // 45s between Train/Flight posts
-      postPartner: 45000,    // 45s between Campus Crew posts
-      requestAction: 20000,  // 20s between seat claims / join / meetup requests
-      submitReport: 60000,   // 60s between safety reports
-      helpMessage: 60000,    // 60s between Help Desk messages to admin
-      chatMessage: 2000,     // 2s between chat messages
-      signIn: 5000           // 5s between sign-in popup clicks
-    };
-    const inFlightActions = new Set();
-    const memoryCooldowns = new Map();
-
-    // Check whether an action is currently in-flight or still inside its cooldown window
-    function checkActionCooldown(actionKey, actionLabel) {
-      if (inFlightActions.has(actionKey)) {
-        showToast('Please wait — your previous request is still saving.');
-        return false;
-      }
-      if (isAdminUser()) return true;
-      const limitMs = ACTION_COOLDOWNS_MS[actionKey] || 0;
-      if (!limitMs) return true;
-
-      const storageKey = `vitc_cd_${state.userUid || 'guest'}_${actionKey}`;
-      let lastTs = memoryCooldowns.get(storageKey) || 0;
-      try {
-        const stored = Number(localStorage.getItem(storageKey)) || 0;
-        if (stored > lastTs) lastTs = stored;
-      } catch (e) {}
-
-      const elapsed = Date.now() - lastTs;
-      if (lastTs && elapsed < limitMs) {
-        const secsLeft = Math.ceil((limitMs - elapsed) / 1000);
-        showToast(`Slow down! Wait ${secsLeft}s before ${actionLabel}.`);
-        return false;
-      }
-      return true;
-    }
-
-    function markActionCompleted(actionKey) {
-      const storageKey = `vitc_cd_${state.userUid || 'guest'}_${actionKey}`;
-      const now = Date.now();
-      memoryCooldowns.set(storageKey, now);
-      try {
-        localStorage.setItem(storageKey, String(now));
-      } catch (e) {}
-    }
-
-    // -------------------- CONSTANTS --------------------
+    // -------------------- APP CONSTANTS & STATE --------------------
+    const VALID_TABS = ['rides', 'buddy', 'partner', 'transit', 'upi'];
     const HUBS = ['All', 'Airport (MAA)', 'MGR Central', 'Kilambakkam', 'Egmore', 'Tambaram', 'City / Malls (OMR)'];
-    const OCCASIONS = ['All', 'Weekend', 'Winter Break', 'Diwali / Pongal', 'Summer Break', 'Outing / Mall'];
-    const GENDER_FILTERS = ['All', 'Any', 'Girls Only', 'Boys Only'];
-    const PARTNER_HOURS_FILTERS = [
-      { id: 'all', label: 'Any Hours' },
-      { id: '1-2', label: '1–2 hrs' },
-      { id: '3-4', label: '3–4 hrs' },
-      { id: '5+', label: '5+ hrs' }
-    ];
-    const MH_BLOCKS = ['A Block (MH)', 'D Block (MH)', 'E Block (MH)', 'F Block (MH)', 'Day Scholar'];
-    const LH_BLOCKS = ['B Block (LH)', 'C Block (LH)', 'Day Scholar'];
     const HUB_DEFAULT_FARES = {
       'Airport (MAA)': 1050,
       'MGR Central': 1300,
@@ -1769,38 +1791,35 @@
       'Tambaram': 560,
       'City / Malls (OMR)': 650
     };
+    const OCCASIONS = ['All', 'Weekend', 'Winter Break', 'Diwali / Pongal', 'Summer Break', 'Outing / Mall'];
+    const GENDER_FILTERS = ['All', 'Any', 'Girls Only', 'Boys Only'];
+    const MALE_BLOCKS = ['A Block (MH)', 'D Block (MH)', 'E Block (MH)', 'F Block (MH)', 'Day Scholar (Male)'];
+    const FEMALE_BLOCKS = ['B Block (LH)', 'C Block (LH)', 'Day Scholar (Female)'];
 
-    // Live Firestore Collections
-    let rides = [];
-    let buddies = [];
-    let partners = [];
-    let adminReports = [];
-    let adminHelpMessages = [];
-    let adminUsers = [];
-    let adminReportsUnsub = null;
-    let adminHelpUnsub = null;
-    let adminUsersUnsub = null;
-    let adminReportFilter = 'open';
-    let adminHelpFilter = 'open';
-    let activeAdminTab = 'reports';
-    let activeMyActivityTab = 'approvals';
-    const deletingExpiredIds = new Set();
-    let activeLateJoinEmailData = null;
-    let activeSosBaseMessage = '';
-    let activeReportContext = null;
-    let activeChatContext = null;
-    const declinedNoticeQueue = [];
-    const seenDeclinedNoticeIds = new Set();
-    let activeDeclinedNotice = null;
-    let pendingConfirmCallback = null;
-    let justSignedIn = false;
-    let onboardingStepIndex = 0;
-    let isOnboardingActive = false;
-    let confettiParticles = [];
-    let confettiAnimId = null;
-    let toastTimer = null;
+    const MAX_ACTIVE_RIDES_PER_USER = 3;
+    const MAX_ACTIVE_BUDDIES_PER_USER = 3;
+    const MAX_ACTIVE_PARTNERS_PER_USER = 1;
+    const ACTION_COOLDOWNS_MS = {
+      postRide: 45000,
+      postBuddy: 45000,
+      postPartner: 45000,
+      requestAction: 6000,
+      chatMessage: 1500,
+      submitReport: 60000,
+      helpMessage: 60000
+    };
 
     const state = {
+      isLoggedIn: false,
+      userUid: '',
+      userName: '',
+      userEmail: '',
+      userReg: '',
+      userGender: '',
+      userBlock: '',
+      userPhone: '',
+      isBanned: false,
+      adminStudentPreview: false,
       activeTab: 'rides',
       direction: 'leaving',
       hub: 'All',
@@ -1809,66 +1828,41 @@
       buddyDirection: 'leaving',
       buddyGenderFilter: 'All',
       partnerGenderFilter: 'all',
-      partnerHoursFilter: 'all',
-      isLoggedIn: false,
-      userUid: '',
-      userEmail: '',
-      userName: '',
-      userReg: '',
-      userGender: '',
-      userBlock: '',
-      userPhone: '',
-      genderLocked: false,
-      pendingAuthGender: '',
-      adminStudentPreview: false
+      partnerHoursFilter: 'all'
     };
 
-    // -------------------- CORE HELPERS --------------------
-    function isAdminUser() {
-      return state.isLoggedIn && ADMIN_EMAILS.includes((state.userEmail || '').toLowerCase());
-    }
+    let rides = [];
+    let buddies = [];
+    let partners = [];
+    let adminReports = [];
+    let adminHelpMessages = [];
+    let adminUsers = [];
 
-    // Count active (non-expired) posts owned by the currently signed-in student
-    function getUserActivePostCounts() {
-      if (!state.isLoggedIn) return { ridesCount: 0, buddiesCount: 0, partnersCount: 0 };
-      const myUid = state.userUid;
-      const myEmail = (state.userEmail || '').toLowerCase();
-      const now = Date.now();
+    let adminReportsUnsub = null;
+    let adminHelpUnsub = null;
+    let adminUsersUnsub = null;
+    let announcementUnsub = null;
 
-      const ridesCount = rides.filter(r => {
-        if (getRideTimeStatus(r).isExpired) return false;
-        return r.hostUid === myUid || (r.hostEmail && myEmail && r.hostEmail.toLowerCase() === myEmail);
-      }).length;
+    let activeAdminTab = 'reports';
+    let adminReportFilter = 'open';
+    let adminHelpFilter = 'open';
+    let activeMyActivityTab = 'approvals';
+    let activeChatContext = null;
+    let activeSosBaseMessage = '';
+    let activeReportContext = null;
+    let seenDeclinedNoticeIds = new Set();
+    let declinedNoticeQueue = [];
+    let activeDeclinedNotice = null;
+    let confirmCallback = null;
+    let inFlightActions = new Set();
+    let lastActionTimestamps = {};
+    let toastTimeout = null;
+    let onboardingStepIndex = 0;
+    let pendingLateJoinEmailText = '';
+    let authSelectedGender = '';
+    let isGenderLocked = false;
 
-      const buddiesCount = buddies.filter(b => {
-        const ms = getScheduledTimestampMs(b.date, b.time);
-        if (ms && ms <= now) return false;
-        return b.studentUid === myUid || (b.studentEmail && myEmail && b.studentEmail.toLowerCase() === myEmail);
-      }).length;
-
-      const partnersCount = partners.filter(p =>
-        p.studentUid === myUid || (p.studentEmail && myEmail && p.studentEmail.toLowerCase() === myEmail)
-      ).length;
-
-      return { ridesCount, buddiesCount, partnersCount };
-    }
-
-    // Effective admin view for feed visibility/contact checks (allows Admin to preview Student View)
-    function isEffectiveAdminView() {
-      return isAdminUser() && !state.adminStudentPreview;
-    }
-
-    function toggleAdminStudentPreview() {
-      if (!isAdminUser()) return;
-      state.adminStudentPreview = !state.adminStudentPreview;
-      updateAuthUI();
-      renderRides();
-      renderBuddies();
-      showToast(state.adminStudentPreview
-        ? 'Student Preview ON — seeing privacy & contact locks as a normal student.'
-        : 'Admin View ON — full visibility restored.');
-    }
-
+    // -------------------- SECURITY, FORMATTING & COOLDOWN UTILITIES --------------------
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -1878,14 +1872,90 @@
         .replace(/'/g, '&#39;');
     }
 
-    // Hardened JS argument escaper: strips newlines/CR and escapes quotes & backslashes
     function escapeJsArg(str) {
-      return escapeHtml(
-        String(str ?? '')
-          .replace(/[\r\n]+/g, ' ')
-          .replace(/\\/g, '\\\\')
-          .replace(/'/g, "\\'")
-      );
+      return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/\r/g, '')
+        .replace(/\n/g, ' ')
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e');
+    }
+
+    function sanitizeIndianPhone(val) {
+      const digits = String(val ?? '').replace(/\D/g, '');
+      const last10 = digits.length > 10 ? digits.slice(-10) : digits;
+      return /^[6-9]\d{9}$/.test(last10) ? last10 : '';
+    }
+
+    function normalizeCarrier(val) {
+      return String(val ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function getTodayDateString() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getScheduledTimestampMs(dateStr, timeStr) {
+      if (!dateStr || !timeStr) return 0;
+      const parts = String(dateStr).split('-').map(Number);
+      const tParts = String(timeStr).split(':').map(Number);
+      if (parts.length !== 3 || tParts.length < 2) return 0;
+      const dt = new Date(parts[0], parts[1] - 1, parts[2], tParts[0], tParts[1], 0, 0);
+      return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+    }
+
+    function formatDateShort(dateStr) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split('-').map(Number);
+      if (parts.length !== 3) return escapeHtml(dateStr);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      if (Number.isNaN(dt.getTime())) return escapeHtml(dateStr);
+      return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    }
+
+    function formatTime12(timeStr) {
+      if (!timeStr) return '';
+      const [hRaw, mRaw] = String(timeStr).split(':');
+      const h = Number(hRaw);
+      const m = Number(mRaw);
+      if (Number.isNaN(h) || Number.isNaN(m)) return escapeHtml(timeStr);
+      const period = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+    }
+
+    function getRideTimeStatus(r) {
+      const depMs = getScheduledTimestampMs(r.date, r.time);
+      if (!depMs) return { isExpired: false, isLateWindow: false, minsLeft: 999 };
+      const diffMs = depMs - Date.now();
+      if (diffMs <= 0) return { isExpired: true, isLateWindow: false, minsLeft: 0 };
+      const minsLeft = Math.ceil(diffMs / 60000);
+      const cutoffHours = Number(r.cutoffHours) || 2;
+      return {
+        isExpired: false,
+        isLateWindow: diffMs <= cutoffHours * 3600000,
+        minsLeft
+      };
+    }
+
+    function buildStudentEmailUrl(email, subject, body) {
+      const clean = String(email ?? '').trim();
+      if (!clean || !clean.includes('@')) return '';
+      return `mailto:${encodeURIComponent(clean)}?subject=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
+    }
+
+    function isAdminUser() {
+      return Boolean(state.isLoggedIn && state.userEmail && ADMIN_EMAILS.includes(state.userEmail.toLowerCase()));
+    }
+
+    function isEffectiveAdminView() {
+      return isAdminUser() && !state.adminStudentPreview;
     }
 
     function showToast(msg) {
@@ -1893,608 +1963,231 @@
       if (!el) return;
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3400);
     }
 
-    // Offline & Firestore Quota Error Recovery Banner
-    function updateNetworkBanner(message = '') {
-      const banner = document.getElementById('networkStatusBanner');
-      const textEl = document.getElementById('networkStatusText');
-      if (!banner || !textEl) return;
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg || 'Copied to clipboard!'),
+          () => showToast('Could not copy automatically.')
+        );
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || 'Copied to clipboard!');
+        } catch (e) {
+          showToast('Could not copy automatically.');
+        }
+        document.body.removeChild(ta);
+      }
+    }
 
+    function triggerConfetti() {
+      // Lightweight, zero-dependency subtle celebration pulse
+    }
+
+    function checkActionCooldown(actionKey, actionLabel) {
+      if (inFlightActions.has(actionKey)) {
+        showToast('Please wait — your previous request is still saving.');
+        return false;
+      }
+      if (isAdminUser()) return true;
+      const limitMs = ACTION_COOLDOWNS_MS[actionKey] || 5000;
+      const last = lastActionTimestamps[actionKey] || 0;
+      const elapsed = Date.now() - last;
+      if (elapsed < limitMs) {
+        const waitSec = Math.ceil((limitMs - elapsed) / 1000);
+        showToast(`Please wait ${waitSec}s before ${actionLabel || 'doing this again'}.`);
+        return false;
+      }
+      return true;
+    }
+
+    function markActionCompleted(actionKey) {
+      lastActionTimestamps[actionKey] = Date.now();
+    }
+
+    function getUserActivePostCounts() {
+      if (!state.isLoggedIn) return { ridesCount: 0, buddiesCount: 0, partnersCount: 0 };
+      const now = Date.now();
+      const myUid = state.userUid;
+      const ridesCount = rides.filter(r => r.hostUid === myUid && !getRideTimeStatus(r).isExpired).length;
+      const buddiesCount = buddies.filter(b => {
+        const ms = getScheduledTimestampMs(b.date, b.time);
+        return b.studentUid === myUid && (!ms || ms > now);
+      }).length;
+      const partnersCount = partners.filter(p => p.studentUid === myUid).length;
+      return { ridesCount, buddiesCount, partnersCount };
+    }
+
+    // -------------------- THEME, NETWORK & NAVIGATION --------------------
+    function applySavedTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const icon = document.getElementById('themeIcon');
+      if (icon) {
+        icon.innerHTML = isDark
+          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />'
+          : '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />';
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('vitc_cabpool_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      applySavedTheme();
+    }
+
+    function updateNetworkBanner(customMsg) {
+      const bar = document.getElementById('networkStatusBanner');
+      const txt = document.getElementById('networkStatusText');
+      if (!bar || !txt) return;
       if (!navigator.onLine) {
-        textEl.textContent = 'You are currently offline. Live ride & chat updates are paused.';
-        banner.classList.remove('hidden');
-        return;
+        txt.textContent = 'You are offline. Live updates will resume once reconnected.';
+        bar.classList.remove('hidden');
+      } else if (customMsg) {
+        txt.textContent = customMsg;
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
       }
-      if (message) {
-        textEl.textContent = message;
-        banner.classList.remove('hidden');
-        return;
-      }
-      banner.classList.add('hidden');
     }
 
     function handleSnapshotError(err, label) {
-      console.error(`${label} sync error:`, err);
+      console.warn(`[${label}] Firestore listener error:`, err);
       if (err && err.code === 'resource-exhausted') {
-        updateNetworkBanner('Daily Firestore quota reached. Live updates will resume once quota resets.');
-      } else if (!navigator.onLine) {
-        updateNetworkBanner('');
+        updateNetworkBanner('Daily Firebase free-tier quota reached. Data will resume automatically tomorrow.');
+      } else if (err && err.code === 'unavailable') {
+        updateNetworkBanner('Temporarily unable to reach Firebase. Click Retry to reconnect.');
       }
     }
 
     function retryLiveSync() {
       updateNetworkBanner('');
-      if (state.isLoggedIn && firebaseDb) {
-        attachStudentDataListeners();
-        showToast('Reconnecting to live campus feed...');
-      } else {
-        showToast('Checking connection...');
+      if (state.isLoggedIn) {
+        detachLiveListeners();
+        attachLiveListeners();
+        showToast('Reconnecting live campus feed...');
       }
     }
 
-    function copyTextToClipboard(text, successMsg) {
-      fallbackCopy(text, successMsg);
+    function getInitialTab() {
+      const hashTab = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+      if (VALID_TABS.includes(hashTab)) return hashTab;
+      try {
+        const saved = sessionStorage.getItem('vitc_cabpool_tab');
+        if (VALID_TABS.includes(saved)) return saved;
+      } catch (e) {}
+      return 'rides';
     }
 
+    function switchTab(tab, updateHash = true) {
+      const target = VALID_TABS.includes(tab) ? tab : 'rides';
+      state.activeTab = target;
+      try { sessionStorage.setItem('vitc_cabpool_tab', target); } catch (e) {}
+      if (updateHash) {
+        try { window.history.replaceState(null, '', `#${target}`); } catch (e) {}
+      }
+
+      VALID_TABS.forEach(t => {
+        document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== target);
+
+        const deskBtn = document.getElementById(`desk-nav-${t}`);
+        if (deskBtn) {
+          deskBtn.className = t === target
+            ? 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm'
+            : 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900';
+        }
+
+        const mobBtn = document.getElementById(`mob-nav-${t}`);
+        if (mobBtn) {
+          mobBtn.className = t === target
+            ? 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-blue-600 font-semibold transition-colors'
+            : 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium transition-colors';
+        }
+      });
+
+      const postLabel = target === 'buddy' ? 'Post a Trip' : target === 'partner' ? 'Post Hours' : 'Post a Ride';
+      const deskLbl = document.getElementById('desktopPostBtnLabel');
+      const fabLbl = document.getElementById('fabPostBtnLabel');
+      if (deskLbl) deskLbl.textContent = postLabel;
+      if (fabLbl) fabLbl.textContent = postLabel;
+    }
+
+    function handleContextPostClick() {
+      if (state.activeTab === 'buddy') return openBuddyModal();
+      if (state.activeTab === 'partner') return openPartnerModal();
+      return openPostModal();
+    }
+
+    function quickJumpRoute(hubName) {
+      state.hub = hubName;
+      switchTab('rides', true);
+      renderFilterChips();
+      renderRides();
+      showToast(`Filtered CabPool to ${hubName}`);
+    }
+
+    function toggleMobileFilters(section) {
+      const box = document.getElementById(section === 'buddy' ? 'buddyExtraFilters' : 'ridesExtraFilters');
+      const chev = document.getElementById(section === 'buddy' ? 'mobileBuddyFilterChevron' : 'mobileRidesFilterChevron');
+      if (!box) return;
+      const isHidden = box.classList.toggle('hidden');
+      if (chev) chev.textContent = isHidden ? '▼' : '▲';
+    }
+
+    function updateHeroStats() {
+      const now = Date.now();
+      const activeRides = rides.filter(r => !getRideTimeStatus(r).isExpired).length;
+      const activeBuddies = buddies.filter(b => {
+        const ms = getScheduledTimestampMs(b.date, b.time);
+        return !ms || ms > now;
+      }).length;
+      const rEl = document.getElementById('heroRideCount');
+      const bEl = document.getElementById('heroBuddyCount');
+      const pEl = document.getElementById('heroPartnerCount');
+      if (rEl) rEl.textContent = activeRides;
+      if (bEl) bEl.textContent = activeBuddies;
+      if (pEl) pEl.textContent = partners.length;
+    }
+
+    // -------------------- CONFIRM, LATE-JOIN & ONBOARDING MODALS --------------------
     function openConfirmModal(message, onConfirm) {
-      pendingConfirmCallback = onConfirm;
+      confirmCallback = onConfirm;
       const msgEl = document.getElementById('confirmModalMessage');
       if (msgEl) msgEl.textContent = message;
       document.getElementById('confirmModal')?.classList.remove('hidden');
     }
 
     function closeConfirmModal() {
-      pendingConfirmCallback = null;
+      confirmCallback = null;
       document.getElementById('confirmModal')?.classList.add('hidden');
     }
 
     async function executeConfirmModal() {
-      const cb = pendingConfirmCallback;
+      const fn = confirmCallback;
       closeConfirmModal();
-      if (typeof cb === 'function') {
-        await cb();
-      }
-    }
-
-    // GitHub-style dual bottom-corner party-popper confetti burst
-    function triggerConfetti() {
-      let canvas = document.getElementById('partyPopperCanvas');
-      if (!canvas) {
-        canvas = document.createElement('canvas');
-        canvas.id = 'partyPopperCanvas';
-        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
-        document.body.appendChild(canvas);
-      }
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const colors = ['#2563eb', '#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6'];
-      const countPerSide = 36;
-
-      for (let side = 0; side < 2; side++) {
-        const originX = side === 0 ? 18 : w - 18;
-        const originY = h - 24;
-        for (let i = 0; i < countPerSide; i++) {
-          const angle = side === 0
-            ? -(Math.PI / 6 + Math.random() * (Math.PI / 3.2))
-            : -(Math.PI - (Math.PI / 6 + Math.random() * (Math.PI / 3.2)));
-          const speed = 9 + Math.random() * 11;
-          confettiParticles.push({
-            x: originX,
-            y: originY,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 3,
-            size: 5 + Math.random() * 5,
-            color: colors[Math.floor(Math.random() * colors.length)],
-            rotation: Math.random() * Math.PI * 2,
-            vRot: (Math.random() - 0.5) * 0.28,
-            alpha: 1,
-            shape: Math.random() > 0.35 ? 'rect' : 'circle'
-          });
-        }
-      }
-
-      if (confettiAnimId) return;
-
-      function animateConfetti() {
-        const c = document.getElementById('partyPopperCanvas');
-        if (!c) { confettiAnimId = null; return; }
-        const context = c.getContext('2d');
-        context.clearRect(0, 0, window.innerWidth, window.innerHeight);
-
-        for (let i = confettiParticles.length - 1; i >= 0; i--) {
-          const p = confettiParticles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.36;
-          p.vx *= 0.988;
-          p.rotation += p.vRot;
-          p.alpha -= 0.012;
-
-          if (p.alpha <= 0 || p.y > window.innerHeight + 30) {
-            confettiParticles.splice(i, 1);
-            continue;
-          }
-
-          context.save();
-          context.globalAlpha = Math.max(0, p.alpha);
-          context.translate(p.x, p.y);
-          context.rotate(p.rotation);
-          context.fillStyle = p.color;
-          if (p.shape === 'rect') {
-            context.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6);
-          } else {
-            context.beginPath();
-            context.arc(0, 0, p.size * 0.35, 0, Math.PI * 2);
-            context.fill();
-          }
-          context.restore();
-        }
-
-        if (confettiParticles.length > 0) {
-          confettiAnimId = requestAnimationFrame(animateConfetti);
-        } else {
-          confettiAnimId = null;
-          c.remove();
-        }
-      }
-
-      confettiAnimId = requestAnimationFrame(animateConfetti);
-    }
-
-    const ONBOARDING_STEPS = [
-      {
-        tab: 'rides',
-        desktopSelector: '#desk-nav-rides',
-        mobileSelector: '#mob-nav-rides',
-        targetLabel: 'CabPool Tab',
-        title: 'Browse Live Campus Cab Rides',
-        description: 'This is your main feed for all verified VIT Chennai cab pools heading to Chennai Airport (MAA), MGR Central, Kilambakkam, Tambaram, and OMR.',
-        howItWorks: 'Tap any ride card to Claim a Seat instantly. Once boarded, you can see every student on that cab and message them directly.'
-      },
-      {
-        tab: 'rides',
-        desktopSelector: '#tourDirectionToggle',
-        mobileSelector: '#tourDirectionToggle',
-        targetLabel: 'Direction & Filters',
-        title: 'Switch Leaving VITC or Returning',
-        description: 'Filter rides by whether you are leaving campus or returning to VIT Chennai, and narrow down by Hub, Date, or Co-Rider preference.',
-        howItWorks: 'Direct seat claiming stays open up to 1–2 hours before departure; inside that window, requests notify the host for web approval.'
-      },
-      {
-        tab: 'rides',
-        desktopSelector: '#desktopPostBtn',
-        mobileSelector: '#fabPostBtn',
-        targetLabel: '+ Post a Ride Button',
-        title: 'Host a Cab & Split the Fare',
-        description: 'Already booking a cab or looking for co-riders? Tap this button from any tab to publish your ride, trip, or free hours.',
-        howItWorks: 'Set your pickup gate, seats, fare, and 1–2 hour cutoff window. Expired trips are automatically cleaned up after departure.'
-      },
-      {
-        tab: 'buddy',
-        desktopSelector: '#desk-nav-buddy',
-        mobileSelector: '#mob-nav-buddy',
-        targetLabel: 'Train & Flight Tab',
-        title: 'Match on Your Exact Train or Flight',
-        description: 'Find VITC students traveling on the exact same Train or Flight number and date. You can list yourself Publicly or Privately.',
-        howItWorks: 'Spot your train or flight? Tap "+ I\'m on this Train / Flight" to board the roster—once boarded, Email & WhatsApp unlock directly for everyone on that same trip.'
-      },
-      {
-        tab: 'partner',
-        desktopSelector: '#desk-nav-partner',
-        mobileSelector: '#mob-nav-partner',
-        targetLabel: 'Campus Crew Tab',
-        title: 'Find Study, Sports & Outing Crew',
-        description: 'Have free hours between classes? Post your available time for library study, badminton, coffee, or a quick mall outing.',
-        howItWorks: 'Browse separate Male and Female sections. Send a Meetup Request—once accepted, a private in-app Meetup Chat unlocks.'
-      },
-      {
-        tab: 'upi',
-        desktopSelector: '#desk-nav-upi',
-        mobileSelector: '#mob-nav-upi',
-        targetLabel: 'UPI Split Tab',
-        title: 'Split Cab Fares Fairly via UPI',
-        description: 'No mental math at the airport gate. Enter the total cab fare and number of riders to calculate each person\'s exact share.',
-        howItWorks: 'Add your UPI ID to launch your UPI app directly or share the full fare breakdown to your WhatsApp group in one tap.'
-      },
-      {
-        tab: 'transit',
-        desktopSelector: '#desktopSosBtn',
-        mobileSelector: '#mob-nav-transit',
-        targetLabel: 'Emergency SOS & Safety',
-        title: 'One-Tap Emergency SOS & Reporting',
-        description: 'Tap SOS anytime (or Ride SOS on any joined cab) to send a pre-filled WhatsApp alert with your trip details and cab number.',
-        howItWorks: 'You can also report suspicious posts or misconduct directly to the VITC CabPool Admin from any card.'
-      },
-      {
-        tab: 'rides',
-        desktopSelector: '#authToggleBtn',
-        mobileSelector: '#authToggleBtn',
-        targetLabel: 'Verified Account Menu',
-        title: 'Your Verified VITC Profile',
-        description: 'Access your verified @vitstudent.ac.in profile, update your custom username, hostel block, or WhatsApp number, or replay this guide anytime.',
-        howItWorks: 'You\'re all set! Click Finish Tour below to return to the CabPool home page.'
-      }
-    ];
-
-    function getOnboardingTargetEl(step) {
-      const isDesktop = window.innerWidth >= 768;
-      const primarySel = isDesktop ? step.desktopSelector : step.mobileSelector;
-      const fallbackSel = isDesktop ? step.mobileSelector : step.desktopSelector;
-      const candidates = [primarySel, fallbackSel].filter(Boolean);
-      for (const sel of candidates) {
-        const el = document.querySelector(sel);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0) return el;
-        }
-      }
-      return null;
-    }
-
-    function openOnboardingGuide(startIndex = 0) {
-      onboardingStepIndex = Math.max(0, Math.min(startIndex, ONBOARDING_STEPS.length - 1));
-      isOnboardingActive = true;
-      document.getElementById('onboardingTourRoot')?.classList.remove('hidden');
-      renderOnboardingStep();
-      window.addEventListener('resize', positionOnboardingElements);
-      window.addEventListener('scroll', positionOnboardingElements, true);
-      window.addEventListener('keydown', handleOnboardingKeydown);
-    }
-
-    function handleOnboardingKeydown(e) {
-      if (!isOnboardingActive) return;
-      if (e.key === 'Escape') closeOnboardingGuide(false);
-      else if (e.key === 'ArrowRight') nextOnboardingStep();
-      else if (e.key === 'ArrowLeft') prevOnboardingStep();
-    }
-
-    function renderOnboardingStep() {
-      const step = ONBOARDING_STEPS[onboardingStepIndex];
-      if (!step) return;
-
-      if (step.tab && state.activeTab !== step.tab) {
-        switchTab(step.tab, false);
-      }
-
-      const badgeEl = document.getElementById('onboardingStepBadge');
-      const barEl = document.getElementById('onboardingProgressBar');
-      const contentEl = document.getElementById('onboardingStepContent');
-      const dotsEl = document.getElementById('onboardingDots');
-      const prevBtn = document.getElementById('onboardingPrevBtn');
-      const nextBtn = document.getElementById('onboardingNextBtn');
-
-      if (badgeEl) badgeEl.textContent = `Step ${onboardingStepIndex + 1} of ${ONBOARDING_STEPS.length} • ${step.targetLabel}`;
-      if (barEl) barEl.style.width = `${((onboardingStepIndex + 1) / ONBOARDING_STEPS.length) * 100}%`;
-
-      if (contentEl) {
-        const firstName = state.userName ? state.userName.split(' ')[0] : '';
-        const welcomePrefix = onboardingStepIndex === 0 && firstName
-          ? `<p class="text-[11px] font-semibold text-emerald-700">Welcome, ${escapeHtml(firstName)}! Here's a quick button-by-button preview:</p>`
-          : '';
-        contentEl.innerHTML = `
-          ${welcomePrefix}
-          <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${step.title}</h3>
-          <p class="text-xs text-slate-600 leading-relaxed">${step.description}</p>
-          <div class="rounded-xl bg-blue-50/70 border border-blue-200/80 px-3 py-2.5 text-[11px] text-slate-700 leading-relaxed">
-            <span class="font-bold text-blue-700">How it works:</span> ${step.howItWorks}
-          </div>
-        `;
-      }
-
-      if (dotsEl) {
-        dotsEl.innerHTML = ONBOARDING_STEPS.map((_, i) => `
-          <button type="button" onclick="openOnboardingGuide(${i})" aria-label="Go to step ${i + 1}" class="h-1.5 rounded-full transition-all ${i === onboardingStepIndex ? 'w-5 bg-blue-600' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}"></button>
-        `).join('');
-      }
-
-      if (prevBtn) {
-        prevBtn.classList.toggle('invisible', onboardingStepIndex === 0);
-      }
-
-      if (nextBtn) {
-        const isLast = onboardingStepIndex === ONBOARDING_STEPS.length - 1;
-        nextBtn.textContent = isLast ? 'Finish Tour ✓' : 'Next Button →';
-      }
-
-      const targetEl = getOnboardingTargetEl(step);
-      if (targetEl) {
-        const rect = targetEl.getBoundingClientRect();
-        const isOutsideView = rect.top < 72 || rect.bottom > window.innerHeight - 80;
-        if (isOutsideView) {
-          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(positionOnboardingElements, 320);
-        }
-      }
-      requestAnimationFrame(positionOnboardingElements);
-    }
-
-    function positionOnboardingElements() {
-      if (!isOnboardingActive) return;
-      const step = ONBOARDING_STEPS[onboardingStepIndex];
-      const ring = document.getElementById('tourSpotlightRing');
-      const popover = document.getElementById('tourPopover');
-      const arrow = document.getElementById('tourArrow');
-      if (!step || !ring || !popover || !arrow) return;
-
-      const targetEl = getOnboardingTargetEl(step);
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const popRect = popover.getBoundingClientRect();
-      const popW = popRect.width || Math.min(350, vw - 24);
-      const popH = popRect.height || 240;
-
-      if (!targetEl) {
-        ring.style.top = '-9999px';
-        ring.style.left = '-9999px';
-        ring.style.width = '0px';
-        ring.style.height = '0px';
-        popover.style.top = `${Math.max(16, (vh - popH) / 2)}px`;
-        popover.style.left = `${Math.max(12, (vw - popW) / 2)}px`;
-        arrow.classList.add('hidden');
-        return;
-      }
-
-      const rect = targetEl.getBoundingClientRect();
-      const pad = 6;
-      ring.style.top = `${Math.max(2, rect.top - pad)}px`;
-      ring.style.left = `${Math.max(2, rect.left - pad)}px`;
-      ring.style.width = `${rect.width + pad * 2}px`;
-      ring.style.height = `${rect.height + pad * 2}px`;
-
-      const gap = 14;
-      const spaceBelow = vh - (rect.bottom + pad);
-      const placeBelow = spaceBelow >= popH + gap || rect.top < popH + gap;
-
-      let popTop = placeBelow
-        ? rect.bottom + pad + gap
-        : rect.top - pad - gap - popH;
-      popTop = Math.max(12, Math.min(popTop, vh - popH - 12));
-
-      const targetCenterX = rect.left + rect.width / 2;
-      let popLeft = targetCenterX - popW / 2;
-      popLeft = Math.max(12, Math.min(popLeft, vw - popW - 12));
-
-      popover.style.top = `${popTop}px`;
-      popover.style.left = `${popLeft}px`;
-
-      arrow.classList.remove('hidden');
-      const arrowLeft = Math.max(18, Math.min(targetCenterX - popLeft - 6, popW - 30));
-      arrow.style.left = `${arrowLeft}px`;
-
-      if (placeBelow) {
-        arrow.style.top = '-7px';
-        arrow.style.bottom = '';
-        arrow.className = 'tour-arrow bg-white border-l border-t border-blue-200/90';
-      } else {
-        arrow.style.top = '';
-        arrow.style.bottom = '-7px';
-        arrow.className = 'tour-arrow bg-white border-r border-b border-blue-200/90';
-      }
-    }
-
-    function prevOnboardingStep() {
-      if (onboardingStepIndex > 0) {
-        onboardingStepIndex -= 1;
-        renderOnboardingStep();
-      }
-    }
-
-    function nextOnboardingStep() {
-      if (onboardingStepIndex < ONBOARDING_STEPS.length - 1) {
-        onboardingStepIndex += 1;
-        renderOnboardingStep();
-      } else {
-        closeOnboardingGuide(true);
-      }
-    }
-
-    function closeOnboardingGuide(completed) {
-      isOnboardingActive = false;
-      document.getElementById('onboardingTourRoot')?.classList.add('hidden');
-      window.removeEventListener('resize', positionOnboardingElements);
-      window.removeEventListener('scroll', positionOnboardingElements, true);
-      window.removeEventListener('keydown', handleOnboardingKeydown);
-      switchTab('rides');
-      if (firebaseDb && state.isLoggedIn && state.userUid) {
-        firebaseDb.collection('users').doc(state.userUid).set({ onboardingSeen: true }, { merge: true }).catch(() => {});
-      }
-      if (completed) {
-        showToast('You are all set! Happy riding with VITC CabPool.');
-        triggerConfetti();
-      }
-    }
-
-    function fallbackCopy(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg || 'Copied to clipboard.');
-      } catch (e) {
-        showToast('Could not copy automatically.');
-      }
-      ta.remove();
-    }
-
-    function formatDateShort(dateStr) {
-      if (!dateStr) return 'TBD';
-      const parts = dateStr.split('-').map(Number);
-      if (parts.length !== 3) return dateStr;
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', weekday: 'short' });
-    }
-
-    function formatTime12(timeStr) {
-      if (!timeStr) return 'TBD';
-      const [hStr, mStr] = timeStr.split(':');
-      let h = Number(hStr);
-      const m = mStr || '00';
-      if (isNaN(h)) return timeStr;
-      const ampm = h >= 12 ? 'PM' : 'AM';
-      h = h % 12 || 12;
-      return `${h}:${m} ${ampm}`;
-    }
-
-    function getTodayDateString() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function validateIndianPhone(raw) {
-      const cleaned = String(raw || '').replace(/\D/g, '');
-      if (!cleaned) return { ok: true, phone: '' };
-      if (!/^[6-9]\d{9}$/.test(cleaned)) {
-        return { ok: false, error: 'Enter a valid 10-digit Indian mobile number starting with 6–9 (or leave blank).' };
-      }
-      if (/^(\d)\1{9}$/.test(cleaned) || cleaned === '9876543210' || cleaned === '6789012345') {
-        return { ok: false, error: 'Please enter a valid WhatsApp number (or leave it blank).' };
-      }
-      return { ok: true, phone: cleaned };
-    }
-
-    function validateCustomUsername(raw) {
-      const cleaned = String(raw || '').trim().replace(/^@+/, '');
-      if (cleaned.length < 3 || cleaned.length > 18) {
-        return { ok: false, error: 'Username must be between 3 and 18 characters.' };
-      }
-      if (!/^[a-zA-Z0-9][a-zA-Z0-9._]*$/.test(cleaned)) {
-        return { ok: false, error: 'Username can only use letters, numbers, underscores (_) or dots (.) — no spaces or emojis.' };
-      }
-      if (cleaned.includes('..') || cleaned.endsWith('.')) {
-        return { ok: false, error: 'Username cannot have consecutive dots or end with a dot.' };
-      }
-      return { ok: true, username: cleaned };
-    }
-
-    function normalizeCarrier(str) {
-      return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    }
-
-    function sanitizeIndianPhone(raw) {
-      const digits = String(raw || '').replace(/\D/g, '');
-      if (digits.length === 10 && /^[6-9]/.test(digits)) return digits;
-      if (digits.length === 12 && digits.startsWith('91') && /^[6-9]/.test(digits.slice(2))) return digits.slice(2);
-      return '';
-    }
-
-    function buildStudentEmailUrl(email, subject, body) {
-      const to = String(email || '').trim();
-      if (!to) return '';
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-      if (isMobile) {
-        return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
-      }
-      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
-    }
-
-    function getScheduledTimestampMs(dateStr, timeStr) {
-      if (!dateStr) return null;
-      const dParts = dateStr.split('-').map(Number);
-      if (dParts.length !== 3 || dParts.some(isNaN)) return null;
-      const tParts = (timeStr || '23:59').split(':').map(Number);
-      const hh = isNaN(tParts[0]) ? 23 : tParts[0];
-      const mm = isNaN(tParts[1]) ? 59 : tParts[1];
-      return new Date(dParts[0], dParts[1] - 1, dParts[2], hh, mm, 0, 0).getTime();
-    }
-
-    function getRideTimeStatus(ride) {
-      const cutoffHours = Number(ride.claimCutoffHours) || 2;
-      const rideMs = getScheduledTimestampMs(ride.date, ride.time);
-      if (!rideMs) {
-        return { isExpired: false, isLateWindow: false, msLeft: Infinity, minsLeft: Infinity, cutoffHours };
-      }
-      const msLeft = rideMs - Date.now();
-      const minsLeft = Math.ceil(msLeft / 60000);
-      return {
-        isExpired: msLeft <= 0,
-        isLateWindow: msLeft > 0 && minsLeft <= cutoffHours * 60,
-        msLeft,
-        minsLeft,
-        cutoffHours
-      };
-    }
-
-    function cleanupExpiredTrips() {
-      if (!firebaseDb || !state.isLoggedIn) return;
-      const now = Date.now();
-
-      rides.forEach(r => {
-        const rideMs = getScheduledTimestampMs(r.date, r.time);
-        if (rideMs && rideMs <= now) {
-          const canDelete = isAdminUser() || r.hostUid === state.userUid;
-          const key = `rides_${r.id}`;
-          if (canDelete && !deletingExpiredIds.has(key)) {
-            deletingExpiredIds.add(key);
-            firebaseDb.collection('rides').doc(r.id).delete().catch(() => {
-              deletingExpiredIds.delete(key);
-            });
-          }
-        }
-      });
-
-      buddies.forEach(b => {
-        const tripMs = getScheduledTimestampMs(b.date, b.time);
-        if (tripMs && tripMs <= now) {
-          const canDelete = isAdminUser() || b.studentUid === state.userUid;
-          const key = `buddies_${b.id}`;
-          if (canDelete && !deletingExpiredIds.has(key)) {
-            deletingExpiredIds.add(key);
-            firebaseDb.collection('buddies').doc(b.id).delete().catch(() => {
-              deletingExpiredIds.delete(key);
-            });
-          }
-        }
-      });
-    }
-
-    function buildLateJoinMailto(ride) {
-      const routeText = ride.direction === 'leaving'
-        ? `VITC (${ride.pickup}) → ${ride.hub}`
-        : `${ride.hub} → VITC (${ride.pickup})`;
-      const subject = `VITC CabPool Late-Join Request: ${routeText} (${formatTime12(ride.time)})`;
-      const body =
-        `Hi ${ride.hostName},\n\n` +
-        `I would like to join your cab ride (${routeText} on ${formatDateShort(ride.date)} at ${formatTime12(ride.time)}) even though the ${Number(ride.claimCutoffHours) || 2}-hour direct claim window has closed.\n\n` +
-        `My VITC Details:\n` +
-        `- Name: ${state.userName}\n` +
-        `- Username: @${state.userReg}\n` +
-        `- Block: ${state.userBlock}\n` +
-        `- Email: ${state.userEmail}\n` +
-        (state.userPhone ? `- WhatsApp: ${state.userPhone}\n` : '') +
-        `\nPlease open VITC CabPool and click Approve on my request if you still have a seat available:\n${window.location.href}`;
-      const hostContact = (rideContactsCache[ride.id] || {})[ride.hostUid] || {};
-      const email = hostContact.email || ride.hostEmail || '';
-      const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      return { email, subject, body, routeText, mailtoUrl };
+      if (typeof fn === 'function') await fn();
     }
 
     function openLateJoinEmailModal(ride) {
-      const data = buildLateJoinMailto(ride);
-      activeLateJoinEmailData = data;
-      const summaryEl = document.getElementById('lateJoinSummaryText');
-      if (summaryEl) {
-        summaryEl.textContent =
-          `Host: ${ride.hostName} (${data.email || 'VITC Host'}) • ${data.routeText} at ${formatTime12(ride.time)}`;
-      }
+      const route = ride.direction === 'leaving'
+        ? `VITC (${ride.pickup}) → ${ride.hub}`
+        : `${ride.hub} → VITC (${ride.pickup})`;
+      const subject = `VITC CabPool Late Join Request: ${route} (${formatDateShort(ride.date)})`;
+      const body = `Hi ${ride.hostName},\n\nI just sent a late-join seat request on VITC CabPool for ${route} on ${formatDateShort(ride.date)} at ${formatTime12(ride.time)}.\n\n- ${state.userName} (@${state.userReg}, ${state.userBlock})`;
+      pendingLateJoinEmailText = `${subject}\n\n${body}`;
+      const sumEl = document.getElementById('lateJoinSummaryText');
       const mailBtn = document.getElementById('lateJoinMailtoBtn');
-      if (mailBtn) {
-        mailBtn.href = data.mailtoUrl;
-      }
+      if (sumEl) sumEl.textContent = `Route: ${route} • Host: ${ride.hostName}`;
+      if (mailBtn) mailBtn.href = buildStudentEmailUrl(ride.hostEmail || '', subject, body) || '#';
       document.getElementById('lateJoinEmailModal')?.classList.remove('hidden');
     }
 
@@ -2503,169 +2196,232 @@
     }
 
     function copyLateJoinEmailDetails() {
-      if (!activeLateJoinEmailData) return;
-      const text = `To: ${activeLateJoinEmailData.email}\nSubject: ${activeLateJoinEmailData.subject}\n\n${activeLateJoinEmailData.body}`;
-      copyTextToClipboard(text, 'Host email & request message copied.');
+      copyTextToClipboard(pendingLateJoinEmailText, 'Message copied to clipboard!');
     }
 
-    // -------------------- THEME TOGGLE (PERSISTED VIA LOCALSTORAGE) --------------------
-    const THEME_STORAGE_KEY = 'vitc_cabpool_theme';
+    const ONBOARDING_STEPS = [
+      {
+        selector: '#desk-nav-rides',
+        mobileSelector: '#mob-nav-rides',
+        title: 'CabPool Rides',
+        body: 'Browse verified VIT Chennai cab shares to Airport (MAA), MGR Central, Kilambakkam, and more—with automatic per-seat fare splitting and private Cab Group Chat.'
+      },
+      {
+        selector: '#desk-nav-buddy',
+        mobileSelector: '#mob-nav-buddy',
+        title: 'Train & Flight Roster',
+        body: 'Post your Train or Flight number to match with VITC students on the same carrier. Use 1-tap Contact Approval and the CabPool Auto-Bridge to coordinate cabs.'
+      },
+      {
+        selector: '#desk-nav-partner',
+        mobileSelector: '#mob-nav-partner',
+        title: 'Campus Crew',
+        body: 'Share your free hours for study sessions, badminton, coffee, or mall trips with verified students and private in-app meetup chat.'
+      },
+      {
+        selector: '#myActivityBtn',
+        mobileSelector: '#myActivityBtn',
+        title: 'My Activity Hub',
+        body: 'Track all incoming seat/contact/meetup approvals, your boarded cabs, sent requests, and active chats in one unified place.'
+      },
+      {
+        selector: '#desktopPostBtn',
+        mobileSelector: '#fabPostBtn',
+        title: 'Post in Seconds',
+        body: 'Use this button anytime to publish a CabPool ride, Train/Flight trip, or Campus Crew hours.'
+      }
+    ];
 
-    function renderThemeIcon(isDark) {
-      const icon = document.getElementById('themeIcon');
-      if (!icon) return;
-      if (isDark) {
-        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />';
-      } else {
-        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />';
+    function openOnboardingGuide() {
+      onboardingStepIndex = 0;
+      document.getElementById('onboardingTourRoot')?.classList.remove('hidden');
+      renderOnboardingStep();
+    }
+
+    function closeOnboardingGuide(completed) {
+      document.getElementById('onboardingTourRoot')?.classList.add('hidden');
+      if (completed) {
+        try { localStorage.setItem('vitc_cabpool_tour_done', '1'); } catch (e) {}
       }
     }
 
-    function applySavedTheme() {
-      let saved = '';
-      try {
-        saved = localStorage.getItem(THEME_STORAGE_KEY) || '';
-      } catch (e) {}
-      const isDark = saved === 'dark';
-      document.documentElement.classList.toggle('dark', isDark);
-      renderThemeIcon(isDark);
+    function renderOnboardingStep() {
+      const step = ONBOARDING_STEPS[onboardingStepIndex];
+      if (!step) return closeOnboardingGuide(true);
+      const total = ONBOARDING_STEPS.length;
+      const isMob = window.innerWidth < 768;
+      let targetEl = document.querySelector(isMob ? step.mobileSelector : step.selector);
+      if (!targetEl || targetEl.offsetParent === null) {
+        targetEl = document.querySelector(step.selector) || document.querySelector('header');
+      }
+
+      const ring = document.getElementById('tourSpotlightRing');
+      const pop = document.getElementById('tourPopover');
+      const arrow = document.getElementById('tourArrow');
+      const badge = document.getElementById('onboardingStepBadge');
+      const bar = document.getElementById('onboardingProgressBar');
+      const content = document.getElementById('onboardingStepContent');
+      const prevBtn = document.getElementById('onboardingPrevBtn');
+      const nextBtn = document.getElementById('onboardingNextBtn');
+      const dots = document.getElementById('onboardingDots');
+
+      if (badge) badge.textContent = `Step ${onboardingStepIndex + 1} of ${total}`;
+      if (bar) bar.style.width = `${Math.round(((onboardingStepIndex + 1) / total) * 100)}%`;
+      if (content) {
+        content.innerHTML = `<h4 class="text-sm font-bold text-slate-900">${escapeHtml(step.title)}</h4><p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(step.body)}</p>`;
+      }
+      if (prevBtn) prevBtn.classList.toggle('invisible', onboardingStepIndex === 0);
+      if (nextBtn) nextBtn.textContent = onboardingStepIndex === total - 1 ? 'Done ✓' : 'Next →';
+      if (dots) {
+        dots.innerHTML = ONBOARDING_STEPS.map((_, i) =>
+          `<span class="w-1.5 h-1.5 rounded-full ${i === onboardingStepIndex ? 'bg-blue-600' : 'bg-slate-200'}"></span>`
+        ).join('');
+      }
+
+      if (targetEl && ring && pop) {
+        const rect = targetEl.getBoundingClientRect();
+        const pad = 6;
+        ring.style.top = `${Math.max(4, rect.top - pad)}px`;
+        ring.style.left = `${Math.max(4, rect.left - pad)}px`;
+        ring.style.width = `${rect.width + pad * 2}px`;
+        ring.style.height = `${rect.height + pad * 2}px`;
+
+        const popW = Math.min(350, window.innerWidth - 24);
+        const placeAbove = rect.bottom + 210 > window.innerHeight;
+        const topPos = placeAbove ? Math.max(12, rect.top - 196) : Math.min(window.innerHeight - 196, rect.bottom + 14);
+        const leftPos = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left + rect.width / 2 - popW / 2));
+        pop.style.top = `${topPos}px`;
+        pop.style.left = `${leftPos}px`;
+        if (arrow) {
+          arrow.style.display = 'none';
+        }
+      }
     }
 
-    function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-      } catch (e) {}
-      renderThemeIcon(isDark);
+    function nextOnboardingStep() {
+      if (onboardingStepIndex >= ONBOARDING_STEPS.length - 1) return closeOnboardingGuide(true);
+      onboardingStepIndex++;
+      renderOnboardingStep();
     }
 
-    // -------------------- NAVIGATION & HERO --------------------
-    const VALID_TABS = ['rides', 'buddy', 'partner', 'transit', 'upi'];
-    const ACTIVE_TAB_STORAGE_KEY = 'vitc_cabpool_active_tab';
-
-    function getInitialTab() {
-      try {
-        const hashTab = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
-        if (VALID_TABS.includes(hashTab)) return hashTab;
-      } catch (e) {}
-      try {
-        const savedTab = (sessionStorage.getItem(ACTIVE_TAB_STORAGE_KEY) || localStorage.getItem(ACTIVE_TAB_STORAGE_KEY) || '').trim().toLowerCase();
-        if (VALID_TABS.includes(savedTab)) return savedTab;
-      } catch (e) {}
-      return 'rides';
+    function prevOnboardingStep() {
+      if (onboardingStepIndex <= 0) return;
+      onboardingStepIndex--;
+      renderOnboardingStep();
     }
 
-    function switchTab(tab, persist = true) {
-      const safeTab = VALID_TABS.includes(tab) ? tab : 'rides';
-      state.activeTab = safeTab;
+    // -------------------- FIREBASE INIT & LIVE LISTENERS --------------------
+    function initFirebase() {
+      try {
+        if (typeof firebase === 'undefined') {
+          firebaseInitError = 'Firebase SDK failed to load. Check your internet connection.';
+          return;
+        }
+        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === '__FIREBASE_API_KEY__') {
+          firebaseInitError = 'Firebase API key is not configured yet.';
+        }
+        firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+        firebaseAuth = firebase.auth();
+        firebaseDb = firebase.firestore();
 
-      if (persist) {
-        try {
-          sessionStorage.setItem(ACTIVE_TAB_STORAGE_KEY, safeTab);
-          localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, safeTab);
-        } catch (e) {}
-        try {
-          const targetHash = `#${safeTab}`;
-          if (window.location.hash !== targetHash) {
-            window.history.replaceState(null, '', targetHash);
+        // Listen to public campus announcement banner
+        if (announcementUnsub) announcementUnsub();
+        announcementUnsub = firebaseDb.collection('settings').doc('announcement').onSnapshot(
+          snap => {
+            const text = snap.exists ? (snap.data()?.text || '').trim() : '';
+            const bar = document.getElementById('campusAnnouncementBar');
+            const txtEl = document.getElementById('campusAnnouncementText');
+            const adminInp = document.getElementById('adminBroadcastInput');
+            if (adminInp && !adminInp.value) adminInp.value = text;
+            if (bar && txtEl) {
+              if (text) {
+                txtEl.textContent = text;
+                bar.classList.remove('hidden');
+              } else {
+                bar.classList.add('hidden');
+              }
+            }
+          },
+          () => {}
+        );
+
+        firebaseAuth.onAuthStateChanged(async user => {
+          if (!user) {
+            resetLoggedOutState();
+            return;
           }
-        } catch (e) {}
+
+          const email = (user.email || '').toLowerCase();
+          if (!email.endsWith('@vitstudent.ac.in')) {
+            await firebaseAuth.signOut().catch(() => {});
+            resetLoggedOutState();
+            showToast('Only official @vitstudent.ac.in Google accounts are allowed.');
+            return;
+          }
+
+          try {
+            const profSnap = await firebaseDb.collection('users').doc(user.uid).get();
+            if (!profSnap.exists) {
+              // First-time VIT student — show profile completion step
+              state.isLoggedIn = false;
+              state.userUid = user.uid;
+              state.userName = user.displayName || email.split('@')[0];
+              state.userEmail = email;
+              updateAuthUI();
+              showProfileSetupStep(user, null);
+              document.getElementById('authModal')?.classList.remove('hidden');
+              return;
+            }
+
+            const prof = profSnap.data() || {};
+            if (prof.banned === true && !ADMIN_EMAILS.includes(email)) {
+              await firebaseAuth.signOut().catch(() => {});
+              resetLoggedOutState();
+              showToast('Your account has been suspended by VITC CabPool Admin.');
+              return;
+            }
+
+            state.isLoggedIn = true;
+            state.userUid = user.uid;
+            state.userName = prof.name || user.displayName || email.split('@')[0];
+            state.userEmail = email;
+            state.userReg = prof.reg || '';
+            state.userGender = prof.gender || '';
+            state.userBlock = prof.block || '';
+            state.userPhone = prof.phone || '';
+            state.isBanned = Boolean(prof.banned);
+
+            updateAuthUI();
+            attachLiveListeners();
+            syncAdminReportsListener();
+          } catch (err) {
+            console.error('Profile load error:', err);
+            showToast('Could not load your VITC profile. Please refresh.');
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        firebaseInitError = err.message || 'Firebase initialization failed.';
       }
-
-      VALID_TABS.forEach(t => {
-        const view = document.getElementById(`view-${t}`);
-        if (view) view.classList.toggle('hidden', t !== safeTab);
-
-        const deskBtn = document.getElementById(`desk-nav-${t}`);
-        if (deskBtn) {
-          deskBtn.className = t === safeTab
-            ? 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm'
-            : 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900';
-        }
-
-        const mobBtn = document.getElementById(`mob-nav-${t}`);
-        if (mobBtn) {
-          mobBtn.className = t === safeTab
-            ? 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-blue-600 font-semibold transition-colors'
-            : 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium transition-colors';
-        }
-      });
-
-      const labelMap = {
-        rides: 'Post a Ride',
-        buddy: 'Post Trip',
-        partner: 'Post Hours',
-        transit: 'Emergency SOS',
-        upi: 'Post a Ride'
-      };
-      const label = labelMap[safeTab] || 'Post a Ride';
-      const deskLabel = document.getElementById('desktopPostBtnLabel');
-      const fabLabel = document.getElementById('fabPostBtnLabel');
-      if (deskLabel) deskLabel.textContent = label;
-      if (fabLabel) fabLabel.textContent = label;
     }
 
-    function handleContextPostClick() {
-      if (state.activeTab === 'buddy') return openBuddyModal();
-      if (state.activeTab === 'partner') return openPartnerModal();
-      if (state.activeTab === 'transit') return openGeneralSosModal();
-      return openPostModal();
-    }
+    function resetLoggedOutState() {
+      detachLiveListeners();
+      if (adminReportsUnsub) { adminReportsUnsub(); adminReportsUnsub = null; }
+      if (adminHelpUnsub) { adminHelpUnsub(); adminHelpUnsub = null; }
+      if (adminUsersUnsub) { adminUsersUnsub(); adminUsersUnsub = null; }
 
-    function quickJumpRoute(hubName) {
-      state.hub = hubName;
-      switchTab('rides');
-      renderFilterChips();
-      renderRides();
-      showToast(`Filtered rides to ${hubName}`);
-    }
+      state.isLoggedIn = false;
+      state.userUid = '';
+      state.userName = '';
+      state.userEmail = '';
+      state.userReg = '';
+      state.userGender = '';
+      state.userBlock = '';
+      state.userPhone = '';
+      state.isBanned = false;
+      state.adminStudentPreview = false;
 
-    function toggleMobileFilters(section) {
-      const box = document.getElementById(section === 'rides' ? 'ridesExtraFilters' : 'buddyExtraFilters');
-      const chev = document.getElementById(section === 'rides' ? 'mobileRidesFilterChevron' : 'mobileBuddyFilterChevron');
-      if (!box) return;
-      const nowHidden = box.classList.toggle('hidden');
-      if (chev) chev.textContent = nowHidden ? '▼' : '▲';
-    }
-
-    function updateHeroStats() {
-      const activeRides = rides.filter(r => !getRideTimeStatus(r).isExpired);
-      const activeBuddies = buddies.filter(b => {
-        const ms = getScheduledTimestampMs(b.date, b.time);
-        return !ms || ms > Date.now();
-      });
-      const rEl = document.getElementById('heroRideCount');
-      const bEl = document.getElementById('heroBuddyCount');
-      const pEl = document.getElementById('heroPartnerCount');
-      if (rEl) rEl.textContent = activeRides.length;
-      if (bEl) bEl.textContent = activeBuddies.length;
-      if (pEl) pEl.textContent = partners.length;
-    }
-
-    // -------------------- FIREBASE INIT & LIVE SYNC --------------------
-    const FIRST_VISIT_SIGNIN_KEY = 'vitc_cabpool_first_visit_signin';
-    let authInitialCheckDone = false;
-
-    function maybePromptFirstVisitSignIn() {
-      if (state.isLoggedIn) return;
-      try {
-        if (localStorage.getItem(FIRST_VISIT_SIGNIN_KEY) === '1') return;
-        localStorage.setItem(FIRST_VISIT_SIGNIN_KEY, '1');
-      } catch (e) {}
-      setTimeout(() => {
-        if (!state.isLoggedIn && !isOnboardingActive) {
-          openAuthModal();
-        }
-      }, 350);
-    }
-
-    function detachStudentDataListeners() {
-      if (ridesUnsub) { ridesUnsub(); ridesUnsub = null; }
-      if (buddiesPublicUnsub) { buddiesPublicUnsub(); buddiesPublicUnsub = null; }
-      if (buddiesMineUnsub) { buddiesMineUnsub(); buddiesMineUnsub = null; }
-      if (partnersUnsub) { partnersUnsub(); partnersUnsub = null; }
-      if (partnerChatUnsub) { partnerChatUnsub(); partnerChatUnsub = null; }
-      if (rideChatUnsub) { rideChatUnsub(); rideChatUnsub = null; }
       rides = [];
       buddies = [];
       buddiesPublicList = [];
@@ -2673,65 +2429,106 @@
       partners = [];
       rideContactsCache = {};
       buddyContactsCache = {};
-      activeRideChatContext = null;
-      activeRideChatMessages = [];
+
+      updateAuthUI();
+      renderAllViews();
     }
 
-    function mergeBuddiesLists() {
-      const byId = new Map();
-      const todayStr = getTodayDateString();
-      [...buddiesPublicList, ...buddiesMineList].forEach(b => {
-        if (!b.date || b.date >= todayStr) {
-          byId.set(b.id, b);
-        }
-      });
-      buddies = Array.from(byId.values());
-      cleanupExpiredTrips();
-      checkDeclinedNotices();
+    function detachLiveListeners() {
+      if (ridesUnsub) { ridesUnsub(); ridesUnsub = null; }
+      if (buddiesPublicUnsub) { buddiesPublicUnsub(); buddiesPublicUnsub = null; }
+      if (buddiesMineUnsub) { buddiesMineUnsub(); buddiesMineUnsub = null; }
+      if (partnersUnsub) { partnersUnsub(); partnersUnsub = null; }
+      if (partnerChatUnsub) { partnerChatUnsub(); partnerChatUnsub = null; }
+      if (rideChatUnsub) { rideChatUnsub(); rideChatUnsub = null; }
+    }
+
+    function attachLiveListeners() {
+      if (!firebaseDb || !state.isLoggedIn) return;
+      detachLiveListeners();
+
+      ridesUnsub = firebaseDb.collection('rides').limit(150).onSnapshot(
+        snap => {
+          rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderRides();
+          updateHeroStats();
+          updateMyActivityUI();
+          checkDeclinedNotices();
+          syncBoardedContactsForMyRides();
+          handlePendingRideDeepLink();
+          if (activeAdminTab === 'posts') renderAdminPosts();
+        },
+        err => handleSnapshotError(err, 'Rides')
+      );
+
+      if (isAdminUser()) {
+        buddiesPublicUnsub = firebaseDb.collection('buddies').limit(200).onSnapshot(
+          snap => {
+            buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            buddiesMineList = [];
+            mergeAndRenderBuddies();
+          },
+          err => handleSnapshotError(err, 'BuddiesAdmin')
+        );
+      } else {
+        buddiesPublicUnsub = firebaseDb.collection('buddies')
+          .where('visibility', '==', 'public')
+          .limit(150)
+          .onSnapshot(
+            snap => {
+              buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              mergeAndRenderBuddies();
+            },
+            err => handleSnapshotError(err, 'BuddiesPublic')
+          );
+
+        buddiesMineUnsub = firebaseDb.collection('buddies')
+          .where('studentUid', '==', state.userUid)
+          .limit(30)
+          .onSnapshot(
+            snap => {
+              buddiesMineList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              mergeAndRenderBuddies();
+            },
+            err => handleSnapshotError(err, 'BuddiesMine')
+          );
+      }
+
+      partnersUnsub = firebaseDb.collection('partners').limit(120).onSnapshot(
+        snap => {
+          partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderPartners();
+          updateHeroStats();
+          updateMyActivityUI();
+          checkDeclinedNotices();
+          if (activeAdminTab === 'posts') renderAdminPosts();
+        },
+        err => handleSnapshotError(err, 'Partners')
+      );
+    }
+
+    function mergeAndRenderBuddies() {
+      const map = new Map();
+      buddiesPublicList.forEach(b => map.set(b.id, b));
+      buddiesMineList.forEach(b => map.set(b.id, b));
+      buddies = Array.from(map.values());
       renderBuddies();
-      syncApprovedBuddyContacts();
       updateHeroStats();
       updateMyActivityUI();
+      checkDeclinedNotices();
+      syncApprovedBuddyContacts();
       if (activeAdminTab === 'posts') renderAdminPosts();
     }
 
-    // Load private contact info (/buddies/{id}/contact/info) ONLY for trips where user is explicitly approved
-    async function syncApprovedBuddyContacts() {
-      if (!firebaseDb || !state.isLoggedIn || !buddies.length) return;
-      const eligible = buddies.filter(b => {
-        const approved = Array.isArray(b.approvedContactUids) ? b.approvedContactUids : [];
-        return b.studentUid === state.userUid || approved.includes(state.userUid);
-      });
-
-      let changed = false;
-      for (const b of eligible) {
-        try {
-          const snap = await firebaseDb.collection('buddies').doc(b.id).collection('contact').doc('info').get();
-          if (snap.exists) {
-            const data = snap.data();
-            if (JSON.stringify(buddyContactsCache[b.id] || {}) !== JSON.stringify(data)) {
-              buddyContactsCache[b.id] = data;
-              changed = true;
-            }
-          }
-        } catch (err) {
-          // Silently skip if not approved on server
-        }
-      }
-      if (changed) {
-        renderBuddies();
-      }
-    }
-
-    // Load private contact subcollection (/rides/{id}/contacts) ONLY for rides where user is boarded
     async function syncBoardedContactsForMyRides() {
-      if (!firebaseDb || !state.isLoggedIn || !rides.length) return;
+      if (!firebaseDb || !state.isLoggedIn) return;
       const myRides = rides.filter(r => {
+        if (getRideTimeStatus(r).isExpired) return false;
         const ridersArr = Array.isArray(r.riders) ? r.riders : [];
-        const boardedUids = Array.isArray(r.boardedUids) ? r.boardedUids : [];
-        return r.hostUid === state.userUid ||
-          boardedUids.includes(state.userUid) ||
-          ridersArr.some(x => x.uid === state.userUid);
+        return r.hostUid === state.userUid
+          || (Array.isArray(r.boardedUids) && r.boardedUids.includes(state.userUid))
+          || ridersArr.some(x => x.uid === state.userUid)
+          || isAdminUser();
       });
 
       let changed = false;
@@ -2739,567 +2536,358 @@
         try {
           const snap = await firebaseDb.collection('rides').doc(r.id).collection('contacts').get();
           const map = {};
-          snap.forEach(doc => { map[doc.id] = doc.data(); });
+          snap.docs.forEach(d => { map[d.id] = d.data(); });
           if (JSON.stringify(rideContactsCache[r.id] || {}) !== JSON.stringify(map)) {
             rideContactsCache[r.id] = map;
             changed = true;
           }
         } catch (err) {
-          // Silently skip if not yet boarded on server
+          // Ignore permission errors on rides not yet synced
         }
       }
-      if (changed) {
-        renderRides();
-      }
+      if (changed) renderRides();
     }
 
-    // Attach bounded upcoming-only real-time listeners AFTER student verification
-    function attachStudentDataListeners() {
-      detachStudentDataListeners();
+    async function syncApprovedBuddyContacts() {
       if (!firebaseDb || !state.isLoggedIn) return;
+      const eligible = buddies.filter(b => {
+        const approved = Array.isArray(b.approvedContactUids) ? b.approvedContactUids : [];
+        return approved.includes(state.userUid) || b.studentUid === state.userUid || isAdminUser();
+      });
 
-      const todayStr = getTodayDateString();
-
-      // Rides: upcoming only (date >= today) + limit 100
-      ridesUnsub = firebaseDb
-        .collection('rides')
-        .where('date', '>=', todayStr)
-        .limit(100)
-        .onSnapshot(
-          snap => {
-            rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            cleanupExpiredTrips();
-            checkDeclinedNotices();
-            renderRides();
-            updateHeroStats();
-            updateMyActivityUI();
-            syncBoardedContactsForMyRides();
-            handlePendingRideDeepLink();
-            if (activeAdminTab === 'posts') renderAdminPosts();
-          },
-          err => handleSnapshotError(err, 'Rides')
-        );
-
-      // Buddies: admins can read all upcoming; students read public upcoming + their own trips
-      if (isAdminUser()) {
-        buddiesPublicUnsub = firebaseDb
-          .collection('buddies')
-          .where('date', '>=', todayStr)
-          .limit(100)
-          .onSnapshot(
-            snap => {
-              buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-              buddiesMineList = [];
-              mergeBuddiesLists();
-            },
-            err => handleSnapshotError(err, 'Buddies')
-          );
-      } else {
-        buddiesPublicUnsub = firebaseDb
-          .collection('buddies')
-          .where('visibility', '==', 'public')
-          .limit(100)
-          .onSnapshot(
-            snap => {
-              buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-              mergeBuddiesLists();
-            },
-            err => handleSnapshotError(err, 'Buddies')
-          );
-
-        buddiesMineUnsub = firebaseDb
-          .collection('buddies')
-          .where('studentUid', '==', state.userUid)
-          .limit(20)
-          .onSnapshot(
-            snap => {
-              buddiesMineList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-              mergeBuddiesLists();
-            },
-            err => handleSnapshotError(err, 'My Buddies')
-          );
+      let changed = false;
+      for (const b of eligible) {
+        try {
+          const doc = await firebaseDb.collection('buddies').doc(b.id).collection('contact').doc('info').get();
+          if (doc.exists) {
+            const data = doc.data() || {};
+            if (JSON.stringify(buddyContactsCache[b.id] || {}) !== JSON.stringify(data)) {
+              buddyContactsCache[b.id] = data;
+              changed = true;
+            }
+          }
+        } catch (err) {
+          // Ignore permission errors
+        }
       }
-
-      // Partners: bounded to 100
-      partnersUnsub = firebaseDb
-        .collection('partners')
-        .limit(100)
-        .onSnapshot(
-          snap => {
-            partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            checkDeclinedNotices();
-            renderPartners();
-            updateHeroStats();
-            updateMyActivityUI();
-            if (activeAdminTab === 'posts') renderAdminPosts();
-          },
-          err => handleSnapshotError(err, 'Partners')
-        );
+      if (changed) renderBuddies();
     }
 
-    function initFirebase() {
-      try {
-        firebaseInitError = '';
-        if (typeof firebase === 'undefined') {
-          firebaseInitError = 'Firebase SDK could not load. Check your internet connection.';
-          console.error(firebaseInitError);
-          updateNetworkBanner(firebaseInitError);
-          maybePromptFirstVisitSignIn();
-          return;
-        }
-        const trimmedKey = String(FIREBASE_CONFIG.apiKey || '').trim();
-        FIREBASE_CONFIG.apiKey = trimmedKey;
-        if (!trimmedKey) {
-          firebaseInitError = 'GitHub Secret FIREBASE_API_KEY is empty. Add your AIza... key in Repo Settings → Secrets → Actions and re-run deploy.';
-          console.warn(firebaseInitError);
-          maybePromptFirstVisitSignIn();
-          return;
-        }
-        const placeholderToken = '__' + 'FIREBASE_API_KEY' + '__';
-        if (trimmedKey.includes(placeholderToken)) {
-          firebaseInitError = 'Preview mode: Firebase API key injects automatically on GitHub Pages deploy.';
-          console.info(firebaseInitError);
-          maybePromptFirstVisitSignIn();
-          return;
-        }
-
-        firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
-        firebaseAuth = firebase.auth();
-        firebaseDb = firebase.firestore();
-
-        firebaseAuth.onAuthStateChanged(async user => {
-          const isFirstAuthCheck = !authInitialCheckDone;
-          authInitialCheckDone = true;
-
-          if (!user) {
-            detachStudentDataListeners();
-            resetUserState();
-            updateAuthUI();
-            syncAdminReportsListener();
-            renderAllViews();
-            if (isFirstAuthCheck) {
-              maybePromptFirstVisitSignIn();
-            }
-            return;
-          }
-
-          try {
-            localStorage.setItem(FIRST_VISIT_SIGNIN_KEY, '1');
-          } catch (e) {}
-
-          const email = (user.email || '').toLowerCase();
-          if (!email.endsWith('@vitstudent.ac.in')) {
-            await firebaseAuth.signOut();
-            showToast('Only official @vitstudent.ac.in Google accounts are allowed.');
-            return;
-          }
-
-          try {
-            const snap = await firebaseDb.collection('users').doc(user.uid).get();
-            if (snap.exists && snap.data().gender && snap.data().block) {
-              const data = snap.data();
-              if (data.banned === true && !ADMIN_EMAILS.includes(email)) {
-                await firebaseAuth.signOut();
-                showToast('Your account has been suspended by VITC CabPool Admin.');
-                return;
-              }
-              state.isLoggedIn = true;
-              state.userUid = user.uid;
-              state.userEmail = email;
-              state.userName = user.displayName || data.name || 'VITC Student';
-              state.userReg = data.reg || data.username || '';
-              state.userGender = data.gender;
-              state.userBlock = data.block;
-              state.userPhone = data.phone || '';
-              state.genderLocked = true;
-              closeAuthModal();
-              attachStudentDataListeners();
-              if (justSignedIn) {
-                justSignedIn = false;
-                showToast(`Welcome back, ${state.userName.split(' ')[0]}!`);
-                triggerConfetti();
-                if (data.onboardingSeen === false) {
-                  setTimeout(() => openOnboardingGuide(0), 450);
-                }
-              }
-            } else {
-              detachStudentDataListeners();
-              state.isLoggedIn = false;
-              state.userUid = user.uid;
-              state.userEmail = email;
-              state.userName = user.displayName || 'VITC Student';
-              state.genderLocked = false;
-              openProfileSetupStep(user);
-            }
-          } catch (err) {
-            console.error('User profile fetch error:', err);
-          }
-
-          updateAuthUI();
-          syncAdminReportsListener();
-          cleanupExpiredTrips();
-          checkDeclinedNotices();
-          renderAllViews();
-        });
-
-        firebaseDb.collection('settings').doc('announcement').onSnapshot(
-          snap => {
-            const bar = document.getElementById('campusAnnouncementBar');
-            const textEl = document.getElementById('campusAnnouncementText');
-            const inputEl = document.getElementById('adminBroadcastInput');
-            if (snap.exists && snap.data().text) {
-              const msg = snap.data().text;
-              if (textEl) textEl.textContent = msg;
-              if (bar) bar.classList.remove('hidden');
-              if (inputEl && document.activeElement !== inputEl) inputEl.value = msg;
-            } else {
-              if (bar) bar.classList.add('hidden');
-              if (inputEl && document.activeElement !== inputEl) inputEl.value = '';
-            }
-          },
-          err => handleSnapshotError(err, 'Announcement')
-        );
-      } catch (err) {
-        console.error('Firebase init failed:', err);
-        firebaseInitError = `Firebase init failed: ${err.code || err.message || 'unknown error'}`;
-        updateNetworkBanner(firebaseInitError);
-      }
-    }
-
-    function resetUserState() {
-      state.isLoggedIn = false;
-      state.userUid = '';
-      state.userEmail = '';
-      state.userName = '';
-      state.userReg = '';
-      state.userGender = '';
-      state.userBlock = '';
-      state.userPhone = '';
-      state.genderLocked = false;
-      state.pendingAuthGender = '';
-    }
-
-    // -------------------- AUTH & PROFILE UI --------------------
-    function updateAuthUI() {
-      const btn = document.getElementById('authToggleBtn');
-      const banner = document.getElementById('authBanner');
-      const adminBtn = document.getElementById('adminReportsBtn');
-      const activityBtn = document.getElementById('myActivityBtn');
-
-      if (state.isLoggedIn) {
-        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border bg-emerald-50 text-emerald-700 border-emerald-200';
-        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span class="max-w-[96px] truncate">${escapeHtml(state.userName.split(' ')[0])}</span>`;
-        const adminPreviewToggle = isAdminUser()
-          ? `<button onclick="toggleAdminStudentPreview()" class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors ${state.adminStudentPreview ? 'bg-blue-600 text-white border-blue-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">${state.adminStudentPreview ? 'Viewing as Student (Exit)' : 'Preview as Student'}</button>`
-          : '';
-        banner.innerHTML = `
-          <span class="text-slate-600 truncate">Signed in as <strong class="text-slate-900">${escapeHtml(state.userName)}</strong> <span class="text-slate-400">•</span> @${escapeHtml(state.userReg)} <span class="text-slate-400">•</span> ${escapeHtml(state.userBlock)}</span>
-          <div class="flex items-center gap-2.5 shrink-0 ml-2">
-            ${adminPreviewToggle}
-            <button onclick="openHelpModal()" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">Help</button>
-            <button onclick="openOnboardingGuide(0)" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">Guide</button>
-            <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline">Account</button>
-          </div>
-        `;
-      } else {
-        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border bg-white hover:bg-slate-50 text-slate-800 border-slate-300';
-        btn.textContent = 'Sign In (VIT)';
-        banner.innerHTML = `
-          <span class="text-slate-500 truncate">Guest preview — sign in with your <strong class="text-slate-700">@vitstudent.ac.in</strong> account to view live rides, post, or join.</span>
-          <div class="flex items-center gap-3 shrink-0 ml-2">
-            <button onclick="openHelpModal()" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">Help</button>
-            <button onclick="openOnboardingGuide(0)" class="text-slate-500 hover:text-blue-600 font-semibold transition-colors">How it works</button>
-            <button onclick="openAuthModal()" class="text-blue-600 font-semibold hover:underline">Sign in →</button>
-          </div>
-        `;
-      }
-
-      if (adminBtn) {
-        if (isAdminUser()) {
-          adminBtn.classList.remove('hidden');
-          adminBtn.classList.add('inline-flex');
-        } else {
-          adminBtn.classList.add('hidden');
-          adminBtn.classList.remove('inline-flex');
-        }
-      }
-
-      if (activityBtn) {
-        if (state.isLoggedIn) {
-          activityBtn.classList.remove('hidden');
-          activityBtn.classList.add('inline-flex');
-        } else {
-          activityBtn.classList.add('hidden');
-          activityBtn.classList.remove('inline-flex');
-        }
-      }
+    function cleanupExpiredTrips() {
+      if (!state.isLoggedIn) return;
+      renderRides();
+      renderBuddies();
+      updateHeroStats();
       updateMyActivityUI();
     }
 
+    // -------------------- AUTH & PROFILE UI --------------------
     function openAuthModal() {
-      document.getElementById('authModal').classList.remove('hidden');
-      const gStep = document.getElementById('authGoogleStep');
-      const pStep = document.getElementById('authProfileStep');
-      const sStep = document.getElementById('authSummaryStep');
+      const modal = document.getElementById('authModal');
+      if (!modal) return;
+      const googleStep = document.getElementById('authGoogleStep');
+      const profStep = document.getElementById('authProfileStep');
+      const sumStep = document.getElementById('authSummaryStep');
+
+      googleStep?.classList.add('hidden');
+      profStep?.classList.add('hidden');
+      sumStep?.classList.add('hidden');
 
       if (state.isLoggedIn) {
-        gStep.classList.add('hidden');
-        pStep.classList.add('hidden');
-        sStep.classList.remove('hidden');
         document.getElementById('sumName').textContent = state.userName;
         document.getElementById('sumEmail').textContent = state.userEmail;
-        document.getElementById('sumReg').textContent = state.userReg ? `@${state.userReg}` : '';
+        document.getElementById('sumReg').textContent = `@${state.userReg}`;
         document.getElementById('sumGender').textContent = state.userGender === 'female' ? 'Female' : 'Male';
         document.getElementById('sumBlock').textContent = state.userBlock;
+        sumStep?.classList.remove('hidden');
       } else if (firebaseAuth && firebaseAuth.currentUser) {
-        openProfileSetupStep(firebaseAuth.currentUser);
+        showProfileSetupStep(firebaseAuth.currentUser, null);
       } else {
-        gStep.classList.remove('hidden');
-        pStep.classList.add('hidden');
-        sStep.classList.add('hidden');
+        googleStep?.classList.remove('hidden');
       }
+      modal.classList.remove('hidden');
     }
 
     function closeAuthModal() {
-      document.getElementById('authModal').classList.add('hidden');
-    }
-
-    function openProfileSetupStep(user) {
-      document.getElementById('authModal').classList.remove('hidden');
-      document.getElementById('authGoogleStep').classList.add('hidden');
-      document.getElementById('authSummaryStep').classList.add('hidden');
-      document.getElementById('authProfileStep').classList.remove('hidden');
-      toggleWhatsappInfo(false);
-      toggleDataConsentDetails(false);
-
-      document.getElementById('authVerifiedEmail').textContent = user.email;
-      document.getElementById('profName').value = state.userName || user.displayName || 'VITC Student';
-      document.getElementById('profReg').value = state.userReg || '';
-      document.getElementById('profPhone').value = state.userPhone || '';
-      document.getElementById('profDeclare').checked = state.isLoggedIn;
-      const consentBox = document.getElementById('profConsent');
-      if (consentBox) consentBox.checked = state.isLoggedIn;
-
-      const lockNotice = document.getElementById('genderLockNotice');
-      const maleBtn = document.getElementById('profGenderMale');
-      const femaleBtn = document.getElementById('profGenderFemale');
-
-      if (state.genderLocked && state.userGender) {
-        lockNotice.classList.remove('hidden');
-        maleBtn.disabled = true;
-        femaleBtn.disabled = true;
-        selectAuthGender(state.userGender, true);
-      } else {
-        lockNotice.classList.add('hidden');
-        maleBtn.disabled = false;
-        femaleBtn.disabled = false;
-        if (state.userGender) selectAuthGender(state.userGender, true);
-      }
-    }
-
-    function enterEditProfileMode() {
-      if (!firebaseAuth || !firebaseAuth.currentUser) return;
-      openProfileSetupStep(firebaseAuth.currentUser);
-      if (state.userBlock) {
-        document.getElementById('profBlock').value = state.userBlock;
-      }
-    }
-
-    function toggleWhatsappInfo(forceState) {
-      const box = document.getElementById('whatsappPrivacyInfo');
-      if (!box) return;
-      if (typeof forceState === 'boolean') {
-        box.classList.toggle('hidden', !forceState);
-      } else {
-        box.classList.toggle('hidden');
-      }
-    }
-
-    function toggleDataConsentDetails(forceState) {
-      const box = document.getElementById('dataConsentDetails');
-      if (!box) return;
-      if (typeof forceState === 'boolean') {
-        box.classList.toggle('hidden', !forceState);
-      } else {
-        box.classList.toggle('hidden');
-      }
-    }
-
-    function selectAuthGender(gender, bypassLock = false) {
-      if (state.genderLocked && !bypassLock) return;
-      state.pendingAuthGender = gender;
-      const maleBtn = document.getElementById('profGenderMale');
-      const femaleBtn = document.getElementById('profGenderFemale');
-      const activeCls = 'py-2 rounded-lg border-2 border-blue-600 bg-blue-50 text-xs font-semibold text-blue-700 transition-colors';
-      const idleCls = 'py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 transition-colors';
-      maleBtn.className = gender === 'male' ? activeCls : idleCls;
-      femaleBtn.className = gender === 'female' ? activeCls : idleCls;
-
-      const blocks = gender === 'female' ? LH_BLOCKS : MH_BLOCKS;
-      const sel = document.getElementById('profBlock');
-      const prev = sel.value || state.userBlock;
-      sel.innerHTML = blocks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
-      if (blocks.includes(prev)) sel.value = prev;
+      document.getElementById('authModal')?.classList.add('hidden');
     }
 
     async function signInWithVitGoogle() {
       if (!firebaseAuth) {
-        closeAuthModal();
+        showToast(firebaseInitError || 'Firebase Auth is not initialized.');
         return;
       }
-      if (!checkActionCooldown('signIn', 'signing in again')) return;
-      inFlightActions.add('signIn');
-      const provider = new firebase.auth.GoogleAuthProvider();
-      provider.setCustomParameters({ hd: 'vitstudent.ac.in', prompt: 'select_account' });
+      const btn = document.getElementById('googleSignInBtn');
+      if (btn) btn.disabled = true;
       try {
-        justSignedIn = true;
-        await firebaseAuth.signInWithPopup(provider);
-        markActionCompleted('signIn');
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ hd: 'vitstudent.ac.in', prompt: 'select_account' });
+        const result = await firebaseAuth.signInWithPopup(provider);
+        const email = (result.user?.email || '').toLowerCase();
+        if (!email.endsWith('@vitstudent.ac.in')) {
+          await firebaseAuth.signOut();
+          showToast('Please sign in with your official @vitstudent.ac.in account.');
+          return;
+        }
+        closeAuthModal();
       } catch (err) {
-        justSignedIn = false;
-        console.error('Google Sign-In error:', err);
+        console.error('Google sign-in error:', err);
         if (err.code !== 'auth/popup-closed-by-user') {
-          showToast(`Sign-in failed (${err.code || 'error'}). Use your @vitstudent.ac.in account.`);
+          showToast(err.message || 'Sign-in failed. Please try again.');
         }
       } finally {
-        inFlightActions.delete('signIn');
+        if (btn) btn.disabled = false;
       }
+    }
+
+    function showProfileSetupStep(user, existingProfile) {
+      document.getElementById('authGoogleStep')?.classList.add('hidden');
+      document.getElementById('authSummaryStep')?.classList.add('hidden');
+      document.getElementById('authProfileStep')?.classList.remove('hidden');
+
+      const email = (user?.email || state.userEmail || '').toLowerCase();
+      document.getElementById('authVerifiedEmail').textContent = email;
+      document.getElementById('profName').value = existingProfile?.name || user?.displayName || state.userName || email.split('@')[0];
+      document.getElementById('profReg').value = existingProfile?.reg || state.userReg || '';
+      document.getElementById('profPhone').value = existingProfile?.phone || state.userPhone || '';
+
+      isGenderLocked = Boolean(existingProfile && existingProfile.gender);
+      document.getElementById('genderLockNotice')?.classList.toggle('hidden', !isGenderLocked);
+
+      const initialGender = existingProfile?.gender || state.userGender || 'male';
+      selectAuthGender(initialGender, true);
+      populateBlockOptions(initialGender, existingProfile?.block || state.userBlock || '');
+
+      const decl = document.getElementById('profDeclare');
+      const cons = document.getElementById('profConsent');
+      if (decl) decl.checked = Boolean(existingProfile);
+      if (cons) cons.checked = Boolean(existingProfile);
+    }
+
+    function selectAuthGender(g, forceInit = false) {
+      if (isGenderLocked && !forceInit) {
+        showToast('Gender is locked after first signup for campus safety.');
+        return;
+      }
+      authSelectedGender = g === 'female' ? 'female' : 'male';
+      const mBtn = document.getElementById('profGenderMale');
+      const fBtn = document.getElementById('profGenderFemale');
+      const activeCls = 'py-2 rounded-lg border-2 border-blue-600 bg-blue-50 text-xs font-semibold text-blue-700 transition-colors';
+      const idleCls = 'py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 transition-colors';
+      if (mBtn) mBtn.className = authSelectedGender === 'male' ? activeCls : idleCls;
+      if (fBtn) fBtn.className = authSelectedGender === 'female' ? activeCls : idleCls;
+      populateBlockOptions(authSelectedGender, document.getElementById('profBlock')?.value || '');
+    }
+
+    function populateBlockOptions(gender, currentVal) {
+      const sel = document.getElementById('profBlock');
+      if (!sel) return;
+      const list = gender === 'female' ? FEMALE_BLOCKS : MALE_BLOCKS;
+      sel.innerHTML = list.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      if (currentVal && list.includes(currentVal)) sel.value = currentVal;
+    }
+
+    function toggleWhatsappInfo() {
+      document.getElementById('whatsappPrivacyInfo')?.classList.toggle('hidden');
+    }
+
+    function toggleDataConsentDetails() {
+      document.getElementById('dataConsentDetails')?.classList.toggle('hidden');
     }
 
     async function saveUserProfile(e) {
       e.preventDefault();
-      if (!firebaseAuth || !firebaseAuth.currentUser) return;
-      const user = firebaseAuth.currentUser;
-      const declareEl = document.getElementById('profDeclare');
-      const consentEl = document.getElementById('profConsent');
-      if (!declareEl?.checked || !consentEl?.checked) {
-        showToast('Please check both confirmation and data permission boxes to continue.');
-        return;
+      const user = firebaseAuth?.currentUser;
+      if (!user) return showToast('Please sign in first.');
+
+      const regRaw = (document.getElementById('profReg')?.value || '').trim().replace(/^@+/, '');
+      if (regRaw.length < 3 || regRaw.length > 18) {
+        return showToast('Username must be 3–18 characters.');
       }
-      const gender = state.genderLocked ? state.userGender : state.pendingAuthGender;
-      if (!gender) {
-        showToast('Please select your gender first.');
-        return;
+      const phoneRaw = (document.getElementById('profPhone')?.value || '').trim();
+      const cleanPhone = phoneRaw ? sanitizeIndianPhone(phoneRaw) : '';
+      if (phoneRaw && !cleanPhone) {
+        return showToast('Enter a valid 10-digit Indian mobile number, or leave it blank.');
       }
-      const usernameCheck = validateCustomUsername(document.getElementById('profReg').value);
-      if (!usernameCheck.ok) {
-        showToast(usernameCheck.error);
-        return;
-      }
-      const reg = usernameCheck.username;
-      const phoneCheck = validateIndianPhone(document.getElementById('profPhone').value);
-      if (!phoneCheck.ok) {
-        showToast(phoneCheck.error);
-        return;
-      }
-      const block = document.getElementById('profBlock').value;
-      const isNewUser = !state.isLoggedIn;
+
+      const block = document.getElementById('profBlock')?.value || '';
+      const gender = authSelectedGender || 'male';
+      const name = (document.getElementById('profName')?.value || user.displayName || '').trim();
+      const email = (user.email || '').toLowerCase();
+
       const profileData = {
         uid: user.uid,
-        email: (user.email || '').toLowerCase(),
-        name: user.displayName || state.userName || 'VITC Student',
-        reg,
-        username: reg,
-        phone: phoneCheck.phone,
+        name,
+        email,
+        reg: regRaw,
         gender,
         block,
-        consentAccepted: true,
-        consentVersion: '2026-v1',
-        consentAcceptedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        phone: cleanPhone,
+        banned: false,
+        consentAcceptedAt: Date.now(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
-      if (isNewUser) {
-        profileData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-        profileData.banned = false;
-        profileData.onboardingSeen = false;
-      }
 
       try {
         await firebaseDb.collection('users').doc(user.uid).set(profileData, { merge: true });
         state.isLoggedIn = true;
         state.userUid = user.uid;
-        state.userEmail = profileData.email;
-        state.userName = profileData.name;
-        state.userReg = profileData.reg;
-        state.userPhone = profileData.phone;
-        state.userGender = profileData.gender;
-        state.userBlock = profileData.block;
-        state.genderLocked = true;
+        state.userName = name;
+        state.userEmail = email;
+        state.userReg = regRaw;
+        state.userGender = gender;
+        state.userBlock = block;
+        state.userPhone = cleanPhone;
 
         closeAuthModal();
         updateAuthUI();
-        attachStudentDataListeners();
+        attachLiveListeners();
         syncAdminReportsListener();
-        renderAllViews();
-        showToast('VITC profile verified.');
-        triggerConfetti();
-        if (isNewUser) {
-          setTimeout(() => openOnboardingGuide(0), 500);
-        }
+        showToast('Verified VIT Chennai profile saved!');
       } catch (err) {
-        console.error(err);
-        showToast('Could not save profile.');
+        console.error('Save profile error:', err);
+        showToast('Could not save profile. Please try again.');
       }
     }
 
+    function enterEditProfileMode() {
+      const user = firebaseAuth?.currentUser;
+      showProfileSetupStep(user, {
+        name: state.userName,
+        reg: state.userReg,
+        gender: state.userGender,
+        block: state.userBlock,
+        phone: state.userPhone
+      });
+    }
+
     async function signOutUser() {
-      if (!firebaseAuth) return;
       try {
-        detachStudentDataListeners();
-        await firebaseAuth.signOut();
+        await firebaseAuth?.signOut();
         closeAuthModal();
         showToast('Signed out.');
       } catch (err) {
         console.error(err);
-        showToast('Could not sign out.');
       }
     }
 
-    // -------------------- FILTER CHIPS & CABPOOL RIDES --------------------
+    function toggleAdminStudentPreview() {
+      if (!isAdminUser()) return;
+      state.adminStudentPreview = !state.adminStudentPreview;
+      updateAuthUI();
+      renderAllViews();
+      showToast(state.adminStudentPreview ? 'Previewing as a regular student.' : 'Switched back to Admin View.');
+    }
+
+    function updateAuthUI() {
+      const authBtn = document.getElementById('authToggleBtn');
+      const banner = document.getElementById('authBanner');
+      const adminBtn = document.getElementById('adminReportsBtn');
+      const actBtn = document.getElementById('myActivityBtn');
+
+      if (authBtn) {
+        if (state.isLoggedIn) {
+          const firstName = escapeHtml((state.userName || 'Student').split(' ')[0]);
+          authBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+          authBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${firstName}</span>`;
+        } else {
+          authBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border bg-slate-900 text-white border-slate-900 hover:bg-slate-800';
+          authBtn.textContent = 'Sign In';
+        }
+      }
+
+      if (adminBtn) {
+        adminBtn.classList.toggle('hidden', !isAdminUser());
+        adminBtn.classList.toggle('inline-flex', isAdminUser());
+      }
+      if (actBtn) {
+        actBtn.classList.toggle('hidden', !state.isLoggedIn);
+        actBtn.classList.toggle('inline-flex', state.isLoggedIn);
+      }
+
+      if (banner) {
+        if (state.isLoggedIn) {
+          banner.innerHTML = `
+            <div class="truncate text-slate-600">
+              Signed in as <strong class="text-slate-900">${escapeHtml(state.userName)}</strong> • @${escapeHtml(state.userReg)} • ${escapeHtml(state.userBlock)}
+            </div>
+            <div class="flex items-center gap-3 shrink-0 ml-2">
+              ${isAdminUser() ? `<button type="button" onclick="toggleAdminStudentPreview()" class="px-2 py-0.5 rounded-md border ${state.adminStudentPreview ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'} text-[10px] font-semibold">${state.adminStudentPreview ? 'Exit Student Preview' : 'Preview as Student'}</button>` : ''}
+              <button type="button" onclick="openHelpModal()" class="font-semibold text-slate-600 hover:text-blue-600">Help</button>
+              <button type="button" onclick="openOnboardingGuide()" class="font-semibold text-slate-600 hover:text-blue-600">Guide</button>
+              <button type="button" onclick="openAuthModal()" class="font-semibold text-blue-600 hover:underline">Account</button>
+            </div>
+          `;
+        } else {
+          banner.innerHTML = `
+            <div class="truncate text-slate-500">
+              Verified <strong class="text-slate-700">@vitstudent.ac.in</strong> accounts only • Sign in to view &amp; post rides
+            </div>
+            <div class="flex items-center gap-3 shrink-0 ml-2">
+              <button type="button" onclick="openOnboardingGuide()" class="font-semibold text-slate-600 hover:text-blue-600">Guide</button>
+              <button type="button" onclick="openAuthModal()" class="font-semibold text-blue-600 hover:underline">Sign In →</button>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // -------------------- CABPOOL FILTERS & POST RIDE --------------------
     function renderFilterChips() {
-      const chipActive = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white whitespace-nowrap transition-colors';
-      const chipIdle = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200/80 text-slate-700 whitespace-nowrap transition-colors';
+      const chipCls = active => active
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white whitespace-nowrap transition-colors'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200/80 text-slate-600 whitespace-nowrap transition-colors';
 
-      const genderBox = document.getElementById('genderChipsContainer');
-      if (genderBox) {
-        genderBox.innerHTML = GENDER_FILTERS.map(g =>
-          `<button onclick="setGenderFilter('${escapeJsArg(g)}')" class="${state.genderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
+      const gBox = document.getElementById('genderChipsContainer');
+      if (gBox) {
+        gBox.innerHTML = GENDER_FILTERS.map(g =>
+          `<button type="button" onclick="setGenderFilter('${escapeJsArg(g)}')" class="${chipCls(state.genderFilter === g)}">${escapeHtml(g)}</button>`
         ).join('');
       }
 
-      const hubBox = document.getElementById('hubChipsContainer');
-      if (hubBox) {
-        hubBox.innerHTML = HUBS.map(h =>
-          `<button onclick="setHub('${escapeJsArg(h)}')" class="${state.hub === h ? chipActive : chipIdle}">${escapeHtml(h)}</button>`
+      const hBox = document.getElementById('hubChipsContainer');
+      if (hBox) {
+        hBox.innerHTML = HUBS.map(h =>
+          `<button type="button" onclick="setHubFilter('${escapeJsArg(h)}')" class="${chipCls(state.hub === h)}">${escapeHtml(h)}</button>`
         ).join('');
       }
 
-      const occBox = document.getElementById('occasionChipsContainer');
-      if (occBox) {
-        occBox.innerHTML = OCCASIONS.map(o =>
-          `<button onclick="setOccasion('${escapeJsArg(o)}')" class="${state.occasion === o ? chipActive : chipIdle}">${escapeHtml(o)}</button>`
+      const oBox = document.getElementById('occasionChipsContainer');
+      if (oBox) {
+        oBox.innerHTML = OCCASIONS.map(o =>
+          `<button type="button" onclick="setOccasionFilter('${escapeJsArg(o)}')" class="${chipCls(state.occasion === o)}">${escapeHtml(o)}</button>`
         ).join('');
       }
 
-      const buddyGenderBox = document.getElementById('buddyGenderChipsContainer');
-      if (buddyGenderBox) {
-        buddyGenderBox.innerHTML = GENDER_FILTERS.map(g =>
-          `<button onclick="setBuddyGenderFilter('${escapeJsArg(g)}')" class="${state.buddyGenderFilter === g ? chipActive : chipIdle}">${escapeHtml(g)}</button>`
+      const bgBox = document.getElementById('buddyGenderChipsContainer');
+      if (bgBox) {
+        bgBox.innerHTML = GENDER_FILTERS.map(g =>
+          `<button type="button" onclick="setBuddyGenderFilter('${escapeJsArg(g)}')" class="${chipCls(state.buddyGenderFilter === g)}">${escapeHtml(g)}</button>`
         ).join('');
       }
 
-      const partnerGenderBox = document.getElementById('partnerGenderChipsContainer');
-      if (partnerGenderBox) {
-        const opts = [{ id: 'all', label: 'All' }, { id: 'male', label: 'Male' }, { id: 'female', label: 'Female' }];
-        partnerGenderBox.innerHTML = opts.map(o =>
-          `<button onclick="setPartnerGenderFilter('${escapeJsArg(o.id)}')" class="py-1.5 rounded-lg text-xs font-semibold transition-colors ${state.partnerGenderFilter === o.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'}">${o.label}</button>`
+      const pgBox = document.getElementById('partnerGenderChipsContainer');
+      if (pgBox) {
+        const opts = [
+          { key: 'all', label: 'All' },
+          { key: 'female', label: 'Female' },
+          { key: 'male', label: 'Male' }
+        ];
+        pgBox.innerHTML = opts.map(o =>
+          `<button type="button" onclick="setPartnerGenderFilter('${o.key}')" class="${chipCls(state.partnerGenderFilter === o.key)} text-center">${o.label}</button>`
         ).join('');
       }
 
-      const partnerHoursBox = document.getElementById('partnerHoursChipsContainer');
-      if (partnerHoursBox) {
-        partnerHoursBox.innerHTML = PARTNER_HOURS_FILTERS.map(h =>
-          `<button onclick="setPartnerHoursFilter('${escapeJsArg(h.id)}')" class="${state.partnerHoursFilter === h.id ? chipActive : chipIdle}">${h.label}</button>`
+      const phBox = document.getElementById('partnerHoursChipsContainer');
+      if (phBox) {
+        const opts = [
+          { key: 'all', label: 'Any' },
+          { key: '1-2', label: '1–2 hrs' },
+          { key: '3-4', label: '3–4 hrs' },
+          { key: '5+', label: '5+ hrs' }
+        ];
+        phBox.innerHTML = opts.map(o =>
+          `<button type="button" onclick="setPartnerHoursFilter('${o.key}')" class="${chipCls(state.partnerHoursFilter === o.key)}">${o.label}</button>`
         ).join('');
       }
     }
@@ -3316,8 +2904,8 @@
       renderRides();
     }
 
-    function setHub(hub) { state.hub = hub; renderFilterChips(); renderRides(); }
-    function setOccasion(occ) { state.occasion = occ; renderFilterChips(); renderRides(); }
+    function setHubFilter(hub) { state.hub = hub; renderFilterChips(); renderRides(); }
+    function setOccasionFilter(occ) { state.occasion = occ; renderFilterChips(); renderRides(); }
     function setGenderFilter(g) { state.genderFilter = g; renderFilterChips(); renderRides(); }
     function applyFilters() { renderRides(); }
 
@@ -3325,15 +2913,14 @@
       state.hub = 'All';
       state.occasion = 'All';
       state.genderFilter = 'All';
-      const dateEl = document.getElementById('dateFilter');
-      const searchEl = document.getElementById('carrierSearch');
-      const sortEl = document.getElementById('rideSortSelect');
-      if (dateEl) dateEl.value = '';
-      if (searchEl) searchEl.value = '';
-      if (sortEl) sortEl.value = 'soonest';
+      const dEl = document.getElementById('dateFilter');
+      const qEl = document.getElementById('carrierSearch');
+      const sEl = document.getElementById('rideSortSelect');
+      if (dEl) dEl.value = '';
+      if (qEl) qEl.value = '';
+      if (sEl) sEl.value = 'soonest';
       renderFilterChips();
       renderRides();
-      showToast('Filters reset.');
     }
 
     function populateGenderPrefSelect(selectId) {
@@ -3342,7 +2929,6 @@
       const options = ['Any'];
       if (state.userGender === 'female') options.push('Girls Only');
       else if (state.userGender === 'male') options.push('Boys Only');
-      else options.push('Girls Only', 'Boys Only');
       sel.innerHTML = options.map(o => `<option value="${o}">${o}</option>`).join('');
     }
 
@@ -3356,22 +2942,22 @@
 
     function openPostModal() {
       if (!state.isLoggedIn) {
-        showToast('Sign in with @vitstudent.ac.in to post a ride.');
+        showToast('Sign in with @vitstudent.ac.in to post a CabPool ride.');
         return openAuthModal();
       }
       if (!isAdminUser() && getUserActivePostCounts().ridesCount >= MAX_ACTIVE_RIDES_PER_USER) {
-        showToast(`Limit reached: Max ${MAX_ACTIVE_RIDES_PER_USER} active CabPool rides per student. Delete an existing ride first.`);
+        showToast(`Limit reached: Max ${MAX_ACTIVE_RIDES_PER_USER} active rides per student. Delete an existing ride first.`);
         return;
       }
       populateGenderPrefSelect('rideGenderPref');
       const dEl = document.getElementById('rideDate');
       if (dEl && !dEl.value) dEl.value = getTodayDateString();
       autoFillFareByHub();
-      document.getElementById('postModal').classList.remove('hidden');
+      document.getElementById('postModal')?.classList.remove('hidden');
     }
 
     function closePostModal() {
-      document.getElementById('postModal').classList.add('hidden');
+      document.getElementById('postModal')?.classList.add('hidden');
     }
 
     async function submitNewRide(e) {
@@ -3379,7 +2965,7 @@
       if (!state.isLoggedIn) return openAuthModal();
       if (!checkActionCooldown('postRide', 'posting another ride')) return;
       if (!isAdminUser() && getUserActivePostCounts().ridesCount >= MAX_ACTIVE_RIDES_PER_USER) {
-        showToast(`Limit reached: Max ${MAX_ACTIVE_RIDES_PER_USER} active CabPool rides per student. Delete an existing ride first.`);
+        showToast(`Limit reached: Max ${MAX_ACTIVE_RIDES_PER_USER} active rides per student. Delete an existing ride first.`);
         return;
       }
 
@@ -3391,7 +2977,12 @@
         return;
       }
 
-      // Main ride doc stores no raw phone/email; sensitive contact lives in /rides/{id}/contacts/{uid}
+      const fare = Number(document.getElementById('rideFare').value) || 0;
+      if (fare < 50 || fare > 20000) {
+        showToast('Please enter a valid fare between ₹50 and ₹20,000.');
+        return;
+      }
+
       const newRide = {
         postType: document.getElementById('ridePostType').value,
         direction: document.getElementById('rideDirection').value,
@@ -3400,11 +2991,11 @@
         date: rideDate,
         time: rideTime,
         totalSeats: Number(document.getElementById('rideTotalSeats').value) || 4,
-        fare: Number(document.getElementById('rideFare').value) || 1000,
+        fare,
         genderPref: document.getElementById('rideGenderPref').value || 'Any',
         occasion: document.getElementById('rideOccasion').value,
         joinMode: document.getElementById('rideJoinMode').value,
-        claimCutoffHours: Number(document.getElementById('rideCutoffHours').value) || 2,
+        cutoffHours: Number(document.getElementById('rideCutoffHours').value) || 2,
         luggage: document.getElementById('rideLuggage').value,
         carrier: document.getElementById('rideCarrier').value.trim().toUpperCase(),
         note: document.getElementById('rideNote').value.trim(),
@@ -3413,9 +3004,11 @@
         hostReg: state.userReg,
         hostGender: state.userGender,
         hostBlock: state.userBlock,
+        hostEmail: '',
+        hostPhone: '',
+        boardedUids: [state.userUid],
         riders: [],
         requests: [],
-        boardedUids: [state.userUid],
         declinedNotices: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
@@ -3436,13 +3029,105 @@
         document.getElementById('postRideForm').reset();
         closePostModal();
         setDirection(newRide.direction);
-        showToast('Ride published to VITC CabPool!');
+        showToast('CabPool ride published!');
         triggerConfetti();
       } catch (err) {
-        console.error(err);
-        showToast('Could not publish ride.');
+        console.error('Post ride error:', err);
+        showToast('Could not publish ride. Please try again.');
       } finally {
         inFlightActions.delete('postRide');
+      }
+    }
+
+    // -------------------- EDIT ACTIVE CABPOOL RIDE (PRESERVING BOARDED RIDERS) --------------------
+    function openEditRideModal(rideId) {
+      if (!state.isLoggedIn) return openAuthModal();
+      const r = rides.find(x => x.id === rideId);
+      if (!r) return showToast('Ride not found.');
+      const isHost = r.hostUid === state.userUid ||
+        (r.hostEmail && state.userEmail && r.hostEmail.toLowerCase() === state.userEmail.toLowerCase());
+      if (!isHost && !isAdminUser()) {
+        return showToast('Only the ride host can edit this ride.');
+      }
+
+      editingRideId = rideId;
+      const routeHeading = r.direction === 'leaving'
+        ? `VITC (${r.pickup}) → ${r.hub}`
+        : `${r.hub} → VITC (${r.pickup})`;
+      const boardedCount = 1 + (Array.isArray(r.riders) ? r.riders.length : 0);
+
+      const summaryEl = document.getElementById('editRideRouteSummary');
+      if (summaryEl) {
+        summaryEl.textContent = `${routeHeading} • ${boardedCount} rider${boardedCount === 1 ? '' : 's'} boarded (kept intact)`;
+      }
+
+      document.getElementById('editRideDate').value = r.date || getTodayDateString();
+      document.getElementById('editRideTime').value = r.time || '';
+      document.getElementById('editRidePickup').value = r.pickup || 'Main Gate';
+      document.getElementById('editRideFare').value = Number(r.fare) || 1000;
+      document.getElementById('editRideTotalSeats').value = String(Number(r.totalSeats) || 4);
+      document.getElementById('editRideLuggage').value = r.luggage || 'Medium (Cabin Bags)';
+      document.getElementById('editRideCarrier').value = r.carrier || '';
+      document.getElementById('editRideNote').value = r.note || '';
+
+      document.getElementById('editRideModal')?.classList.remove('hidden');
+    }
+
+    function closeEditRideModal() {
+      editingRideId = '';
+      document.getElementById('editRideModal')?.classList.add('hidden');
+    }
+
+    async function submitEditRide(e) {
+      e.preventDefault();
+      if (!state.isLoggedIn || !editingRideId) return;
+      const r = rides.find(x => x.id === editingRideId);
+      if (!r) {
+        closeEditRideModal();
+        return showToast('Ride no longer exists.');
+      }
+
+      const newDate = document.getElementById('editRideDate').value;
+      const newTime = document.getElementById('editRideTime').value;
+      const scheduledMs = getScheduledTimestampMs(newDate, newTime);
+      if (!scheduledMs || scheduledMs <= Date.now()) {
+        showToast('Please select a future date and departure time.');
+        return;
+      }
+
+      const ridersArr = Array.isArray(r.riders) ? r.riders : [];
+      const minSeatsRequired = 1 + ridersArr.length;
+      const newTotalSeats = Number(document.getElementById('editRideTotalSeats').value) || 4;
+      if (newTotalSeats < minSeatsRequired) {
+        showToast(`Cannot set seats below ${minSeatsRequired} — ${minSeatsRequired} rider${minSeatsRequired === 1 ? ' is' : 's are'} already boarded.`);
+        return;
+      }
+
+      const newFare = Number(document.getElementById('editRideFare').value) || 0;
+      if (newFare < 50 || newFare > 20000) {
+        showToast('Please enter a valid fare between ₹50 and ₹20,000.');
+        return;
+      }
+
+      const updates = {
+        date: newDate,
+        time: newTime,
+        pickup: document.getElementById('editRidePickup').value,
+        fare: newFare,
+        totalSeats: newTotalSeats,
+        luggage: document.getElementById('editRideLuggage').value,
+        carrier: document.getElementById('editRideCarrier').value.trim().toUpperCase(),
+        note: document.getElementById('editRideNote').value.trim(),
+        editedAt: Date.now()
+      };
+
+      try {
+        await firebaseDb.collection('rides').doc(editingRideId).update(updates);
+        closeEditRideModal();
+        showToast('Ride updated! All boarded co-riders and cab chat kept intact.');
+      } catch (err) {
+        console.error('Edit ride error:', err);
+        showToast('Could not save ride updates.');
       }
     }
 
@@ -3651,6 +3336,7 @@
             <div class="space-y-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="flex-1 py-2 px-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold text-center whitespace-nowrap">Hosting • ${openSeats} left</span>
+                <button onclick="openEditRideModal('${safeRideId}')" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors">Edit</button>
                 <button onclick="openRideChatModal('${safeRideId}')" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Cab Chat</button>
                 <button onclick="openRideSosModal('${safeRideId}')" class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">SOS</button>
                 <button onclick="deleteRide('${safeRideId}', true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
@@ -3715,6 +3401,7 @@
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase border ${r.postType === 'looking' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200'}">${r.postType === 'looking' ? 'Looking' : 'Offering'}</span>
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${genderBadgeClass}">${escapeHtml(r.genderPref || 'Any')}</span>
                   ${r.occasion ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600">${escapeHtml(r.occasion)}</span>` : ''}
+                  ${r.editedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">Updated</span>` : ''}
                   ${timeStatus.isLateWindow ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Departing in ${timeStatus.minsLeft}m</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -4292,6 +3979,22 @@
               </div>
             </div>
 
+            <!-- Train/Flight -> CabPool Auto-Bridge -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+                <span class="font-semibold text-slate-800">Need a cab ${m.direction === 'returning' ? 'from' : 'to'} ${escapeHtml(m.hub)}?</span>
+                <span class="hidden sm:inline text-slate-400">• Auto-matched to this trip's hub &amp; time</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="bridgeBuddyToCabPool('${safeMetaId}', 'find')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold transition-colors whitespace-nowrap">
+                  Find Cab
+                </button>
+                <button type="button" onclick="bridgeBuddyToCabPool('${safeMetaId}', 'post')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors whitespace-nowrap">
+                  + Post Cab to ${escapeHtml(m.hub)}
+                </button>
+              </div>
+            </div>
+
             <div class="divide-y divide-slate-100">
               ${visibleTravelers.map(t => {
                 const safeTripId = escapeJsArg(t.id);
@@ -4484,6 +4187,85 @@
       document.getElementById('buddySeatLocation').value = '';
       selectBuddyVisibility('public');
       showToast(`Pre-filled ${sample.carrierNumber} — choose Public/Private & submit!`);
+    }
+
+    // -------------------- TRAIN/FLIGHT -> CABPOOL AUTO-BRIDGE --------------------
+    function computeCabBridgeSchedule(buddy) {
+      const tripMs = getScheduledTimestampMs(buddy.date, buddy.time);
+      if (!tripMs) {
+        return { date: buddy.date || getTodayDateString(), time: buddy.time || '10:00' };
+      }
+      // Leaving VITC: depart 2.5 hrs before flights, 2 hrs before trains.
+      // Returning to VITC: cab pickup 45 mins after flight arrival or 30 mins after train arrival.
+      const offsetMins = buddy.direction === 'returning'
+        ? (buddy.mode === 'flight' ? 45 : 30)
+        : (buddy.mode === 'flight' ? -150 : -120);
+
+      let targetMs = tripMs + offsetMins * 60000;
+      const minFutureMs = Date.now() + 15 * 60000;
+      if (targetMs < minFutureMs) {
+        targetMs = minFutureMs;
+      }
+
+      const d = new Date(targetMs);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return { date: `${yyyy}-${mm}-${dd}`, time: `${hh}:${min}` };
+    }
+
+    function bridgeBuddyToCabPool(sampleBuddyId, mode) {
+      const sample = buddies.find(b => b.id === sampleBuddyId);
+      if (!sample) return showToast('Trip details not found.');
+
+      const schedule = computeCabBridgeSchedule(sample);
+      const matchedHub = HUBS.includes(sample.hub) ? sample.hub : 'All';
+      const cabDir = sample.direction === 'returning' ? 'returning' : 'leaving';
+
+      if (mode === 'post') {
+        if (!state.isLoggedIn) {
+          showToast('Sign in with @vitstudent.ac.in to post a cab.');
+          return openAuthModal();
+        }
+        openPostModal();
+        // Verify modal opened (might be blocked if student hit max active rides)
+        const modal = document.getElementById('postModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+
+        document.getElementById('rideDirection').value = cabDir;
+        if (matchedHub !== 'All') {
+          document.getElementById('rideHub').value = matchedHub;
+          autoFillFareByHub();
+        }
+        document.getElementById('rideDate').value = schedule.date;
+        document.getElementById('rideTime').value = schedule.time;
+        document.getElementById('rideCarrier').value = sample.carrierNumber || '';
+        const modeLabel = sample.mode === 'flight' ? 'Flight' : 'Train';
+        document.getElementById('rideNote').value =
+          `Coordinating cab for ${modeLabel} ${sample.carrierNumber} (${sample.carrierName}) — ${sample.route}`;
+
+        const leadNote = cabDir === 'returning'
+          ? 'after arrival'
+          : (sample.mode === 'flight' ? '2.5 hrs before flight' : '2 hrs before train');
+        showToast(`Pre-filled cab to ${sample.hub} (${leadNote})!`);
+        return;
+      }
+
+      // Default: 'find' — switch to CabPool filtered by exact hub, direction, and date
+      state.hub = matchedHub;
+      state.occasion = 'All';
+      state.genderFilter = 'All';
+      const dateEl = document.getElementById('dateFilter');
+      const searchEl = document.getElementById('carrierSearch');
+      if (dateEl) dateEl.value = schedule.date;
+      if (searchEl) searchEl.value = '';
+
+      switchTab('rides', true);
+      renderFilterChips();
+      setDirection(cabDir);
+      showToast(`Showing ${cabDir === 'returning' ? 'returning' : 'leaving'} cabs for ${sample.hub} on ${formatDateShort(schedule.date)}.`);
     }
 
     function closeBuddyModal() {
@@ -5645,6 +5427,10 @@
                 <p class="text-[11px] text-slate-500 tabular-nums">${formatDateShort(ride.date)} • ${formatTime12(ride.time)} • ${ridersCount}/${totalSeats} seats • ₹${perSeat}/seat</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                ${role === 'host'
+                  ? `<button type="button" onclick="closeMyActivityModal(); openEditRideModal('${safeId}')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[11px] font-semibold">Edit</button>`
+                  : ''
+                }
                 <button type="button" onclick="closeMyActivityModal(); openRideChatModal('${safeId}')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Cab Chat</button>
                 <button type="button" onclick="jumpToTabFromMyActivity('rides')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">View</button>
                 <button type="button" onclick="closeMyActivityModal(); openRideSosModal('${safeId}')" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">SOS</button>
