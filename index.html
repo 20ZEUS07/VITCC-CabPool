@@ -29,6 +29,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- Client-side QR Code generator for Live UPI Split -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -307,26 +309,26 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- ==================== STICKY NAVIGATION HEADER ==================== -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="h-16 flex items-center justify-between gap-3">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 w-full max-w-full">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
 
         <!-- Brand Mark -->
-        <div class="flex items-center gap-2.5 cursor-pointer min-w-0 shrink-0" onclick="switchTab('rides')">
-          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <div class="flex items-center gap-2 sm:gap-2.5 cursor-pointer min-w-0 shrink-0" onclick="switchTab('rides')">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" />
             </svg>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-none whitespace-nowrap">VITC CabPool</h1>
+              <h1 class="text-xs sm:text-base font-bold tracking-tight text-slate-900 leading-none whitespace-nowrap">VITC CabPool</h1>
               <span class="hidden xl:inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> VIT Chennai
               </span>
             </div>
             <p class="text-[11px] text-slate-500 mt-0.5 hidden lg:block whitespace-nowrap">Verified student cab sharing &amp; travel coordination</p>
-            <p class="text-[10px] text-slate-500 mt-0.5 lg:hidden whitespace-nowrap">VIT Chennai Rides</p>
+            <p class="text-[10px] text-slate-500 mt-0.5 hidden sm:block lg:hidden whitespace-nowrap">VIT Chennai Rides</p>
           </div>
         </div>
 
@@ -350,9 +352,9 @@
         </nav>
 
         <!-- Right Controls -->
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
           <!-- Theme Toggle -->
-          <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors shrink-0">
+          <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors shrink-0">
             <svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
             </svg>
@@ -373,8 +375,8 @@
           </button>
 
           <!-- My Activity Hub Button (Visible when signed in) -->
-          <button id="myActivityBtn" onclick="openMyActivityModal()" title="My Activity — Rides, Requests & Chats" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button id="myActivityBtn" onclick="openMyActivityModal()" title="My Activity — Rides, Requests & Chats" class="hidden items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-9 sm:px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors relative">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
             <span class="hidden sm:inline">Activity</span>
@@ -383,7 +385,7 @@
 
           <!-- Live In-App Notification Bell (Visible when signed in) -->
           <div id="notifBellWrap" class="hidden relative shrink-0">
-            <button id="notifBellBtn" type="button" onclick="toggleNotifPanel(event)" title="Live Notifications" class="relative w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+            <button id="notifBellBtn" type="button" onclick="toggleNotifPanel(event)" title="Live Notifications" class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
               </svg>
@@ -410,12 +412,12 @@
           </div>
 
           <!-- Admin-Only Control Panel Button -->
-          <button id="adminReportsBtn" onclick="openAdminReportsModal()" title="Admin Panel" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
+          <button id="adminReportsBtn" onclick="openAdminReportsModal()" title="Admin Panel" class="hidden items-center gap-1 px-2 sm:px-2.5 h-8 sm:h-9 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-colors">
             <span>Admin</span>
             <span id="adminReportBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] leading-none font-bold">0</span>
           </button>
 
-          <button id="authToggleBtn" onclick="openAuthModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border">
+          <button id="authToggleBtn" onclick="openAuthModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 max-w-[104px] sm:max-w-[160px] truncate transition-colors border">
             Sign In
           </button>
         </div>
@@ -424,12 +426,12 @@
 
     <!-- Verification Status Bar -->
     <div class="border-t border-slate-100 bg-slate-50/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between text-[11px]" id="authBanner"></div>
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]" id="authBanner"></div>
     </div>
 
     <!-- Offline / Quota Error Recovery Banner -->
     <div id="networkStatusBanner" class="hidden border-t border-rose-200 bg-rose-600 text-white">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-xs">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-xs">
         <span id="networkStatusText" class="font-medium">You are offline. Live updates will resume once reconnected.</span>
         <button type="button" onclick="retryLiveSync()" class="px-2.5 py-1 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-semibold shrink-0">Retry</button>
       </div>
@@ -437,8 +439,8 @@
 
     <!-- Live Campus Announcement Bar (Admin Controlled) -->
     <div id="campusAnnouncementBar" class="hidden border-t border-amber-200 bg-amber-50">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
-        <div class="flex items-center gap-2 min-w-0">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
           <span class="px-1.5 py-0.5 rounded bg-amber-200/70 text-[10px] font-bold uppercase tracking-wide shrink-0">Notice</span>
           <p id="campusAnnouncementText" class="font-medium truncate"></p>
         </div>
@@ -448,7 +450,7 @@
   </header>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <div class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-28 md:pb-12">
+  <div class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 md:pb-12">
 
     <!-- ==================== OVERVIEW & QUICK ROUTE BAR ==================== -->
     <section class="hero-card mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
@@ -461,7 +463,7 @@
             </span>
             <span>Live Campus Network</span>
           </div>
-          <h2 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+          <h2 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 leading-snug">
             Coordinate cabs &amp; travel with verified VIT Chennai students
           </h2>
           <p class="text-xs sm:text-sm text-slate-500">
@@ -469,26 +471,26 @@
           </p>
         </div>
 
-        <!-- Live Summary Metrics -->
-        <div class="flex items-center gap-2.5 shrink-0 overflow-x-auto no-scrollbar">
-          <button onclick="switchTab('rides')" class="metric-tile px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[96px]">
+        <!-- Live Summary Metrics (Equal-height 3-column grid on mobile) -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-2.5 shrink-0 w-full md:w-auto">
+          <button onclick="switchTab('rides')" class="metric-tile px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left flex flex-col justify-between md:min-w-[104px]">
             <div class="flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-              <p class="text-[11px] font-medium text-slate-500">Active Rides</p>
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
+              <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 whitespace-nowrap truncate">Active Rides</p>
             </div>
             <p id="heroRideCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-1">0</p>
           </button>
-          <button onclick="switchTab('buddy')" class="metric-tile px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[96px]">
+          <button onclick="switchTab('buddy')" class="metric-tile px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left flex flex-col justify-between md:min-w-[104px]">
             <div class="flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-              <p class="text-[11px] font-medium text-slate-500">Train/Flight</p>
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+              <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 whitespace-nowrap truncate">Train/Flight</p>
             </div>
             <p id="heroBuddyCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-1">0</p>
           </button>
-          <button onclick="switchTab('partner')" class="metric-tile px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left min-w-[96px]">
+          <button onclick="switchTab('partner')" class="metric-tile px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left flex flex-col justify-between md:min-w-[104px]">
             <div class="flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              <p class="text-[11px] font-medium text-slate-500">Campus Crew</p>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 whitespace-nowrap truncate">Campus Crew</p>
             </div>
             <p id="heroPartnerCount" class="text-lg font-bold text-slate-900 tabular-nums leading-tight mt-1">0</p>
           </button>
@@ -500,6 +502,7 @@
         <span class="text-[11px] font-medium text-slate-400 shrink-0">Popular hubs:</span>
         <button onclick="quickJumpRoute('Airport (MAA)')" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">Airport (MAA)</button>
         <button onclick="quickJumpRoute('MGR Central')" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">MGR Central</button>
+        <button onclick="quickJumpRoute('Egmore')" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">Egmore</button>
         <button onclick="quickJumpRoute('Kilambakkam')" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">Kilambakkam</button>
         <button onclick="quickJumpRoute('Tambaram')" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">Tambaram</button>
         <button onclick="quickJumpRoute('City / Malls (OMR)')" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 whitespace-nowrap transition-colors">OMR / Malls</button>
@@ -607,82 +610,81 @@
 
         <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
           <button id="buddyDirLeavingBtn" onclick="setBuddyDirection('leaving')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm">
-            Leaving
+            Leaving Chennai
           </button>
-          <button id="buddyDirReturningBtn" onclick="setBuddyDirection('returning')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-slate-500">
+          <button id="buddyDirReturningBtn" onclick="setBuddyDirection('returning')" class="py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-500 hover:text-slate-700">
             Returning
           </button>
         </div>
 
         <div>
-          <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Partner Preference</p>
+          <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Co-Traveler Preference</p>
           <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="buddyGenderChipsContainer"></div>
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Train or Flight Number</label>
-          <input id="buddyCarrierInput" type="text" oninput="applyBuddyFilters()" placeholder="e.g. 6E 2145, 12622..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Search Train / Flight # or Route</label>
+          <input id="buddyCarrierInput" type="text" oninput="applyBuddyFilters()" placeholder="e.g. 12621, 6E 2145, Delhi..." class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
           <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Active Carriers</p>
-          <div class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5" id="buddyQuickChips"></div>
+          <div id="buddyQuickChips" class="flex lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-0.5"></div>
         </div>
 
         <button onclick="toggleMobileFilters('buddy')" class="lg:hidden w-full py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-between">
-          <span>More Filters (Date &amp; Mode)</span>
+          <span>More Filters (Mode &amp; Date)</span>
           <span id="mobileBuddyFilterChevron" class="text-slate-400 text-[10px]">▼</span>
         </button>
 
         <div id="buddyExtraFilters" class="hidden lg:block space-y-3 pt-1 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mode</label>
-              <select id="buddyModeFilter" onchange="applyBuddyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="all">All Modes</option>
-                <option value="train">Train</option>
-                <option value="flight">Flight</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Date</label>
-              <input id="buddyDateFilter" type="date" onchange="applyBuddyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Travel Mode</label>
+            <select id="buddyModeFilter" onchange="applyBuddyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="all">All (Trains &amp; Flights)</option>
+              <option value="train">Trains Only</option>
+              <option value="flight">Flights Only</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Travel Date</label>
+            <input id="buddyDateFilter" type="date" onchange="applyBuddyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>
       </aside>
 
       <section class="w-full min-w-0 space-y-4">
-        <div id="buddyMatchBanner" class="px-4 py-3 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2"></div>
+        <div id="buddyMatchBanner" class="bg-blue-50/70 rounded-xl border border-blue-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"></div>
         <div id="buddyList" class="space-y-4"></div>
       </section>
     </main>
 
-    <!-- ==================== VIEW 3: SAFETY & FARE REFERENCE ==================== -->
-    <main id="view-transit" class="hidden tab-animate grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+    <!-- ==================== VIEW 3: SAFETY, FARES & COMMUTE GUIDE ==================== -->
+    <main id="view-transit" class="hidden tab-animate grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="space-y-1">
-          <span class="inline-flex items-center text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Campus Safety</span>
-          <h2 class="text-lg font-bold text-slate-900">Emergency SOS &amp; Incident Reporting</h2>
-          <p class="text-xs text-slate-500 leading-relaxed">Send a pre-filled WhatsApp alert with your ride details, cab registration number, and VITC block to a trusted contact.</p>
+          <span class="inline-flex items-center text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Campus Safety &amp; Support</span>
+          <h2 class="text-lg font-bold text-slate-900">Emergency SOS &amp; Verification</h2>
+          <p class="text-xs text-slate-500">Quick emergency actions, incident reporting, and VIT Chennai student verification safeguards.</p>
         </div>
 
-        <div class="space-y-2.5">
-          <button onclick="openGeneralSosModal()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">
-            Launch Emergency SOS Alert
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="openGeneralSosModal()" class="py-2.5 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">
+            Send WhatsApp SOS Alert
           </button>
-          <button onclick="openGeneralReportModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors">
-            Report a Student or Ride Incident to Admin
+          <button type="button" onclick="openGeneralReportModal()" class="py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">
+            Report an Incident
           </button>
-          <button onclick="openHelpModal()" class="w-full py-2.5 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition-colors">
-            Help &amp; Message Admin (Bugs, Errors, Fake Person)
+          <button type="button" onclick="openHelpModal()" class="py-2.5 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition-colors">
+            Message Admin Help Desk
           </button>
-          <button id="safetyInstallAppBtn" type="button" onclick="promptInstallApp()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-colors">
-            Install Mobile App (Add to Home Screen)
+          <button id="safetyInstallAppBtn" type="button" onclick="promptInstallApp()" class="py-2.5 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-colors">
+            Install Mobile App (PWA)
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 pt-1">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
           <a href="tel:112" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
             <p class="text-sm font-bold text-slate-900 tabular-nums">112</p>
             <p class="text-[11px] text-slate-500">National Emergency</p>
@@ -690,6 +692,14 @@
           <a href="tel:1091" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
             <p class="text-sm font-bold text-rose-700 tabular-nums">1091</p>
             <p class="text-[11px] text-slate-500">Women's Helpline</p>
+          </a>
+          <a href="tel:108" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
+            <p class="text-sm font-bold text-emerald-700 tabular-nums">108</p>
+            <p class="text-[11px] text-slate-500">Ambulance</p>
+          </a>
+          <a href="tel:139" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
+            <p class="text-sm font-bold text-blue-700 tabular-nums">139</p>
+            <p class="text-[11px] text-slate-500">Rail Madad</p>
           </a>
         </div>
 
@@ -730,6 +740,16 @@
             <div class="text-right tabular-nums">
               <p class="font-semibold text-emerald-700">~₹325 / seat (4x)</p>
               <p class="text-[11px] text-slate-400">Solo ~₹1,300</p>
+            </div>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold text-slate-900">Chennai Egmore (MS)</p>
+              <p class="text-[11px] text-slate-500">~42 km • 70–95 mins</p>
+            </div>
+            <div class="text-right tabular-nums">
+              <p class="font-semibold text-emerald-700">~₹315 / seat (4x)</p>
+              <p class="text-[11px] text-slate-400">Solo ~₹1,250</p>
             </div>
           </div>
           <div class="py-3 flex items-center justify-between gap-2">
@@ -785,16 +805,16 @@
             </div>
             <div class="space-y-2 text-[11px] text-slate-600">
               <div class="bg-white rounded-lg border border-slate-200/80 p-2.5">
-                <p class="font-bold text-slate-900">515 / 515A / 515B</p>
-                <p class="text-slate-500 mt-0.5">Tambaram ↔ Vandalur ↔ <strong>VITC Gate</strong> ↔ Kelambakkam ↔ Mamallapuram / Kovalam</p>
+                <p class="font-bold text-slate-900">515 / 515A / 515B / 515T</p>
+                <p class="text-slate-500 mt-0.5">Tambaram ↔ Vandalur ↔ <strong>VITC Gate</strong> ↔ Kelambakkam ↔ Mamallapuram / Kovalam (515T touches Kilambakkam)</p>
               </div>
               <div class="bg-white rounded-lg border border-slate-200/80 p-2.5">
-                <p class="font-bold text-slate-900">555 / 555G / 555M</p>
-                <p class="text-slate-500 mt-0.5">Tambaram ↔ Vandalur ↔ <strong>VITC Gate</strong> ↔ Kelambakkam ↔ Thiruporur / Sholinganallur (OMR)</p>
+                <p class="font-bold text-slate-900">555 / 555G / 555M / 555S</p>
+                <p class="text-slate-500 mt-0.5">Tambaram / Kilambakkam ↔ Vandalur ↔ <strong>VITC Gate</strong> ↔ Kelambakkam ↔ Sholinganallur (OMR)</p>
               </div>
               <div class="bg-white rounded-lg border border-slate-200/80 p-2.5">
                 <p class="font-bold text-slate-900">Kilambakkam (KCBT) Tip</p>
-                <p class="text-slate-500 mt-0.5">Take 515/555 to Vandalur Gate (~15 min), then a 5-min bus or share auto straight to KCBT.</p>
+                <p class="text-slate-500 mt-0.5">Board 515T / 555S directly or take 515/555 to Vandalur Gate (~15 min), then a 5-min bus or share auto straight to KCBT.</p>
               </div>
             </div>
           </div>
@@ -852,6 +872,71 @@
       </div>
     </main>
 
+    <!-- ==================== VIEW 4: UPI FARE SPLITTER & LIVE QR CODE ==================== -->
+    <main id="view-upi" class="hidden tab-animate max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div class="space-y-4">
+          <div class="space-y-1">
+            <span class="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Instant Cab Split</span>
+            <h2 class="text-lg font-bold text-slate-900">UPI Fare Splitter &amp; Live QR</h2>
+            <p class="text-xs text-slate-500">Calculate each rider's share and let co-riders scan your screen with GPay, PhonePe, or Paytm.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Total Cab Fare (₹) *</label>
+              <input id="upiTotalFare" type="number" min="1" max="50000" value="1050" oninput="updateUpiSplit()" class="w-full text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Total Riders *</label>
+              <input id="upiRidersCount" type="number" min="1" max="10" value="4" oninput="updateUpiSplit()" class="w-full text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Host's Payee UPI ID (for QR &amp; Direct Pay)</label>
+            <input id="upiPayeeId" type="text" oninput="updateUpiSplit()" placeholder="e.g. yourname@okicici or 9876543210@ybl" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ride Note (Optional)</label>
+            <input id="upiNote" type="text" oninput="updateUpiSplit()" value="VITC CabPool Split" maxlength="60" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <button type="button" onclick="openUpiApp()" class="w-full py-2.5 px-4 rounded-xl btn-primary text-xs font-semibold">
+              Pay via UPI App (GPay / PhonePe / Paytm)
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <a id="upiWhatsAppShareLink" href="#" target="_blank" rel="noopener noreferrer" onclick="return handleUpiWhatsAppClick(event)" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold text-center transition-colors">
+                Share on WhatsApp
+              </a>
+              <button type="button" onclick="copyUpiSummary()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                Copy Split Text
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-Head Summary + Scannable Live QR Card -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 text-center space-y-3">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Per Person Share</p>
+          <p id="upiPerHeadDisplay" class="text-4xl font-bold text-slate-900 tabular-nums">₹263</p>
+          <p id="upiMetaDisplay" class="text-xs text-slate-500">₹1050 split across 4 riders</p>
+
+          <div class="pt-2">
+            <div id="upiQrWrap" class="hidden mx-auto w-fit p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+              <div id="upiQrCanvas" class="mx-auto flex items-center justify-center"></div>
+              <p class="text-[10px] font-semibold text-emerald-700 mt-2">Scan with GPay, PhonePe, or Paytm</p>
+            </div>
+            <div id="upiQrPlaceholder" class="rounded-xl border border-dashed border-slate-300 bg-white/70 p-4 text-[11px] text-slate-500">
+              Enter your <strong>UPI ID</strong> on the left to generate a live scannable QR code pre-filled with the exact split amount.
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
     <!-- ==================== VIEW 5: CAMPUS CREW / FIND A PARTNER ==================== -->
     <main id="view-partner" class="hidden tab-animate app-split-layout">
       <aside class="w-full min-w-0 lg:sticky lg:top-28 space-y-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -885,63 +970,6 @@
         <div id="partnerSummaryBanner" class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2"></div>
         <div id="partnerSectionsContainer" class="space-y-6"></div>
       </section>
-    </main>
-
-    <!-- ==================== VIEW 4: UPI FARE SPLITTER ==================== -->
-    <main id="view-upi" class="hidden tab-animate grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-        <div class="space-y-1">
-          <span class="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">Instant Split</span>
-          <h2 class="text-lg font-bold text-slate-900">Cab Fare &amp; UPI Splitter</h2>
-          <p class="text-xs text-slate-500">Calculate each co-rider's exact share and generate a scannable UPI QR or WhatsApp split summary.</p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Total Cab Fare (₹) *</label>
-            <input id="upiTotalFare" type="number" min="1" max="50000" value="1050" oninput="updateUpiSplit()" class="w-full text-xs font-bold tabular-nums bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Number of Riders *</label>
-            <select id="upiRidersCount" onchange="updateUpiSplit()" class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="2">2 Riders</option>
-              <option value="3">3 Riders</option>
-              <option value="4" selected>4 Riders</option>
-              <option value="5">5 Riders</option>
-              <option value="6">6 Riders</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Payee UPI ID (Optional — unlocks QR &amp; 1-Tap Pay)</label>
-          <input id="upiPayeeId" type="text" oninput="updateUpiSplit()" placeholder="e.g. priyansh@okicici or 9876543210@ybl" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Trip Note (Optional)</label>
-          <input id="upiNote" type="text" maxlength="60" oninput="updateUpiSplit()" value="VITC Airport Cab Split" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 text-center space-y-1.5">
-          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Per-Person Share</p>
-          <p id="upiPerHeadDisplay" class="text-3xl font-bold text-slate-900 tabular-nums">₹263</p>
-          <p id="upiMetaDisplay" class="text-xs text-slate-500">₹1050 split across 4 riders</p>
-        </div>
-
-        <div id="upiQrPreviewWrap" class="hidden rounded-2xl bg-white border border-slate-200 p-4 text-center space-y-2">
-          <img id="upiQrImg" alt="UPI Payment QR Code" onerror="this.parentElement.classList.add('hidden')" class="w-40 h-40 mx-auto rounded-xl border border-slate-100 p-1.5 bg-white" />
-          <p class="text-[11px] font-medium text-slate-500">Scan with GPay, PhonePe, or Paytm to pay exact share</p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button type="button" onclick="openUpiApp()" class="py-2.5 px-3 rounded-xl btn-primary text-xs font-semibold">Open UPI App</button>
-          <a id="upiWhatsAppShareLink" href="#" onclick="return handleUpiWhatsAppClick(event)" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold text-center transition-colors">Share on WhatsApp</a>
-          <button type="button" onclick="copyUpiSummary()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors">Copy Split</button>
-        </div>
-      </div>
     </main>
   </div>
 
@@ -1173,6 +1201,8 @@
               <option value="A Block (MH)">A Block (MH)</option>
               <option value="B Block (LH)">B Block (LH)</option>
               <option value="C Block (LH)">C Block (LH)</option>
+              <option value="D1 Block (MH)">D1 Block (MH)</option>
+              <option value="D2 Block (MH)">D2 Block (MH)</option>
               <option value="D Block (MH)">D Block (MH)</option>
               <option value="E Block (MH)">E Block (MH)</option>
               <option value="F Block (MH)">F Block (MH)</option>
@@ -1299,6 +1329,8 @@
               <option value="A Block (MH)">A Block (MH)</option>
               <option value="B Block (LH)">B Block (LH)</option>
               <option value="C Block (LH)">C Block (LH)</option>
+              <option value="D1 Block (MH)">D1 Block (MH)</option>
+              <option value="D2 Block (MH)">D2 Block (MH)</option>
               <option value="D Block (MH)">D Block (MH)</option>
               <option value="E Block (MH)">E Block (MH)</option>
               <option value="F Block (MH)">F Block (MH)</option>
@@ -1992,7 +2024,7 @@
     };
     const OCCASIONS = ['All', 'Weekend', 'Winter Break', 'Diwali / Pongal', 'Summer Break', 'Outing / Mall'];
     const GENDER_FILTERS = ['All', 'Any', 'Girls Only', 'Boys Only'];
-    const MALE_BLOCKS = ['A Block (MH)', 'D Block (MH)', 'E Block (MH)', 'F Block (MH)', 'Day Scholar (Male)'];
+    const MALE_BLOCKS = ['A Block (MH)', 'D1 Block (MH)', 'D2 Block (MH)', 'D Block (MH)', 'E Block (MH)', 'F Block (MH)', 'Day Scholar (Male)'];
     const FEMALE_BLOCKS = ['B Block (LH)', 'C Block (LH)', 'Day Scholar (Female)'];
 
     const MAX_ACTIVE_RIDES_PER_USER = 3;
@@ -2292,9 +2324,7 @@
 
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
-      try {
-        localStorage.setItem('vitc_cabpool_theme', isDark ? 'dark' : 'light');
-      } catch (e) {}
+      try { localStorage.setItem('vitc_cabpool_theme', isDark ? 'dark' : 'light'); } catch (e) {}
       applySavedTheme();
     }
 
@@ -2302,11 +2332,11 @@
       const banner = document.getElementById('networkStatusBanner');
       const textEl = document.getElementById('networkStatusText');
       if (!banner || !textEl) return;
-      if (!navigator.onLine) {
-        textEl.textContent = 'You are offline. Live updates will resume once reconnected.';
-        banner.classList.remove('hidden');
-      } else if (customMsg) {
+      if (customMsg) {
         textEl.textContent = customMsg;
+        banner.classList.remove('hidden');
+      } else if (!navigator.onLine) {
+        textEl.textContent = 'You are offline. Live updates will resume once reconnected.';
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
@@ -2315,63 +2345,62 @@
 
     function retryLiveSync() {
       updateNetworkBanner('');
-      if (firebaseDb && state.isLoggedIn) {
+      if (state.isLoggedIn) {
         attachAuthenticatedListeners();
-        showToast('Reconnecting live campus feed...');
+        showToast('Reconnecting to live campus feed...');
       } else {
         initFirebase();
       }
     }
 
     function getInitialTab() {
+      const hash = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+      if (VALID_TABS.includes(hash)) return hash;
       try {
-        const hashTab = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
-        if (VALID_TABS.includes(hashTab)) return hashTab;
         const saved = sessionStorage.getItem('vitc_cabpool_tab');
-        if (VALID_TABS.includes(saved)) return saved;
+        if (saved && VALID_TABS.includes(saved)) return saved;
       } catch (e) {}
       return 'rides';
     }
 
     function switchTab(tab, updateHash = true) {
-      const nextTab = VALID_TABS.includes(tab) ? tab : 'rides';
-      state.activeTab = nextTab;
-      try {
-        sessionStorage.setItem('vitc_cabpool_tab', nextTab);
-        if (updateHash && window.location.hash !== `#${nextTab}`) {
-          window.history.replaceState(null, '', `#${nextTab}`);
-        }
-      } catch (e) {}
+      const target = VALID_TABS.includes(tab) ? tab : 'rides';
+      state.activeTab = target;
+      try { sessionStorage.setItem('vitc_cabpool_tab', target); } catch (e) {}
+      if (updateHash && window.location.hash !== `#${target}`) {
+        try { window.history.replaceState(null, '', `#${target}`); } catch (e) {}
+      }
 
       VALID_TABS.forEach(t => {
-        document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== nextTab);
-
-        const dBtn = document.getElementById(`desk-nav-${t}`);
-        if (dBtn) {
-          dBtn.className = t === nextTab
+        document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== target);
+        const deskBtn = document.getElementById(`desk-nav-${t}`);
+        if (deskBtn) {
+          deskBtn.className = t === target
             ? 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm'
             : 'desk-nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-600 hover:text-slate-900';
         }
-
-        const mBtn = document.getElementById(`mob-nav-${t}`);
-        if (mBtn) {
-          mBtn.className = t === nextTab
+        const mobBtn = document.getElementById(`mob-nav-${t}`);
+        if (mobBtn) {
+          mobBtn.className = t === target
             ? 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-blue-600 font-semibold transition-colors'
             : 'mob-nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium transition-colors';
         }
       });
 
-      const deskLabel = document.getElementById('desktopPostBtnLabel');
-      const fabLabel = document.getElementById('fabPostBtnLabel');
-      const labelMap = {
+      const postLabels = {
         rides: 'Post a Ride',
         buddy: 'Post Trip',
         partner: 'Post Hours',
         transit: 'Post a Ride',
         upi: 'Post a Ride'
       };
-      if (deskLabel) deskLabel.textContent = labelMap[nextTab] || 'Post a Ride';
-      if (fabLabel) fabLabel.textContent = labelMap[nextTab] || 'Post a Ride';
+      const label = postLabels[target] || 'Post a Ride';
+      const dLabel = document.getElementById('desktopPostBtnLabel');
+      const fLabel = document.getElementById('fabPostBtnLabel');
+      if (dLabel) dLabel.textContent = label;
+      if (fLabel) fLabel.textContent = label;
+
+      if (target === 'upi') updateUpiSplit();
     }
 
     function handleContextPostClick() {
@@ -2381,411 +2410,150 @@
     }
 
     function quickJumpRoute(hubName) {
-      state.hub = HUBS.includes(hubName) ? hubName : 'All';
+      state.hub = hubName;
       switchTab('rides', true);
       renderFilterChips();
       renderRides();
+      document.getElementById('view-rides')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function toggleMobileFilters(section) {
-      if (section === 'rides') {
-        const box = document.getElementById('ridesExtraFilters');
-        const chev = document.getElementById('mobileRidesFilterChevron');
-        if (!box) return;
-        const willShow = box.classList.contains('hidden');
-        box.classList.toggle('hidden', !willShow);
-        if (chev) chev.textContent = willShow ? '▲' : '▼';
-      } else if (section === 'buddy') {
-        const box = document.getElementById('buddyExtraFilters');
-        const chev = document.getElementById('mobileBuddyFilterChevron');
-        if (!box) return;
-        const willShow = box.classList.contains('hidden');
-        box.classList.toggle('hidden', !willShow);
-        if (chev) chev.textContent = willShow ? '▲' : '▼';
-      }
+      const box = document.getElementById(section === 'buddy' ? 'buddyExtraFilters' : 'ridesExtraFilters');
+      const chev = document.getElementById(section === 'buddy' ? 'mobileBuddyFilterChevron' : 'mobileRidesFilterChevron');
+      if (!box) return;
+      const isHidden = box.classList.toggle('hidden');
+      if (chev) chev.textContent = isHidden ? '▼' : '▲';
     }
 
     function updateHeroStats() {
       const now = Date.now();
-      const activeRides = rides.filter(r => !getRideTimeStatus(r).isExpired).length;
-      const activeBuddies = buddies.filter(b => {
+      const activeRidesCount = rides.filter(r => !getRideTimeStatus(r).isExpired).length;
+      const activeBuddiesCount = buddies.filter(b => {
         const ms = getScheduledTimestampMs(b.date, b.time);
         return !ms || ms > now;
       }).length;
-      const activePartners = partners.length;
-
       const rEl = document.getElementById('heroRideCount');
       const bEl = document.getElementById('heroBuddyCount');
       const pEl = document.getElementById('heroPartnerCount');
-      if (rEl) rEl.textContent = activeRides;
-      if (bEl) bEl.textContent = activeBuddies;
-      if (pEl) pEl.textContent = activePartners;
+      if (rEl) rEl.textContent = activeRidesCount;
+      if (bEl) bEl.textContent = activeBuddiesCount;
+      if (pEl) pEl.textContent = partners.length;
     }
 
-    // -------------------- LIVE IN-APP NOTIFICATION BELL --------------------
-    function getReadNotifIds() {
+    // -------------------- FIREBASE INITIALIZATION & LIVE LISTENERS --------------------
+    function isFirebasePlaceholderKey(val) {
+      const placeholderToken = '__FIREBASE_' + 'API_KEY__';
+      return !val || val === placeholderToken || val.indexOf(placeholderToken) !== -1;
+    }
+
+    function initFirebase() {
+      if (typeof firebase === 'undefined') {
+        firebaseInitError = 'Firebase SDK failed to load. Please check your internet connection.';
+        updateNetworkBanner(firebaseInitError);
+        return;
+      }
+      if (isFirebasePlaceholderKey(FIREBASE_CONFIG.apiKey)) {
+        firebaseInitError = 'Firebase API key not configured yet.';
+        return;
+      }
       try {
-        const raw = JSON.parse(localStorage.getItem('vitc_cabpool_read_notifs') || '[]');
-        return new Set(Array.isArray(raw) ? raw : []);
-      } catch (e) {
-        return new Set();
-      }
-    }
-
-    function saveReadNotifIds(set) {
-      try {
-        localStorage.setItem('vitc_cabpool_read_notifs', JSON.stringify(Array.from(set).slice(-200)));
-      } catch (e) {}
-    }
-
-    function pushInAppNotification(notif) {
-      if (!notif || !notif.id) return;
-      if (inAppNotifications.some(n => n.id === notif.id)) return;
-      inAppNotifications.unshift({
-        ...notif,
-        createdAt: notif.createdAt || Date.now()
-      });
-      if (inAppNotifications.length > 40) {
-        inAppNotifications = inAppNotifications.slice(0, 40);
-      }
-      renderNotificationsDropdown();
-    }
-
-    function evaluateLiveNotifications() {
-      if (!state.isLoggedIn || !state.userUid) return;
-      const myUid = state.userUid;
-
-      // 1. Incoming CabPool seat requests & host approvals for my seat
-      const currentRideReqKeys = new Set();
-      const currentMyBoardedIds = new Set();
-
-      rides.forEach(r => {
-        if (getRideTimeStatus(r).isExpired) return;
-        const route = r.direction === 'leaving' ? `VITC (${r.pickup}) → ${r.hub}` : `${r.hub} → VITC (${r.pickup})`;
-        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
-        const requestsArr = Array.isArray(r.requests) ? r.requests : [];
-
-        if (r.hostUid === myUid) {
-          requestsArr.forEach(req => {
-            const key = `ride_req_${r.id}_${req.uid}`;
-            currentRideReqKeys.add(key);
-            if (notifBaselineReady.rides && !prevNotifSnapshots.rideReqKeys.has(key)) {
-              pushInAppNotification({
-                id: key,
-                title: 'New Cab Seat Request',
-                body: `${req.name} (@${req.reg}) requested a seat on ${route}`,
-                actionType: 'activity_approvals'
-              });
-            }
-          });
-        } else if (ridersArr.some(x => x.uid === myUid)) {
-          currentMyBoardedIds.add(r.id);
-          if (notifBaselineReady.rides && !prevNotifSnapshots.myBoardedRideIds.has(r.id)) {
-            pushInAppNotification({
-              id: `ride_approved_${r.id}_${myUid}`,
-              title: 'Seat Request Approved!',
-              body: `${r.hostName} approved your seat on ${route}`,
-              actionType: 'ride_chat',
-              rideId: r.id
-            });
-          }
-        }
-      });
-      prevNotifSnapshots.rideReqKeys = currentRideReqKeys;
-      prevNotifSnapshots.myBoardedRideIds = currentMyBoardedIds;
-      notifBaselineReady.rides = true;
-
-      // 2. Train/Flight contact requests & approvals
-      const currentBuddyReqKeys = new Set();
-      const currentApprovedBuddyIds = new Set();
-
-      buddies.forEach(b => {
-        const contactReqs = Array.isArray(b.contactRequests) ? b.contactRequests : [];
-        const approvedUids = Array.isArray(b.approvedContactUids) ? b.approvedContactUids : [];
-        const label = `${b.mode === 'flight' ? 'Flight' : 'Train'} ${b.carrierNumber}`;
-
-        if (b.studentUid === myUid) {
-          contactReqs.forEach(req => {
-            const key = `buddy_req_${b.id}_${req.uid}`;
-            currentBuddyReqKeys.add(key);
-            if (notifBaselineReady.buddies && !prevNotifSnapshots.buddyReqKeys.has(key)) {
-              pushInAppNotification({
-                id: key,
-                title: 'New Contact Request',
-                body: `${req.name} (@${req.reg}) requested your contact on ${label}`,
-                actionType: 'activity_approvals'
-              });
-            }
-          });
-        } else if (approvedUids.includes(myUid)) {
-          currentApprovedBuddyIds.add(b.id);
-          if (notifBaselineReady.buddies && !prevNotifSnapshots.myApprovedBuddyIds.has(b.id)) {
-            pushInAppNotification({
-              id: `buddy_approved_${b.id}_${myUid}`,
-              title: 'Contact Request Approved!',
-              body: `${b.studentName} unlocked WhatsApp & Email on ${label}`,
-              actionType: 'tab_buddy'
-            });
-          }
-        }
-      });
-      prevNotifSnapshots.buddyReqKeys = currentBuddyReqKeys;
-      prevNotifSnapshots.myApprovedBuddyIds = currentApprovedBuddyIds;
-      notifBaselineReady.buddies = true;
-
-      // 3. Campus Crew meetup requests & acceptances
-      const currentPartnerReqKeys = new Set();
-      const currentAcceptedPartnerKeys = new Set();
-
-      partners.forEach(p => {
-        const reqs = Array.isArray(p.meetupRequests) ? p.meetupRequests : [];
-        if (p.studentUid === myUid) {
-          reqs.filter(r => r.status === 'pending').forEach(req => {
-            const key = `partner_req_${p.id}_${req.uid}`;
-            currentPartnerReqKeys.add(key);
-            if (notifBaselineReady.partners && !prevNotifSnapshots.partnerReqKeys.has(key)) {
-              pushInAppNotification({
-                id: key,
-                title: 'Campus Crew Request',
-                body: `${req.name} (@${req.reg}) wants to join "${p.activity}"`,
-                actionType: 'activity_approvals'
-              });
-            }
-          });
-        } else {
-          const myReq = reqs.find(r => r.uid === myUid && r.status === 'accepted');
-          if (myReq) {
-            const key = `partner_acc_${p.id}_${myUid}`;
-            currentAcceptedPartnerKeys.add(key);
-            if (notifBaselineReady.partners && !prevNotifSnapshots.myAcceptedPartnerKeys.has(key)) {
-              pushInAppNotification({
-                id: key,
-                title: 'Meetup Accepted!',
-                body: `${p.studentName} accepted your Campus Crew request for "${p.activity}"`,
-                actionType: 'partner_chat',
-                partnerId: p.id,
-                reqUid: myUid
-              });
-            }
-          }
-        }
-      });
-      prevNotifSnapshots.partnerReqKeys = currentPartnerReqKeys;
-      prevNotifSnapshots.myAcceptedPartnerKeys = currentAcceptedPartnerKeys;
-      notifBaselineReady.partners = true;
-
-      syncChatMessageNotificationListeners();
-      renderNotificationsDropdown();
-    }
-
-    function syncChatMessageNotificationListeners() {
-      if (!firebaseDb || !state.isLoggedIn || !state.userUid) return;
-      const myUid = state.userUid;
-      const activeKeys = new Set();
-
-      // Watch boarded CabPool chats
-      rides.forEach(r => {
-        if (getRideTimeStatus(r).isExpired) return;
-        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
-        const isBoarded = r.hostUid === myUid || ridersArr.some(x => x.uid === myUid);
-        if (!isBoarded) return;
-
-        const key = `ride_${r.id}`;
-        activeKeys.add(key);
-        if (!chatNotifUnsubs[key]) {
-          const route = r.direction === 'leaving' ? `VITC (${r.pickup}) → ${r.hub}` : `${r.hub} → VITC (${r.pickup})`;
-          chatNotifUnsubs[key] = firebaseDb
-            .collection('rides')
-            .doc(r.id)
-            .collection('messages')
-            .limit(25)
-            .onSnapshot(snap => {
-              if (!chatNotifInitialized[key]) {
-                snap.docs.forEach(d => chatNotifSeenMsgIds.add(d.id));
-                chatNotifInitialized[key] = true;
-                return;
-              }
-              snap.docChanges().forEach(chg => {
-                if (chg.type !== 'added') return;
-                const d = chg.doc;
-                if (chatNotifSeenMsgIds.has(d.id)) return;
-                chatNotifSeenMsgIds.add(d.id);
-                const msg = d.data() || {};
-                if (msg.senderUid === myUid) return;
-                if (activeRideChatContext && activeRideChatContext.rideId === r.id) return;
-                pushInAppNotification({
-                  id: `msg_${d.id}`,
-                  title: `Cab Chat • ${route}`,
-                  body: `${msg.senderName || 'Co-rider'}: ${msg.text || ''}`,
-                  actionType: 'ride_chat',
-                  rideId: r.id
-                });
-              });
-            }, () => {});
-        }
-      });
-
-      // Watch accepted Campus Crew chats
-      partners.forEach(p => {
-        const reqs = Array.isArray(p.meetupRequests) ? p.meetupRequests : [];
-        reqs.filter(r => r.status === 'accepted').forEach(req => {
-          const isParticipant = p.studentUid === myUid || req.uid === myUid;
-          if (!isParticipant) return;
-          const key = `partner_${p.id}_${req.uid}`;
-          activeKeys.add(key);
-          if (!chatNotifUnsubs[key]) {
-            chatNotifUnsubs[key] = firebaseDb
-              .collection('partners')
-              .doc(p.id)
-              .collection('threads')
-              .doc(req.uid)
-              .collection('messages')
-              .limit(25)
-              .onSnapshot(snap => {
-                if (!chatNotifInitialized[key]) {
-                  snap.docs.forEach(d => chatNotifSeenMsgIds.add(d.id));
-                  chatNotifInitialized[key] = true;
-                  return;
-                }
-                snap.docChanges().forEach(chg => {
-                  if (chg.type !== 'added') return;
-                  const d = chg.doc;
-                  if (chatNotifSeenMsgIds.has(d.id)) return;
-                  chatNotifSeenMsgIds.add(d.id);
-                  const msg = d.data() || {};
-                  if (msg.senderUid === myUid) return;
-                  if (activeChatContext && activeChatContext.partnerId === p.id && activeChatContext.reqUid === req.uid) return;
-                  pushInAppNotification({
-                    id: `pmsg_${d.id}`,
-                    title: `Crew Chat • ${p.activity}`,
-                    body: `${msg.senderName || 'Peer'}: ${msg.text || ''}`,
-                    actionType: 'partner_chat',
-                    partnerId: p.id,
-                    reqUid: req.uid
-                  });
-                });
-              }, () => {});
-          }
-        });
-      });
-
-      // Unsubscribe stale chat watchers
-      Object.keys(chatNotifUnsubs).forEach(k => {
-        if (!activeKeys.has(k)) {
-          chatNotifUnsubs[k]();
-          delete chatNotifUnsubs[k];
-          delete chatNotifInitialized[k];
-        }
-      });
-    }
-
-    function renderNotificationsDropdown() {
-      const pulse = document.getElementById('notifBellPulse');
-      const countEl = document.getElementById('notifBellCount');
-      const listEl = document.getElementById('notifList');
-      const readSet = getReadNotifIds();
-      const unreadCount = inAppNotifications.filter(n => !readSet.has(n.id)).length;
-
-      if (pulse && countEl) {
-        if (state.isLoggedIn && unreadCount > 0) {
-          countEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
-          pulse.classList.remove('hidden');
-        } else {
-          pulse.classList.add('hidden');
-        }
-      }
-
-      if (!listEl) return;
-      if (inAppNotifications.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No new notifications yet. You'll be alerted here for seat requests, approvals &amp; chat messages.</p>`;
+        firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+        firebaseAuth = firebase.auth();
+        firebaseDb = firebase.firestore();
+        firebaseInitError = '';
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        firebaseInitError = err.message || 'Could not initialize Firebase.';
+        updateNetworkBanner(firebaseInitError);
         return;
       }
 
-      listEl.innerHTML = inAppNotifications.map(n => {
-        const isUnread = !readSet.has(n.id);
-        const timeStr = n.createdAt ? new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
-        return `
-          <button type="button" onclick="handleNotificationClick('${escapeJsArg(n.id)}')" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex items-start gap-2.5 ${isUnread ? 'bg-blue-50/40' : ''}">
-            <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? 'bg-blue-600' : 'bg-slate-300'}"></span>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(n.title)}</p>
-                <span class="text-[10px] text-slate-400 shrink-0">${timeStr}</span>
-              </div>
-              <p class="text-[11px] text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(n.body)}</p>
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
+      // Live Campus Announcement Banner (publicly readable)
+      if (announcementUnsub) { announcementUnsub(); announcementUnsub = null; }
+      announcementUnsub = firebaseDb.collection('settings').doc('announcement').onSnapshot(
+        doc => {
+          const text = doc.exists ? String(doc.data()?.text || '').trim() : '';
+          const bar = document.getElementById('campusAnnouncementBar');
+          const txtEl = document.getElementById('campusAnnouncementText');
+          const adminInput = document.getElementById('adminBroadcastInput');
+          if (txtEl) txtEl.textContent = text;
+          if (adminInput && document.activeElement !== adminInput) adminInput.value = text;
+          if (bar) bar.classList.toggle('hidden', !text);
+        },
+        () => {}
+      );
 
-    function toggleNotifPanel(e) {
-      if (e) e.stopPropagation();
-      const panel = document.getElementById('notifPanel');
-      if (!panel) return;
-      const willOpen = panel.classList.contains('hidden');
-      panel.classList.toggle('hidden', !willOpen);
-      if (willOpen) renderNotificationsDropdown();
-    }
+      firebaseAuth.onAuthStateChanged(async user => {
+        if (!user) {
+          clearSignedInState();
+          return;
+        }
+        const email = String(user.email || '').toLowerCase();
+        if (!email.endsWith('@vitstudent.ac.in')) {
+          await firebaseAuth.signOut().catch(() => {});
+          clearSignedInState();
+          showToast('Only official @vitstudent.ac.in Google accounts are allowed.');
+          return;
+        }
 
-    function closeNotifPanel() {
-      document.getElementById('notifPanel')?.classList.add('hidden');
-    }
+        try {
+          const userDoc = await firebaseDb.collection('users').doc(user.uid).get();
+          if (userDoc.exists) {
+            const data = userDoc.data() || {};
+            if (data.banned === true) {
+              await firebaseAuth.signOut().catch(() => {});
+              clearSignedInState();
+              showToast('Your account has been suspended by VITC CabPool Admin.');
+              return;
+            }
+            state.isLoggedIn = true;
+            state.userUid = user.uid;
+            state.userName = data.name || user.displayName || 'VIT Student';
+            state.userEmail = email;
+            state.userReg = data.reg || '';
+            state.userGender = data.gender || '';
+            state.userBlock = data.block || '';
+            state.userPhone = data.phone || '';
+            state.isBanned = false;
 
-    function markAllNotificationsRead() {
-      const readSet = getReadNotifIds();
-      inAppNotifications.forEach(n => readSet.add(n.id));
-      saveReadNotifIds(readSet);
-      renderNotificationsDropdown();
-    }
-
-    function handleNotificationClick(notifId) {
-      const n = inAppNotifications.find(x => x.id === notifId);
-      const readSet = getReadNotifIds();
-      readSet.add(notifId);
-      saveReadNotifIds(readSet);
-      renderNotificationsDropdown();
-      closeNotifPanel();
-      if (!n) return;
-
-      if (n.actionType === 'activity_approvals') {
-        openMyActivityModal('approvals');
-      } else if (n.actionType === 'ride_chat' && n.rideId) {
-        openRideChatModal(n.rideId);
-      } else if (n.actionType === 'partner_chat' && n.partnerId && n.reqUid) {
-        openPartnerChatModal(n.partnerId, n.reqUid);
-      } else if (n.actionType === 'tab_buddy') {
-        switchTab('buddy');
-      }
-    }
-
-    document.addEventListener('click', e => {
-      const wrap = document.getElementById('notifBellWrap');
-      if (wrap && !wrap.contains(e.target)) {
-        closeNotifPanel();
-      }
-    });
-
-    // -------------------- FIREBASE AUTH & LIVE FIRESTORE SYNC --------------------
-    function handleSnapshotError(err, label) {
-      console.error(`${label} snapshot error:`, err);
-      if (err && err.code === 'resource-exhausted') {
-        updateNetworkBanner('Daily database read quota reached. Please try again later.');
-      } else if (err && err.code === 'unavailable') {
-        updateNetworkBanner('Temporarily unable to reach server. Retrying...');
-      }
-    }
-
-    function detachAuthenticatedListeners() {
-      if (ridesUnsub) { ridesUnsub(); ridesUnsub = null; }
-      if (buddiesPublicUnsub) { buddiesPublicUnsub(); buddiesPublicUnsub = null; }
-      if (buddiesMineUnsub) { buddiesMineUnsub(); buddiesMineUnsub = null; }
-      if (partnersUnsub) { partnersUnsub(); partnersUnsub = null; }
-      Object.keys(chatNotifUnsubs).forEach(k => {
-        chatNotifUnsubs[k]();
-        delete chatNotifUnsubs[k];
-        delete chatNotifInitialized[k];
+            updateAuthUI();
+            attachAuthenticatedListeners();
+            syncAdminReportsListener();
+            closeAuthModal();
+          } else {
+            // New verified VIT student — prompt profile completion
+            state.isLoggedIn = false;
+            state.userUid = user.uid;
+            state.userName = user.displayName || 'VIT Student';
+            state.userEmail = email;
+            updateAuthUI();
+            openAuthModal();
+          }
+        } catch (err) {
+          console.error('User profile fetch error:', err);
+          showToast('Could not load your VIT profile. Please retry.');
+        }
       });
+    }
+
+    function clearSignedInState() {
+      detachAuthenticatedListeners();
+      clearChatNotificationListeners();
+      if (adminReportsUnsub) { adminReportsUnsub(); adminReportsUnsub = null; }
+      if (adminHelpUnsub) { adminHelpUnsub(); adminHelpUnsub = null; }
+      if (adminUsersUnsub) { adminUsersUnsub(); adminUsersUnsub = null; }
+
+      state.isLoggedIn = false;
+      state.userUid = '';
+      state.userName = '';
+      state.userEmail = '';
+      state.userReg = '';
+      state.userGender = '';
+      state.userBlock = '';
+      state.userPhone = '';
+      state.isBanned = false;
+      state.adminStudentPreview = false;
+
       rides = [];
       buddies = [];
       buddiesPublicList = [];
@@ -2795,6 +2563,81 @@
       buddyContactsCache = {};
       inAppNotifications = [];
       notifBaselineReady = { rides: false, buddies: false, partners: false };
+
+      updateAuthUI();
+      updateNotifBadge();
+      renderAllViews();
+    }
+
+    function detachAuthenticatedListeners() {
+      if (ridesUnsub) { ridesUnsub(); ridesUnsub = null; }
+      if (buddiesPublicUnsub) { buddiesPublicUnsub(); buddiesPublicUnsub = null; }
+      if (buddiesMineUnsub) { buddiesMineUnsub(); buddiesMineUnsub = null; }
+      if (partnersUnsub) { partnersUnsub(); partnersUnsub = null; }
+    }
+
+    function attachAuthenticatedListeners() {
+      detachAuthenticatedListeners();
+      if (!firebaseDb || !state.isLoggedIn) return;
+
+      ridesUnsub = firebaseDb.collection('rides').limit(150).onSnapshot(
+        snap => {
+          rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          updateNetworkBanner('');
+          syncBoardedContactsForMyRides();
+          evaluateLiveNotifications('rides');
+          syncChatNotificationListeners();
+          checkDeclinedNotices();
+          renderAllViews();
+          handlePendingRideDeepLink();
+        },
+        err => handleSnapshotError(err, 'CabPool rides')
+      );
+
+      // Admin can read all buddies directly; students read public + their own private trips
+      if (isAdminUser()) {
+        buddiesPublicUnsub = firebaseDb.collection('buddies').limit(150).onSnapshot(
+          snap => {
+            buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            buddiesMineList = [];
+            mergeAndRenderBuddies();
+          },
+          err => handleSnapshotError(err, 'Train & Flight trips')
+        );
+      } else {
+        buddiesPublicUnsub = firebaseDb.collection('buddies')
+          .where('visibility', '==', 'public')
+          .limit(120)
+          .onSnapshot(
+            snap => {
+              buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              mergeAndRenderBuddies();
+            },
+            err => handleSnapshotError(err, 'Train & Flight trips')
+          );
+
+        buddiesMineUnsub = firebaseDb.collection('buddies')
+          .where('studentUid', '==', state.userUid)
+          .limit(30)
+          .onSnapshot(
+            snap => {
+              buddiesMineList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              mergeAndRenderBuddies();
+            },
+            err => handleSnapshotError(err, 'My trips')
+          );
+      }
+
+      partnersUnsub = firebaseDb.collection('partners').limit(100).onSnapshot(
+        snap => {
+          partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          evaluateLiveNotifications('partners');
+          syncChatNotificationListeners();
+          checkDeclinedNotices();
+          renderAllViews();
+        },
+        err => handleSnapshotError(err, 'Campus Crew')
+      );
     }
 
     function mergeAndRenderBuddies() {
@@ -2802,233 +2645,99 @@
       buddiesPublicList.forEach(b => map.set(b.id, b));
       buddiesMineList.forEach(b => map.set(b.id, b));
       buddies = Array.from(map.values());
-      syncApprovedBuddyContacts();
-      renderBuddies();
-      updateHeroStats();
-      updateMyActivityUI();
+      syncBuddyContactsForApproved();
+      evaluateLiveNotifications('buddies');
       checkDeclinedNotices();
-      evaluateLiveNotifications();
+      renderAllViews();
     }
 
-    function syncBoardedContactsForMyRides() {
-      if (!firebaseDb || !state.isLoggedIn || !state.userUid) return;
-      const myUid = state.userUid;
-      rides.forEach(r => {
-        if (getRideTimeStatus(r).isExpired) return;
-        const ridersArr = Array.isArray(r.riders) ? r.riders : [];
-        const isBoarded = r.hostUid === myUid || ridersArr.some(x => x.uid === myUid) || isAdminUser();
-        if (!isBoarded) return;
-        firebaseDb.collection('rides').doc(r.id).collection('contacts').get()
-          .then(snap => {
-            const map = {};
-            snap.docs.forEach(d => { map[d.id] = d.data(); });
-            rideContactsCache[r.id] = map;
-            renderRides();
-          })
-          .catch(() => {});
-      });
+    function handleSnapshotError(err, label) {
+      console.error(`Firestore listener error (${label}):`, err);
+      if (err && err.code === 'resource-exhausted') {
+        updateNetworkBanner('Daily database quota reached. Live updates will resume automatically after reset.');
+      } else if (err && err.code === 'permission-denied') {
+        updateNetworkBanner(`Permission denied loading ${label}. Ensure updated Firestore rules are published.`);
+      } else if (!navigator.onLine) {
+        updateNetworkBanner('You are offline. Live updates will resume once reconnected.');
+      }
     }
 
-    function syncApprovedBuddyContacts() {
-      if (!firebaseDb || !state.isLoggedIn || !state.userUid) return;
-      const myUid = state.userUid;
-      buddies.forEach(b => {
-        const approved = Array.isArray(b.approvedContactUids) ? b.approvedContactUids : [];
-        if (b.studentUid !== myUid && !approved.includes(myUid) && !isAdminUser()) return;
-        if (buddyContactsCache[b.id]) return;
-        firebaseDb.collection('buddies').doc(b.id).collection('contact').doc('info').get()
-          .then(doc => {
-            if (doc.exists) {
-              buddyContactsCache[b.id] = doc.data();
-              renderBuddies();
-            }
-          })
-          .catch(() => {});
-      });
-    }
-
-    function attachAuthenticatedListeners() {
+    async function syncBoardedContactsForMyRides() {
       if (!firebaseDb || !state.isLoggedIn) return;
-      detachAuthenticatedListeners();
-
-      ridesUnsub = firebaseDb.collection('rides').limit(150).onSnapshot(
-        snap => {
-          rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          syncBoardedContactsForMyRides();
-          renderRides();
-          updateHeroStats();
-          updateMyActivityUI();
-          checkDeclinedNotices();
-          evaluateLiveNotifications();
-          handlePendingRideDeepLink();
-        },
-        err => handleSnapshotError(err, 'Rides')
+      const myUid = state.userUid;
+      const myBoardedRides = rides.filter(r =>
+        r.hostUid === myUid ||
+        (Array.isArray(r.boardedUids) && r.boardedUids.includes(myUid)) ||
+        (Array.isArray(r.riders) && r.riders.some(m => m.uid === myUid))
       );
-
-      buddiesPublicUnsub = firebaseDb.collection('buddies')
-        .where('visibility', '==', 'public')
-        .limit(150)
-        .onSnapshot(
-          snap => {
-            buddiesPublicList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            mergeAndRenderBuddies();
-          },
-          err => handleSnapshotError(err, 'Public Buddies')
-        );
-
-      buddiesMineUnsub = firebaseDb.collection('buddies')
-        .where('studentUid', '==', state.userUid)
-        .limit(50)
-        .onSnapshot(
-          snap => {
-            buddiesMineList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            mergeAndRenderBuddies();
-          },
-          err => handleSnapshotError(err, 'My Buddies')
-        );
-
-      partnersUnsub = firebaseDb.collection('partners').limit(120).onSnapshot(
-        snap => {
-          partners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          renderPartners();
-          updateHeroStats();
-          updateMyActivityUI();
-          checkDeclinedNotices();
-          evaluateLiveNotifications();
-        },
-        err => handleSnapshotError(err, 'Partners')
-      );
+      let updated = false;
+      for (const r of myBoardedRides) {
+        try {
+          const snap = await firebaseDb.collection('rides').doc(r.id).collection('contacts').get();
+          const map = {};
+          snap.docs.forEach(d => { map[d.id] = d.data(); });
+          rideContactsCache[r.id] = map;
+          updated = true;
+        } catch (e) {}
+      }
+      if (updated) renderRides();
     }
 
-    function cleanupExpiredTrips() {
-      if (!state.isLoggedIn) return;
-      renderRides();
-      renderBuddies();
-      updateHeroStats();
-      updateMyActivityUI();
+    async function syncBuddyContactsForApproved() {
+      if (!firebaseDb || !state.isLoggedIn) return;
+      const myUid = state.userUid;
+      const eligible = buddies.filter(b =>
+        b.studentUid === myUid ||
+        (Array.isArray(b.approvedContactUids) && b.approvedContactUids.includes(myUid))
+      );
+      let updated = false;
+      for (const b of eligible) {
+        if (buddyContactsCache[b.id]) continue;
+        try {
+          const doc = await firebaseDb.collection('buddies').doc(b.id).collection('contact').doc('info').get();
+          if (doc.exists) {
+            buddyContactsCache[b.id] = doc.data();
+            updated = true;
+          }
+        } catch (e) {}
+      }
+      if (updated) renderBuddies();
     }
 
-    function initFirebase() {
-      if (!window.firebase) {
-        firebaseInitError = 'Firebase SDK failed to load.';
+    // -------------------- AUTH MODAL & PROFILE MANAGEMENT --------------------
+    async function signInWithVitGoogle() {
+      if (firebaseInitError || !firebaseAuth) {
+        showToast(firebaseInitError || 'Firebase is not configured yet.');
         return;
       }
-      const unconfiguredToken = '__FIREBASE_' + 'API_KEY__';
-      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes(unconfiguredToken)) {
-        firebaseInitError = 'Firebase API key not configured yet.';
-        return;
-      }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ hd: 'vitstudent.ac.in', prompt: 'select_account' });
       try {
-        firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
-        firebaseAuth = firebase.auth();
-        firebaseDb = firebase.firestore();
-
-        // Public campus announcement listener
-        if (announcementUnsub) announcementUnsub();
-        announcementUnsub = firebaseDb.collection('settings').doc('announcement').onSnapshot(
-          doc => {
-            const bar = document.getElementById('campusAnnouncementBar');
-            const textEl = document.getElementById('campusAnnouncementText');
-            const inputEl = document.getElementById('adminBroadcastInput');
-            const txt = doc.exists ? (doc.data()?.text || '').trim() : '';
-            if (inputEl && !inputEl.matches(':focus')) inputEl.value = txt;
-            if (bar && textEl) {
-              if (txt) {
-                textEl.textContent = txt;
-                bar.classList.remove('hidden');
-              } else {
-                bar.classList.add('hidden');
-              }
-            }
-          },
-          () => {}
-        );
-
-        firebaseAuth.onAuthStateChanged(async user => {
-          if (!user) {
-            state.isLoggedIn = false;
-            state.userUid = '';
-            state.userName = '';
-            state.userEmail = '';
-            state.userReg = '';
-            state.userGender = '';
-            state.userBlock = '';
-            state.userPhone = '';
-            state.isBanned = false;
-            detachAuthenticatedListeners();
-            syncAdminReportsListener();
-            updateAuthUI();
-            renderAllViews();
-            return;
-          }
-
-          const email = (user.email || '').toLowerCase();
-          if (!email.endsWith('@vitstudent.ac.in')) {
-            await firebaseAuth.signOut();
-            showToast('Only @vitstudent.ac.in Google accounts are allowed.');
-            return;
-          }
-
-          try {
-            const userDoc = await firebaseDb.collection('users').doc(user.uid).get();
-            if (userDoc.exists) {
-              const data = userDoc.data() || {};
-              if (data.banned === true && !ADMIN_EMAILS.includes(email)) {
-                await firebaseAuth.signOut();
-                showToast('Your account has been suspended by VITC CabPool Admin.');
-                return;
-              }
-              state.isLoggedIn = true;
-              state.userUid = user.uid;
-              state.userName = data.name || user.displayName || 'VITC Student';
-              state.userEmail = email;
-              state.userReg = data.reg || '';
-              state.userGender = data.gender || 'male';
-              state.userBlock = data.block || 'Main Gate';
-              state.userPhone = data.phone || '';
-              state.isBanned = Boolean(data.banned);
-
-              updateAuthUI();
-              attachAuthenticatedListeners();
-              syncAdminReportsListener();
-              renderAllViews();
-
-              try {
-                if (!localStorage.getItem('vitc_cabpool_tour_done')) {
-                  setTimeout(() => openOnboardingGuide(), 650);
-                }
-              } catch (e) {}
-            } else {
-              // Authenticated with @vitstudent.ac.in, needs first-time profile setup
-              state.isLoggedIn = false;
-              state.userUid = user.uid;
-              state.userName = user.displayName || 'VITC Student';
-              state.userEmail = email;
-              updateAuthUI();
-              openAuthModal();
-            }
-          } catch (err) {
-            console.error('Auth profile fetch error:', err);
-            showToast('Could not load student profile. Please try again.');
-          }
-        });
+        await firebaseAuth.signInWithPopup(provider);
       } catch (err) {
-        firebaseInitError = err.message || 'Firebase init failed.';
-        console.error('Firebase init error:', err);
+        if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
+          try {
+            await firebaseAuth.signInWithRedirect(provider);
+          } catch (rErr) {
+            showToast(rErr.message || 'Sign-in failed.');
+          }
+        } else if (err && err.code !== 'auth/popup-closed-by-user') {
+          console.error('Google Sign-In error:', err);
+          showToast(err.message || 'Could not sign in with Google.');
+        }
       }
     }
 
-    // -------------------- VIT CHENNAI SIGN-IN & PROFILE MODAL --------------------
     function openAuthModal() {
       const modal = document.getElementById('authModal');
-      const googleStep = document.getElementById('authGoogleStep');
-      const profStep = document.getElementById('authProfileStep');
-      const sumStep = document.getElementById('authSummaryStep');
+      const gStep = document.getElementById('authGoogleStep');
+      const pStep = document.getElementById('authProfileStep');
+      const sStep = document.getElementById('authSummaryStep');
       if (!modal) return;
 
-      googleStep?.classList.add('hidden');
-      profStep?.classList.add('hidden');
-      sumStep?.classList.add('hidden');
+      gStep?.classList.add('hidden');
+      pStep?.classList.add('hidden');
+      sStep?.classList.add('hidden');
 
       if (state.isLoggedIn) {
         document.getElementById('sumName').textContent = state.userName;
@@ -3043,17 +2752,19 @@
             ? `✓ ${sharedCount} Ride${sharedCount === 1 ? '' : 's'} Shared`
             : '0 Rides Shared yet';
         }
-        sumStep?.classList.remove('hidden');
+        sStep?.classList.remove('hidden');
       } else if (firebaseAuth && firebaseAuth.currentUser) {
-        const u = firebaseAuth.currentUser;
-        document.getElementById('authVerifiedEmail').textContent = u.email || '';
-        document.getElementById('profName').value = u.displayName || 'VITC Student';
         isGenderLocked = false;
+        authSelectedGender = '';
+        document.getElementById('authVerifiedEmail').textContent = firebaseAuth.currentUser.email || '';
+        document.getElementById('profName').value = firebaseAuth.currentUser.displayName || 'VIT Student';
+        document.getElementById('profReg').value = '';
+        document.getElementById('profPhone').value = '';
         document.getElementById('genderLockNotice')?.classList.add('hidden');
         selectAuthGender('male');
-        profStep?.classList.remove('hidden');
+        pStep?.classList.remove('hidden');
       } else {
-        googleStep?.classList.remove('hidden');
+        gStep?.classList.remove('hidden');
       }
 
       modal.classList.remove('hidden');
@@ -3063,36 +2774,22 @@
       document.getElementById('authModal')?.classList.add('hidden');
     }
 
-    async function signInWithVitGoogle() {
-      if (!firebaseAuth) {
-        showToast(firebaseInitError || 'Firebase is still initializing. Please try again.');
-        return;
+    function populateBlockOptions(gender, currentBlock) {
+      const sel = document.getElementById('profBlock');
+      if (!sel) return;
+      const list = gender === 'female' ? [...FEMALE_BLOCKS] : [...MALE_BLOCKS];
+      if (currentBlock && !list.includes(currentBlock)) {
+        list.unshift(currentBlock);
       }
-      const btn = document.getElementById('googleSignInBtn');
-      if (btn) btn.disabled = true;
-      try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ hd: 'vitstudent.ac.in', prompt: 'select_account' });
-        const result = await firebaseAuth.signInWithPopup(provider);
-        const email = (result.user?.email || '').toLowerCase();
-        if (!email.endsWith('@vitstudent.ac.in')) {
-          await firebaseAuth.signOut();
-          showToast('Access denied: Please sign in with your @vitstudent.ac.in email.');
-          return;
-        }
-        closeAuthModal();
-      } catch (err) {
-        console.error('Google Sign-In error:', err);
-        if (err && err.code !== 'auth/popup-closed-by-user') {
-          showToast(err.message || 'Google Sign-In failed. Please try again.');
-        }
-      } finally {
-        if (btn) btn.disabled = false;
-      }
+      sel.innerHTML = list.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      if (currentBlock) sel.value = currentBlock;
     }
 
     function selectAuthGender(gender) {
-      if (isGenderLocked) return;
+      if (isGenderLocked && authSelectedGender && gender !== authSelectedGender) {
+        showToast('Gender is permanently locked after signup.');
+        return;
+      }
       authSelectedGender = gender === 'female' ? 'female' : 'male';
       const mBtn = document.getElementById('profGenderMale');
       const fBtn = document.getElementById('profGenderFemale');
@@ -3100,16 +2797,7 @@
       const idleCls = 'py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 transition-colors';
       if (mBtn) mBtn.className = authSelectedGender === 'male' ? activeCls : idleCls;
       if (fBtn) fBtn.className = authSelectedGender === 'female' ? activeCls : idleCls;
-      populateHostelBlockSelect(authSelectedGender);
-    }
-
-    function populateHostelBlockSelect(gender) {
-      const sel = document.getElementById('profBlock');
-      if (!sel) return;
-      const blocks = gender === 'female' ? FEMALE_BLOCKS : MALE_BLOCKS;
-      const current = sel.value;
-      sel.innerHTML = blocks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
-      if (blocks.includes(current)) sel.value = current;
+      populateBlockOptions(authSelectedGender, state.userBlock);
     }
 
     function toggleWhatsappInfo() {
@@ -3121,75 +2809,65 @@
     }
 
     function enterEditProfileMode() {
-      if (!state.isLoggedIn) return;
       document.getElementById('authSummaryStep')?.classList.add('hidden');
+      const pStep = document.getElementById('authProfileStep');
+      isGenderLocked = Boolean(state.userGender);
+      authSelectedGender = state.userGender || 'male';
       document.getElementById('authVerifiedEmail').textContent = state.userEmail;
       document.getElementById('profName').value = state.userName;
       document.getElementById('profReg').value = state.userReg;
       document.getElementById('profPhone').value = state.userPhone || '';
       document.getElementById('profDeclare').checked = true;
       document.getElementById('profConsent').checked = true;
-
-      isGenderLocked = false;
-      selectAuthGender(state.userGender || 'male');
-      isGenderLocked = true;
-      document.getElementById('genderLockNotice')?.classList.remove('hidden');
-
-      const blockSel = document.getElementById('profBlock');
-      if (blockSel && state.userBlock) blockSel.value = state.userBlock;
-
-      document.getElementById('authProfileStep')?.classList.remove('hidden');
+      document.getElementById('genderLockNotice')?.classList.toggle('hidden', !isGenderLocked);
+      selectAuthGender(authSelectedGender);
+      populateBlockOptions(authSelectedGender, state.userBlock);
+      pStep?.classList.remove('hidden');
     }
 
     async function saveUserProfile(e) {
       e.preventDefault();
-      const user = firebaseAuth?.currentUser;
-      if (!user || !firebaseDb) return showToast('Please sign in first.');
-
-      const regRaw = (document.getElementById('profReg')?.value || '').trim().replace(/^@+/, '');
-      if (!/^[a-zA-Z0-9._-]{3,18}$/.test(regRaw)) {
-        return showToast('Username must be 3–18 letters, numbers, dots, or underscores.');
-      }
-      const phoneRaw = (document.getElementById('profPhone')?.value || '').trim();
-      const cleanPhone = phoneRaw ? sanitizeIndianPhone(phoneRaw) : '';
-      if (phoneRaw && !cleanPhone) {
+      if (!firebaseAuth || !firebaseAuth.currentUser || !firebaseDb) return;
+      const user = firebaseAuth.currentUser;
+      const reg = (document.getElementById('profReg')?.value || '').trim().replace(/^@+/, '');
+      const block = document.getElementById('profBlock')?.value || '';
+      const rawPhone = (document.getElementById('profPhone')?.value || '').trim();
+      const phone = rawPhone ? sanitizeIndianPhone(rawPhone) : '';
+      if (rawPhone && !phone) {
         return showToast('Enter a valid 10-digit Indian mobile number or leave it blank.');
       }
+      if (!authSelectedGender) {
+        return showToast('Please select your gender.');
+      }
 
-      const gender = isGenderLocked ? state.userGender : (authSelectedGender || 'male');
-      const block = document.getElementById('profBlock').value;
-      const officialName = user.displayName || state.userName || 'VITC Student';
-      const email = (user.email || '').toLowerCase();
-
-      const profilePayload = {
+      const profileDoc = {
         uid: user.uid,
-        name: officialName,
-        email,
-        reg: regRaw,
-        gender,
+        name: user.displayName || state.userName || 'VIT Student',
+        email: String(user.email || '').toLowerCase(),
+        reg,
+        gender: isGenderLocked ? state.userGender : authSelectedGender,
         block,
-        phone: cleanPhone,
+        phone,
         banned: false,
-        consentAt: Date.now()
+        consentAcceptedAt: Date.now(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
       try {
-        await firebaseDb.collection('users').doc(user.uid).set(profilePayload, { merge: true });
+        await firebaseDb.collection('users').doc(user.uid).set(profileDoc, { merge: true });
         state.isLoggedIn = true;
-        state.userUid = user.uid;
-        state.userName = officialName;
-        state.userEmail = email;
-        state.userReg = regRaw;
-        state.userGender = gender;
-        state.userBlock = block;
-        state.userPhone = cleanPhone;
-
+        state.userUid = profileDoc.uid;
+        state.userName = profileDoc.name;
+        state.userEmail = profileDoc.email;
+        state.userReg = profileDoc.reg;
+        state.userGender = profileDoc.gender;
+        state.userBlock = profileDoc.block;
+        state.userPhone = profileDoc.phone;
         closeAuthModal();
         updateAuthUI();
         attachAuthenticatedListeners();
         syncAdminReportsListener();
-        renderAllViews();
-        showToast('Verified VIT Chennai profile saved!');
+        showToast('Verified VIT profile saved!');
       } catch (err) {
         console.error('Save profile error:', err);
         showToast('Could not save profile. Please try again.');
@@ -3197,14 +2875,12 @@
     }
 
     async function signOutUser() {
-      if (!firebaseAuth) return;
-      try {
-        await firebaseAuth.signOut();
-        closeAuthModal();
-        showToast('Signed out.');
-      } catch (err) {
-        console.error(err);
+      if (firebaseAuth) {
+        await firebaseAuth.signOut().catch(() => {});
       }
+      closeAuthModal();
+      clearSignedInState();
+      showToast('Signed out.');
     }
 
     function toggleAdminStudentPreview() {
@@ -3212,48 +2888,49 @@
       state.adminStudentPreview = !state.adminStudentPreview;
       updateAuthUI();
       renderAllViews();
-      showToast(state.adminStudentPreview ? 'Previewing as a regular student' : 'Returned to Admin view');
+      showToast(state.adminStudentPreview ? 'Previewing as regular VIT student.' : 'Switched back to Admin view.');
     }
 
     function updateAuthUI() {
       const authBtn = document.getElementById('authToggleBtn');
-      const adminBtn = document.getElementById('adminReportsBtn');
-      const activityBtn = document.getElementById('myActivityBtn');
-      const notifWrap = document.getElementById('notifBellWrap');
       const banner = document.getElementById('authBanner');
+      const adminBtn = document.getElementById('adminReportsBtn');
+      const actBtn = document.getElementById('myActivityBtn');
+      const bellWrap = document.getElementById('notifBellWrap');
+
+      if (adminBtn) {
+        const showAdmin = isEffectiveAdminView();
+        adminBtn.classList.toggle('hidden', !showAdmin);
+        adminBtn.classList.toggle('inline-flex', showAdmin);
+      }
+      if (actBtn) {
+        actBtn.classList.toggle('hidden', !state.isLoggedIn);
+        actBtn.classList.toggle('inline-flex', state.isLoggedIn);
+      }
+      if (bellWrap) {
+        bellWrap.classList.toggle('hidden', !state.isLoggedIn);
+      }
 
       if (authBtn) {
         if (state.isLoggedIn) {
-          const firstName = escapeHtml((state.userName || 'Student').split(' ')[0]);
-          authBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${firstName}</span>`;
-          authBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
+          const firstName = (state.userName || 'Student').split(' ')[0];
+          authBtn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 max-w-[104px] sm:max-w-[160px] truncate transition-colors border bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
+          authBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span><span class="truncate">${escapeHtml(firstName)}</span>`;
         } else {
+          authBtn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border bg-blue-600 text-white border-blue-600 hover:bg-blue-700';
           authBtn.textContent = 'Sign In';
-          authBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border bg-slate-900 text-white border-slate-900 hover:bg-slate-800';
         }
-      }
-
-      if (adminBtn) {
-        adminBtn.classList.toggle('hidden', !isAdminUser());
-        adminBtn.classList.toggle('inline-flex', isAdminUser());
-      }
-      if (activityBtn) {
-        activityBtn.classList.toggle('hidden', !state.isLoggedIn);
-        activityBtn.classList.toggle('inline-flex', state.isLoggedIn);
-      }
-      if (notifWrap) {
-        notifWrap.classList.toggle('hidden', !state.isLoggedIn);
       }
 
       if (banner) {
         const showInstall = !isRunningStandalonePwa();
         if (state.isLoggedIn) {
           banner.innerHTML = `
-            <div class="truncate text-slate-600">
-              Signed in as <strong class="text-slate-900">${escapeHtml(state.userName)}</strong> • @${escapeHtml(state.userReg)} • ${escapeHtml(state.userBlock)}
+            <div class="truncate text-slate-600 min-w-0 max-w-full sm:max-w-[55%]">
+              Signed in as <strong class="text-slate-900">${escapeHtml(state.userName)}</strong> <span class="text-slate-400">• @${escapeHtml(state.userReg)}</span>
             </div>
-            <div class="flex items-center gap-3 shrink-0 ml-2">
-              ${isAdminUser() ? `<button type="button" onclick="toggleAdminStudentPreview()" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">${state.adminStudentPreview ? 'Exit Student Preview' : 'Preview as Student'}</button>` : ''}
+            <div class="flex items-center gap-2.5 sm:gap-3 shrink-0 flex-wrap">
+              ${isAdminUser() ? `<button type="button" onclick="toggleAdminStudentPreview()" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold text-[10px]">${state.adminStudentPreview ? 'Exit Preview' : 'Student View'}</button>` : ''}
               ${showInstall ? `<button type="button" onclick="promptInstallApp()" class="font-semibold text-emerald-700 hover:underline">Install App</button>` : ''}
               <button type="button" onclick="openHelpModal()" class="font-semibold text-slate-600 hover:text-blue-600">Help</button>
               <button type="button" onclick="openOnboardingGuide()" class="font-semibold text-slate-600 hover:text-blue-600">Guide</button>
@@ -3262,10 +2939,10 @@
           `;
         } else {
           banner.innerHTML = `
-            <div class="truncate text-slate-500">
-              Verified <strong class="text-slate-700">@vitstudent.ac.in</strong> accounts only • Sign in to view &amp; post rides
+            <div class="truncate text-slate-500 min-w-0">
+              Verified <strong class="text-slate-700">@vitstudent.ac.in</strong> only • Sign in to browse &amp; post
             </div>
-            <div class="flex items-center gap-3 shrink-0 ml-2">
+            <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
               ${showInstall ? `<button type="button" onclick="promptInstallApp()" class="font-semibold text-emerald-700 hover:underline">Install App</button>` : ''}
               <button type="button" onclick="openOnboardingGuide()" class="font-semibold text-slate-600 hover:text-blue-600">Guide</button>
               <button type="button" onclick="openAuthModal()" class="font-semibold text-blue-600 hover:underline">Sign In →</button>
@@ -3275,11 +2952,11 @@
       }
     }
 
-    // -------------------- CONFIRMATION & LATE-JOIN MODALS --------------------
+    // -------------------- CONFIRMATION DIALOG, CLEANUP & LATE-JOIN HELPER --------------------
     function openConfirmModal(message, onConfirm) {
       confirmCallback = onConfirm;
       const msgEl = document.getElementById('confirmModalMessage');
-      if (msgEl) msgEl.textContent = message;
+      if (msgEl) msgEl.textContent = message || 'Are you sure?';
       document.getElementById('confirmModal')?.classList.remove('hidden');
     }
 
@@ -3289,18 +2966,25 @@
     }
 
     async function executeConfirmModal() {
-      const cb = confirmCallback;
+      const fn = confirmCallback;
       closeConfirmModal();
-      if (typeof cb === 'function') await cb();
+      if (typeof fn === 'function') await fn();
+    }
+
+    function cleanupExpiredTrips() {
+      renderAllViews();
     }
 
     function openLateJoinEmailModal(ride) {
-      const summary = document.getElementById('lateJoinSummaryText');
-      const mailBtn = document.getElementById('lateJoinMailtoBtn');
+      if (!ride) return;
       const route = ride.direction === 'leaving' ? `VITC (${ride.pickup}) → ${ride.hub}` : `${ride.hub} → VITC (${ride.pickup})`;
-      pendingLateJoinEmailText = `Hi ${ride.hostName}, I just sent a late-join request on VITC CabPool for ${route} (${formatDateShort(ride.date)} at ${formatTime12(ride.time)}). - ${state.userName} (@${state.userReg}, ${state.userBlock})`;
-      if (summary) summary.textContent = pendingLateJoinEmailText;
-      if (mailBtn) mailBtn.href = buildStudentEmailUrl(ride.hostEmail, `VITC CabPool Late Join: ${route}`, pendingLateJoinEmailText) || '#';
+      const subject = `VITC CabPool Late Join Request: ${route} (${formatDateShort(ride.date)})`;
+      const body = `Hi ${ride.hostName},\n\nI sent a late-join request on VITC CabPool for ${route} (${formatDateShort(ride.date)} at ${formatTime12(ride.time)}).\n\n- ${state.userName} (@${state.userReg}, ${state.userBlock})`;
+      pendingLateJoinEmailText = `${subject}\n\n${body}`;
+      const sumEl = document.getElementById('lateJoinSummaryText');
+      const mailBtn = document.getElementById('lateJoinMailtoBtn');
+      if (sumEl) sumEl.textContent = `Route: ${route} • Host: ${ride.hostName}`;
+      if (mailBtn) mailBtn.href = buildStudentEmailUrl(ride.hostEmail || '', subject, body) || '#';
       document.getElementById('lateJoinEmailModal')?.classList.remove('hidden');
     }
 
@@ -3309,36 +2993,34 @@
     }
 
     function copyLateJoinEmailDetails() {
-      if (pendingLateJoinEmailText) {
-        copyTextToClipboard(pendingLateJoinEmailText, 'Message copied to clipboard!');
-      }
+      if (pendingLateJoinEmailText) copyTextToClipboard(pendingLateJoinEmailText, 'Message copied!');
     }
 
-    // -------------------- INTERACTIVE ONBOARDING TOUR --------------------
+    // -------------------- INTERACTIVE ONBOARDING GUIDE --------------------
     const ONBOARDING_STEPS = [
       {
-        targetId: 'desk-nav-rides',
-        badge: 'Step 1 of 4 • CabPool',
-        title: 'Split Cabs to Airport, Central & Tambaram',
-        body: 'Browse verified VIT Chennai cab shares, filter by Girls Only / Boys Only, and claim a seat to unlock private Cab Chat & contacts.'
+        title: 'Find or Post Verified Cabs',
+        body: 'Switch between Leaving VITC and Returning to split Uber/Ola fares to Airport (MAA), Central, Egmore, or Kilambakkam.',
+        tab: 'rides',
+        selector: '#tourDirectionToggle'
       },
       {
-        targetId: 'desk-nav-buddy',
-        badge: 'Step 2 of 4 • Train & Flight',
-        title: 'Find Co-Travelers on Your Train or Flight',
-        body: 'Post your train or flight number to automatically match with VITC students boarding the same carrier and coordinate cabs together.'
+        title: 'Match Train & Flight Co-Travelers',
+        body: 'Post your Train or Flight number to find VITC students on the exact same carrier — and auto-bridge straight to CabPool!',
+        tab: 'buddy',
+        selector: '#desk-nav-buddy'
       },
       {
-        targetId: 'myActivityBtn',
-        badge: 'Step 3 of 4 • Activity & Bell',
-        title: 'Track Approvals & Live Alerts',
-        body: 'Approve seat or contact requests in 1 tap and get instant notifications when hosts approve you or send a Cab Chat message.'
+        title: 'Campus Crew & Private Chat',
+        body: 'Find verified VIT Chennai buddies for library study sessions, badminton, coffee, or OMR mall trips.',
+        tab: 'partner',
+        selector: '#desk-nav-partner'
       },
       {
-        targetId: 'desktopSosBtn',
-        badge: 'Step 4 of 4 • Campus Safety',
-        title: '1-Tap Emergency SOS & Admin Help',
-        body: 'Send a pre-filled WhatsApp emergency alert with ride details anytime, or reach Admin directly via the Help button.'
+        title: 'Track Everything in My Activity',
+        body: 'Approve seat requests, open private Cab Chats, and see your sent requests in one place.',
+        tab: 'rides',
+        selector: '#myActivityBtn'
       }
     ];
 
@@ -3348,71 +3030,8 @@
       renderOnboardingStep();
     }
 
-    function closeOnboardingGuide(completed) {
+    function closeOnboardingGuide() {
       document.getElementById('onboardingTourRoot')?.classList.add('hidden');
-      try {
-        localStorage.setItem('vitc_cabpool_tour_done', completed ? '1' : 'skipped');
-      } catch (e) {}
-    }
-
-    function renderOnboardingStep() {
-      const step = ONBOARDING_STEPS[onboardingStepIndex] || ONBOARDING_STEPS[0];
-      const badge = document.getElementById('onboardingStepBadge');
-      const bar = document.getElementById('onboardingProgressBar');
-      const content = document.getElementById('onboardingStepContent');
-      const prevBtn = document.getElementById('onboardingPrevBtn');
-      const nextBtn = document.getElementById('onboardingNextBtn');
-      const dots = document.getElementById('onboardingDots');
-
-      if (badge) badge.textContent = step.badge;
-      if (bar) bar.style.width = `${Math.round(((onboardingStepIndex + 1) / ONBOARDING_STEPS.length) * 100)}%`;
-      if (content) {
-        content.innerHTML = `
-          <h4 class="text-sm font-bold text-slate-900">${escapeHtml(step.title)}</h4>
-          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(step.body)}</p>
-        `;
-      }
-      if (prevBtn) prevBtn.classList.toggle('invisible', onboardingStepIndex === 0);
-      if (nextBtn) nextBtn.textContent = onboardingStepIndex === ONBOARDING_STEPS.length - 1 ? 'Finish ✓' : 'Next →';
-      if (dots) {
-        dots.innerHTML = ONBOARDING_STEPS.map((_, idx) =>
-          `<span class="w-1.5 h-1.5 rounded-full ${idx === onboardingStepIndex ? 'bg-blue-600' : 'bg-slate-300'}"></span>`
-        ).join('');
-      }
-
-      const target = document.getElementById(step.targetId);
-      const ring = document.getElementById('tourSpotlightRing');
-      const pop = document.getElementById('tourPopover');
-      const arrow = document.getElementById('tourArrow');
-      if (!ring || !pop) return;
-
-      const rect = target && target.offsetParent !== null
-        ? target.getBoundingClientRect()
-        : { top: 20, left: window.innerWidth / 2 - 60, width: 120, height: 36, bottom: 56 };
-
-      const pad = 6;
-      ring.style.top = `${Math.max(4, rect.top - pad)}px`;
-      ring.style.left = `${Math.max(4, rect.left - pad)}px`;
-      ring.style.width = `${rect.width + pad * 2}px`;
-      ring.style.height = `${rect.height + pad * 2}px`;
-
-      const popWidth = Math.min(350, window.innerWidth - 24);
-      const leftPos = Math.min(Math.max(12, rect.left), window.innerWidth - popWidth - 12);
-      const topPos = Math.min(rect.bottom + 14, window.innerHeight - 210);
-      pop.style.left = `${leftPos}px`;
-      pop.style.top = `${Math.max(16, topPos)}px`;
-      if (arrow) {
-        arrow.style.top = '-6px';
-        arrow.style.left = `${Math.min(Math.max(18, rect.left - leftPos + rect.width / 2 - 6), popWidth - 28)}px`;
-      }
-    }
-
-    function nextOnboardingStep() {
-      if (onboardingStepIndex >= ONBOARDING_STEPS.length - 1) {
-        return closeOnboardingGuide(true);
-      }
-      onboardingStepIndex++;
-      renderOnboardingStep();
     }
 
     function prevOnboardingStep() {
@@ -3420,6 +3039,323 @@
         onboardingStepIndex--;
         renderOnboardingStep();
       }
+    }
+
+    function nextOnboardingStep() {
+      if (onboardingStepIndex < ONBOARDING_STEPS.length - 1) {
+        onboardingStepIndex++;
+        renderOnboardingStep();
+      } else {
+        closeOnboardingGuide();
+      }
+    }
+
+    function renderOnboardingStep() {
+      const step = ONBOARDING_STEPS[onboardingStepIndex];
+      if (!step) return closeOnboardingGuide();
+      if (step.tab && state.activeTab !== step.tab) switchTab(step.tab, false);
+
+      const badge = document.getElementById('onboardingStepBadge');
+      const bar = document.getElementById('onboardingProgressBar');
+      const content = document.getElementById('onboardingStepContent');
+      const prevBtn = document.getElementById('onboardingPrevBtn');
+      const nextBtn = document.getElementById('onboardingNextBtn');
+      const dots = document.getElementById('onboardingDots');
+      const ring = document.getElementById('tourSpotlightRing');
+      const pop = document.getElementById('tourPopover');
+      const arrow = document.getElementById('tourArrow');
+
+      if (badge) badge.textContent = `Step ${onboardingStepIndex + 1} of ${ONBOARDING_STEPS.length}`;
+      if (bar) bar.style.width = `${Math.round(((onboardingStepIndex + 1) / ONBOARDING_STEPS.length) * 100)}%`;
+      if (content) {
+        content.innerHTML = `
+          <h4 class="text-sm font-bold text-slate-900">${escapeHtml(step.title)}</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(step.body)}</p>
+        `;
+      }
+      if (prevBtn) prevBtn.disabled = onboardingStepIndex === 0;
+      if (nextBtn) nextBtn.textContent = onboardingStepIndex === ONBOARDING_STEPS.length - 1 ? 'Done ✓' : 'Next →';
+      if (dots) {
+        dots.innerHTML = ONBOARDING_STEPS.map((_, idx) =>
+          `<span class="w-1.5 h-1.5 rounded-full ${idx === onboardingStepIndex ? 'bg-blue-600' : 'bg-slate-300'}"></span>`
+        ).join('');
+      }
+
+      const targetEl = document.querySelector(step.selector);
+      const rect = targetEl ? targetEl.getBoundingClientRect() : null;
+      if (ring && pop) {
+        if (rect && rect.width > 0 && rect.height > 0) {
+          ring.style.top = `${Math.max(4, rect.top - 4)}px`;
+          ring.style.left = `${Math.max(4, rect.left - 4)}px`;
+          ring.style.width = `${rect.width + 8}px`;
+          ring.style.height = `${rect.height + 8}px`;
+          const popTop = Math.min(window.innerHeight - 220, rect.bottom + 14);
+          const popLeft = Math.max(12, Math.min(window.innerWidth - 362, rect.left));
+          pop.style.top = `${Math.max(16, popTop)}px`;
+          pop.style.left = `${popLeft}px`;
+          if (arrow) { arrow.style.top = '-6px'; arrow.style.left = '24px'; }
+        } else {
+          ring.style.top = '50%';
+          ring.style.left = '50%';
+          ring.style.width = '0px';
+          ring.style.height = '0px';
+          pop.style.top = '25%';
+          pop.style.left = `${Math.max(12, (window.innerWidth - 340) / 2)}px`;
+        }
+      }
+    }
+
+    // -------------------- LIVE IN-APP NOTIFICATION BELL --------------------
+    function toggleNotifPanel(e) {
+      if (e) e.stopPropagation();
+      const panel = document.getElementById('notifPanel');
+      if (!panel) return;
+      const isHidden = panel.classList.toggle('hidden');
+      if (!isHidden) renderNotifPanel();
+    }
+
+    function closeNotifPanel() {
+      document.getElementById('notifPanel')?.classList.add('hidden');
+    }
+
+    document.addEventListener('click', e => {
+      const wrap = document.getElementById('notifBellWrap');
+      if (wrap && !wrap.contains(e.target)) closeNotifPanel();
+    });
+
+    function pushInAppNotification(notif) {
+      inAppNotifications.unshift({
+        id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        read: false,
+        at: Date.now(),
+        ...notif
+      });
+      if (inAppNotifications.length > 30) inAppNotifications = inAppNotifications.slice(0, 30);
+      updateNotifBadge();
+      const panel = document.getElementById('notifPanel');
+      if (panel && !panel.classList.contains('hidden')) renderNotifPanel();
+    }
+
+    function updateNotifBadge() {
+      const pulse = document.getElementById('notifBellPulse');
+      const countEl = document.getElementById('notifBellCount');
+      const unread = inAppNotifications.filter(n => !n.read).length;
+      if (pulse && countEl) {
+        if (state.isLoggedIn && unread > 0) {
+          countEl.textContent = unread > 9 ? '9+' : String(unread);
+          pulse.classList.remove('hidden');
+        } else {
+          pulse.classList.add('hidden');
+        }
+      }
+    }
+
+    function markAllNotificationsRead() {
+      inAppNotifications.forEach(n => { n.read = true; });
+      updateNotifBadge();
+      renderNotifPanel();
+    }
+
+    function handleNotifClick(notifId) {
+      const n = inAppNotifications.find(x => x.id === notifId);
+      if (!n) return;
+      n.read = true;
+      updateNotifBadge();
+      closeNotifPanel();
+      if (n.actionType === 'activity') openMyActivityModal(n.actionTab || 'approvals');
+      else if (n.actionType === 'rideChat' && n.rideId) openRideChatModal(n.rideId);
+      else if (n.actionType === 'partnerChat' && n.partnerId && n.reqUid) openPartnerChatModal(n.partnerId, n.reqUid);
+      else if (n.actionType === 'tab' && n.tab) switchTab(n.tab);
+    }
+
+    function renderNotifPanel() {
+      const list = document.getElementById('notifList');
+      if (!list) return;
+      if (inAppNotifications.length === 0) {
+        list.innerHTML = `<p class="text-center text-xs text-slate-400 py-8 px-4">No live alerts yet. You'll be notified here when someone requests your cab, approves you, or sends a chat message.</p>`;
+        return;
+      }
+      list.innerHTML = inAppNotifications.map(n => {
+        const timeStr = new Date(n.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+        return `
+          <button type="button" onclick="handleNotifClick('${escapeJsArg(n.id)}')" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex items-start gap-2.5 ${n.read ? 'opacity-70' : 'bg-blue-50/40'}">
+            <span class="mt-1 w-2 h-2 rounded-full shrink-0 ${n.read ? 'bg-slate-300' : 'bg-blue-600'}"></span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-slate-900 leading-snug">${escapeHtml(n.title)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(n.body)}</p>
+              <p class="text-[10px] text-slate-400 mt-1">${timeStr}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function evaluateLiveNotifications(source) {
+      if (!state.isLoggedIn || !state.userUid) return;
+      const myUid = state.userUid;
+
+      if (source === 'rides') {
+        const currReqKeys = new Set();
+        const currBoardedIds = new Set();
+        rides.forEach(r => {
+          const route = r.direction === 'leaving' ? `VITC → ${r.hub}` : `${r.hub} → VITC`;
+          if (r.hostUid === myUid) {
+            (r.requests || []).forEach(req => {
+              const key = `${r.id}_${req.uid}`;
+              currReqKeys.add(key);
+              if (notifBaselineReady.rides && !prevNotifSnapshots.rideReqKeys.has(key)) {
+                pushInAppNotification({
+                  title: `New Cab Seat Request`,
+                  body: `${req.name} requested to join your cab (${route}).`,
+                  actionType: 'activity',
+                  actionTab: 'approvals'
+                });
+              }
+            });
+          } else if ((r.riders || []).some(x => x.uid === myUid)) {
+            currBoardedIds.add(r.id);
+            if (notifBaselineReady.rides && !prevNotifSnapshots.myBoardedRideIds.has(r.id)) {
+              pushInAppNotification({
+                title: `Cab Seat Approved!`,
+                body: `You are now boarded on ${r.hostName}'s cab (${route}).`,
+                actionType: 'rideChat',
+                rideId: r.id
+              });
+            }
+          }
+        });
+        prevNotifSnapshots.rideReqKeys = currReqKeys;
+        prevNotifSnapshots.myBoardedRideIds = currBoardedIds;
+        notifBaselineReady.rides = true;
+      }
+
+      if (source === 'buddies') {
+        const currReqKeys = new Set();
+        const currApprovedIds = new Set();
+        buddies.forEach(b => {
+          if (b.studentUid === myUid) {
+            (b.contactRequests || []).forEach(req => {
+              const key = `${b.id}_${req.uid}`;
+              currReqKeys.add(key);
+              if (notifBaselineReady.buddies && !prevNotifSnapshots.buddyReqKeys.has(key)) {
+                pushInAppNotification({
+                  title: `New Contact Request`,
+                  body: `${req.name} requested your contact on ${b.carrierNumber}.`,
+                  actionType: 'activity',
+                  actionTab: 'approvals'
+                });
+              }
+            });
+          } else if ((b.approvedContactUids || []).includes(myUid)) {
+            currApprovedIds.add(b.id);
+            if (notifBaselineReady.buddies && !prevNotifSnapshots.myApprovedBuddyIds.has(b.id)) {
+              pushInAppNotification({
+                title: `Contact Request Approved`,
+                body: `${b.studentName} unlocked WhatsApp & Email for ${b.carrierNumber}.`,
+                actionType: 'tab',
+                tab: 'buddy'
+              });
+            }
+          }
+        });
+        prevNotifSnapshots.buddyReqKeys = currReqKeys;
+        prevNotifSnapshots.myApprovedBuddyIds = currApprovedIds;
+        notifBaselineReady.buddies = true;
+      }
+
+      if (source === 'partners') {
+        const currReqKeys = new Set();
+        const currAccKeys = new Set();
+        partners.forEach(p => {
+          (p.meetupRequests || []).forEach(req => {
+            if (p.studentUid === myUid && req.status === 'pending') {
+              const key = `${p.id}_${req.uid}`;
+              currReqKeys.add(key);
+              if (notifBaselineReady.partners && !prevNotifSnapshots.partnerReqKeys.has(key)) {
+                pushInAppNotification({
+                  title: `New Campus Crew Request`,
+                  body: `${req.name} wants to join "${p.activity}" at ${p.spot}.`,
+                  actionType: 'activity',
+                  actionTab: 'approvals'
+                });
+              }
+            } else if (req.uid === myUid && req.status === 'accepted') {
+              const key = `${p.id}_${myUid}`;
+              currAccKeys.add(key);
+              if (notifBaselineReady.partners && !prevNotifSnapshots.myAcceptedPartnerKeys.has(key)) {
+                pushInAppNotification({
+                  title: `Meetup Accepted!`,
+                  body: `${p.studentName} accepted your Campus Crew meetup — chat is open.`,
+                  actionType: 'partnerChat',
+                  partnerId: p.id,
+                  reqUid: myUid
+                });
+              }
+            }
+          });
+        });
+        prevNotifSnapshots.partnerReqKeys = currReqKeys;
+        prevNotifSnapshots.myAcceptedPartnerKeys = currAccKeys;
+        notifBaselineReady.partners = true;
+      }
+    }
+
+    function clearChatNotificationListeners() {
+      Object.values(chatNotifUnsubs).forEach(fn => { if (typeof fn === 'function') fn(); });
+      chatNotifUnsubs = {};
+      chatNotifInitialized = {};
+    }
+
+    function syncChatNotificationListeners() {
+      if (!firebaseDb || !state.isLoggedIn || !state.userUid) return;
+      const myUid = state.userUid;
+      const desiredKeys = new Set();
+
+      // Watch active boarded cab chats
+      rides.forEach(r => {
+        if (getRideTimeStatus(r).isExpired) return;
+        const isBoarded = r.hostUid === myUid || (r.riders || []).some(m => m.uid === myUid);
+        if (!isBoarded) return;
+        const key = `ride_${r.id}`;
+        desiredKeys.add(key);
+        if (!chatNotifUnsubs[key]) {
+          chatNotifUnsubs[key] = firebaseDb.collection('rides').doc(r.id).collection('messages').limit(30).onSnapshot(
+            snap => {
+              if (!chatNotifInitialized[key]) {
+                snap.docs.forEach(d => chatNotifSeenMsgIds.add(`${key}_${d.id}`));
+                chatNotifInitialized[key] = true;
+                return;
+              }
+              snap.docChanges().forEach(ch => {
+                if (ch.type === 'added') {
+                  const idKey = `${key}_${ch.doc.id}`;
+                  if (chatNotifSeenMsgIds.has(idKey)) return;
+                  chatNotifSeenMsgIds.add(idKey);
+                  const m = ch.doc.data() || {};
+                  if (m.senderUid !== myUid && activeRideChatContext?.rideId !== r.id) {
+                    pushInAppNotification({
+                      title: `New Cab Chat Message`,
+                      body: `${m.senderName || 'Co-rider'}: ${m.text || ''}`,
+                      actionType: 'rideChat',
+                      rideId: r.id
+                    });
+                  }
+                }
+              });
+            },
+            () => {}
+          );
+        }
+      });
+
+      // Unsubscribe stale chat watchers
+      Object.keys(chatNotifUnsubs).forEach(key => {
+        if (!desiredKeys.has(key)) {
+          chatNotifUnsubs[key]();
+          delete chatNotifUnsubs[key];
+          delete chatNotifInitialized[key];
+        }
+      });
     }
 
     // -------------------- CABPOOL FILTERS & POST RIDE --------------------
@@ -3750,10 +3686,12 @@
 
       const filtered = rides.filter(r => {
         if (getRideTimeStatus(r).isExpired) return false;
-        if (r.direction !== state.direction) return false;
+        const rideDir = r.direction || 'leaving';
+        const rideGenderPref = r.genderPref || 'Any';
+        if (rideDir !== state.direction) return false;
         if (state.hub !== 'All' && r.hub !== state.hub) return false;
         if (state.occasion !== 'All' && r.occasion !== state.occasion) return false;
-        if (state.genderFilter !== 'All' && r.genderPref !== state.genderFilter) return false;
+        if (state.genderFilter !== 'All' && rideGenderPref !== state.genderFilter) return false;
         if (dateVal && r.date !== dateVal) return false;
         if (q) {
           const blob = `${r.hub} ${r.pickup} ${r.carrier || ''} ${r.note || ''} ${r.hostName} ${r.hostBlock} ${r.occasion || ''}`.toLowerCase();
@@ -6553,8 +6491,9 @@
       const perEl = document.getElementById('upiPerHeadDisplay');
       const metaEl = document.getElementById('upiMetaDisplay');
       const waLink = document.getElementById('upiWhatsAppShareLink');
-      const qrWrap = document.getElementById('upiQrPreviewWrap');
-      const qrImg = document.getElementById('upiQrImg');
+      const qrWrap = document.getElementById('upiQrWrap');
+      const qrCanvas = document.getElementById('upiQrCanvas');
+      const qrPlaceholder = document.getElementById('upiQrPlaceholder');
 
       if (perEl) perEl.textContent = `₹${perHead}`;
       if (metaEl) {
@@ -6563,21 +6502,33 @@
           : 'Enter total fare and rider count to calculate';
       }
 
-      if (qrWrap && qrImg) {
-        if (perHead > 0 && payeeId && payeeId.includes('@')) {
-          const upiPayload = `upi://pay?pa=${encodeURIComponent(payeeId)}&pn=${encodeURIComponent(state.userName || 'VITC CabPool')}&am=${perHead}&cu=INR&tn=${encodeURIComponent(note)}`;
-          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiPayload)}`;
-          qrWrap.classList.remove('hidden');
-        } else {
-          qrWrap.classList.add('hidden');
-        }
-      }
-
       if (waLink) {
         const msg = perHead > 0
           ? `VITC CabPool Fare Split (${note}):\nTotal Fare: ₹${total}\nRiders: ${ridersCount}\nPer Person: ₹${perHead}` + (payeeId ? `\nUPI ID: ${payeeId}` : '')
           : '';
         waLink.href = msg ? `https://wa.me/?text=${encodeURIComponent(msg)}` : '#';
+      }
+
+      // Render Live Scannable UPI QR Code whenever a valid Payee UPI ID + amount is entered
+      if (qrWrap && qrCanvas && qrPlaceholder) {
+        if (perHead > 0 && payeeId && payeeId.includes('@') && typeof QRCode !== 'undefined') {
+          const upiUri = `upi://pay?pa=${encodeURIComponent(payeeId)}&pn=${encodeURIComponent(state.userName || 'VITC CabPool')}&am=${perHead}&cu=INR&tn=${encodeURIComponent(note)}`;
+          qrCanvas.innerHTML = '';
+          new QRCode(qrCanvas, {
+            text: upiUri,
+            width: 176,
+            height: 176,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          qrWrap.classList.remove('hidden');
+          qrPlaceholder.classList.add('hidden');
+        } else {
+          qrCanvas.innerHTML = '';
+          qrWrap.classList.add('hidden');
+          qrPlaceholder.classList.remove('hidden');
+        }
       }
     }
 
