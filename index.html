@@ -439,12 +439,12 @@
 
     <!-- Live Campus Announcement Bar (Admin Controlled) -->
     <div id="campusAnnouncementBar" class="hidden border-t border-amber-200 bg-amber-50">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <span class="px-1.5 py-0.5 rounded bg-amber-200/70 text-[10px] font-bold uppercase tracking-wide shrink-0">Notice</span>
-          <p id="campusAnnouncementText" class="font-medium truncate"></p>
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-start justify-between gap-2.5 text-xs text-amber-900">
+        <div class="flex items-start gap-2 min-w-0 flex-1">
+          <span class="mt-0.5 px-1.5 py-0.5 rounded bg-amber-200/80 border border-amber-300 text-amber-900 text-[10px] font-bold uppercase tracking-wide shrink-0">Notice</span>
+          <p id="campusAnnouncementText" class="font-medium leading-snug break-words whitespace-normal flex-1"></p>
         </div>
-        <button onclick="document.getElementById('campusAnnouncementBar').classList.add('hidden')" class="text-[11px] font-semibold text-amber-800 hover:underline shrink-0">Dismiss</button>
+        <button type="button" onclick="document.getElementById('campusAnnouncementBar').classList.add('hidden')" class="mt-0.5 text-[11px] font-semibold text-amber-800 hover:underline shrink-0">Dismiss</button>
       </div>
     </div>
   </header>
@@ -1201,8 +1201,6 @@
               <option value="A Block (MH)">A Block (MH)</option>
               <option value="B Block (LH)">B Block (LH)</option>
               <option value="C Block (LH)">C Block (LH)</option>
-              <option value="D1 Block (MH)">D1 Block (MH)</option>
-              <option value="D2 Block (MH)">D2 Block (MH)</option>
               <option value="D Block (MH)">D Block (MH)</option>
               <option value="E Block (MH)">E Block (MH)</option>
               <option value="F Block (MH)">F Block (MH)</option>
@@ -1329,8 +1327,6 @@
               <option value="A Block (MH)">A Block (MH)</option>
               <option value="B Block (LH)">B Block (LH)</option>
               <option value="C Block (LH)">C Block (LH)</option>
-              <option value="D1 Block (MH)">D1 Block (MH)</option>
-              <option value="D2 Block (MH)">D2 Block (MH)</option>
               <option value="D Block (MH)">D Block (MH)</option>
               <option value="E Block (MH)">E Block (MH)</option>
               <option value="F Block (MH)">F Block (MH)</option>
@@ -1911,18 +1907,30 @@
   </div>
 
   <!-- ==================== MODAL: INSTALL MOBILE APP (PWA / ADD TO HOME SCREEN) ==================== -->
-  <div id="pwaInstallModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="pwaInstallModal" class="hidden fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-modal space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div class="flex items-center gap-3">
-          <img id="pwaIconPreview" alt="VITC CabPool App Icon" class="w-12 h-12 rounded-2xl shadow-md border border-slate-200 shrink-0" />
+          <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white shadow-md border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+            <img id="pwaIconPreview" alt="VITC CabPool App Icon" class="hidden w-full h-full object-cover" />
+            <svg id="pwaIconFallback" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11m-14 0h14m-14 0v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5" />
+            </svg>
+          </div>
           <div>
             <span class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase">Mobile App (PWA)</span>
             <h3 class="text-base font-bold text-slate-900 mt-0.5">Install VITC CabPool</h3>
-            <p class="text-[11px] text-slate-500">Opens full-screen like a native app — zero Play Store / App Store fees</p>
+            <p class="text-[11px] text-slate-500">Opens full-screen like a native app — zero store fees</p>
           </div>
         </div>
         <button type="button" onclick="closePwaInstallModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <!-- In-App Browser Notice (WhatsApp / Instagram / etc.) -->
+      <div id="pwaInAppWarning" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900 space-y-2">
+        <p class="font-semibold">Opened inside WhatsApp or an in-app browser?</p>
+        <p class="leading-relaxed">In-app browsers block Home Screen installs. Tap <strong>⋮ → Open in Chrome / Safari</strong> or copy the link below and open it in your main browser.</p>
+        <button type="button" onclick="copyAppUrlForInstall()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold">Copy Website Link</button>
       </div>
 
       <!-- 1-Tap Native Install Button (shown when Android/Chrome/Edge prompt is ready) -->
@@ -1934,21 +1942,21 @@
 
       <!-- Step-by-Step Instructions for iOS Safari & Android Chrome -->
       <div class="space-y-2.5 text-xs">
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
+        <div id="pwaAndroidSteps" class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
+          <p class="font-bold text-slate-900">Android (Chrome / Edge / Brave)</p>
+          <ol class="list-decimal pl-4 space-y-1 text-[11px] text-slate-600 leading-relaxed">
+            <li>Tap the <strong>⋮</strong> menu icon in the top-right corner of Chrome.</li>
+            <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+            <li>Tap <strong>Install / Add</strong> to launch VITC CabPool full-screen anytime.</li>
+          </ol>
+        </div>
+
+        <div id="pwaIosSteps" class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
           <p class="font-bold text-slate-900">iPhone / iPad (Safari)</p>
           <ol class="list-decimal pl-4 space-y-1 text-[11px] text-slate-600 leading-relaxed">
             <li>Tap the <strong>Share</strong> button (<span class="font-mono font-bold">↑</span>) at the bottom of Safari.</li>
             <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
             <li>Tap <strong>Add</strong> in the top-right corner to place the icon on your Home Screen.</li>
-          </ol>
-        </div>
-
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
-          <p class="font-bold text-slate-900">Android (Chrome / Edge / Brave)</p>
-          <ol class="list-decimal pl-4 space-y-1 text-[11px] text-slate-600 leading-relaxed">
-            <li>Tap the <strong>⋮</strong> menu icon in the top-right corner of your browser.</li>
-            <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-            <li>Confirm <strong>Install</strong> to launch VITC CabPool full-screen anytime.</li>
           </ol>
         </div>
       </div>
@@ -2024,7 +2032,7 @@
     };
     const OCCASIONS = ['All', 'Weekend', 'Winter Break', 'Diwali / Pongal', 'Summer Break', 'Outing / Mall'];
     const GENDER_FILTERS = ['All', 'Any', 'Girls Only', 'Boys Only'];
-    const MALE_BLOCKS = ['A Block (MH)', 'D1 Block (MH)', 'D2 Block (MH)', 'D Block (MH)', 'E Block (MH)', 'F Block (MH)', 'Day Scholar (Male)'];
+    const MALE_BLOCKS = ['A Block (MH)', 'D Block (MH)', 'E Block (MH)', 'F Block (MH)', 'Day Scholar (Male)'];
     const FEMALE_BLOCKS = ['B Block (LH)', 'C Block (LH)', 'Day Scholar (Female)'];
 
     const MAX_ACTIVE_RIDES_PER_USER = 3;
@@ -6657,62 +6665,44 @@
       const appleLink = document.getElementById('appleTouchIconLink');
       const favLink = document.getElementById('faviconIconLink');
       const previewImg = document.getElementById('pwaIconPreview');
+      const fallbackSvg = document.getElementById('pwaIconFallback');
       if (appleLink && icon180) appleLink.href = icon180;
       if (favLink && icon192) favLink.href = icon192;
-      if (previewImg && generatedPwaIconDataUrl) previewImg.src = generatedPwaIconDataUrl;
-
-      // Build and attach dynamic Web App Manifest so Android/Chrome/Edge recognize VITC CabPool as an installable PWA
-      try {
-        const appStartUrl = `${window.location.origin}${window.location.pathname}`;
-        const icons = [];
-        if (icon192) icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
-        if (icon512) icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
-
-        const manifest = {
-          name: 'VITC CabPool — VIT Chennai Ride Sharing',
-          short_name: 'VITC CabPool',
-          description: 'Verified VIT Chennai student cab sharing, train & flight buddy matching, and campus crew.',
-          id: window.location.pathname || '/',
-          start_url: appStartUrl,
-          scope: appStartUrl,
-          display: 'standalone',
-          orientation: 'portrait-primary',
-          background_color: '#0b0f19',
-          theme_color: '#2563eb',
-          icons
-        };
-
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const manifestUrl = URL.createObjectURL(blob);
-        const manifestLink = document.getElementById('pwaManifestLink');
-        if (manifestLink) manifestLink.href = manifestUrl;
-      } catch (e) {
-        console.warn('PWA manifest init skipped:', e);
+      if (previewImg && generatedPwaIconDataUrl) {
+        previewImg.src = generatedPwaIconDataUrl;
+        previewImg.classList.remove('hidden');
+        if (fallbackSvg) fallbackSvg.classList.add('hidden');
       }
-
-      window.addEventListener('beforeinstallprompt', e => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        updateInstallButtonsVisibility();
-      });
-
-      window.addEventListener('appinstalled', () => {
-        deferredInstallPrompt = null;
-        closePwaInstallModal();
-        updateInstallButtonsVisibility();
-        showToast('VITC CabPool installed to your Home Screen!');
-      });
-
-      updateInstallButtonsVisibility();
+    function isInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      return /WhatsApp|FBAN|FBAV|Instagram|Line\/|Twitter|Snapchat|; wv\)/i.test(ua);
     }
 
-    function updateInstallButtonsVisibility() {
+    function copyAppUrlForInstall() {
+      const url = `${window.location.origin}${window.location.pathname}`;
+      copyTextToClipboard(url, 'Link copied! Paste it in Chrome or Safari to install.');
+    }
+
+    function updateInstallButtonsVisibility(refreshBanner = true) {
       const installed = isRunningStandalonePwa();
       const safetyBtn = document.getElementById('safetyInstallAppBtn');
       const nativeWrap = document.getElementById('pwaNativeInstallWrap');
+      const inAppWarn = document.getElementById('pwaInAppWarning');
+      const androidBox = document.getElementById('pwaAndroidSteps');
+      const iosBox = document.getElementById('pwaIosSteps');
+
       if (safetyBtn) safetyBtn.classList.toggle('hidden', installed);
       if (nativeWrap) nativeWrap.classList.toggle('hidden', !deferredInstallPrompt || installed);
-      updateAuthUI();
+      if (inAppWarn) inAppWarn.classList.toggle('hidden', !isInAppBrowser());
+
+      const isIos = /iPad|iPhone|iPod/i.test(navigator.userAgent || '');
+      if (androidBox && iosBox) {
+        androidBox.classList.toggle('border-blue-400', !isIos);
+        androidBox.classList.toggle('bg-blue-50/40', !isIos);
+        iosBox.classList.toggle('border-blue-400', isIos);
+        iosBox.classList.toggle('bg-blue-50/40', isIos);
+      }
+      if (refreshBanner) updateAuthUI();
     }
 
     async function promptInstallApp() {
@@ -6722,24 +6712,31 @@
       if (deferredInstallPrompt) {
         return triggerNativeInstallPrompt();
       }
-      updateInstallButtonsVisibility();
+      updateInstallButtonsVisibility(false);
       document.getElementById('pwaInstallModal')?.classList.remove('hidden');
     }
 
     async function triggerNativeInstallPrompt() {
       if (!deferredInstallPrompt) {
+        updateInstallButtonsVisibility(false);
         document.getElementById('pwaInstallModal')?.classList.remove('hidden');
         return;
       }
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
       try {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
         if (choice && choice.outcome === 'accepted') {
-          deferredInstallPrompt = null;
           closePwaInstallModal();
+          showToast('Installing VITC CabPool to your Home Screen...');
+        } else {
+          updateInstallButtonsVisibility(false);
+          document.getElementById('pwaInstallModal')?.classList.remove('hidden');
         }
       } catch (err) {
         console.warn('Install prompt error:', err);
+        updateInstallButtonsVisibility(false);
         document.getElementById('pwaInstallModal')?.classList.remove('hidden');
       }
     }
